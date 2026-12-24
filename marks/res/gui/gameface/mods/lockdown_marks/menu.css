@@ -30,7 +30,7 @@ body {
 
 /* These languages need the game's other font for the tank's name. */
 html[lang=ja] body, html[lang=ko] body, html[lang=zh_tw] body, html[lang=zh_sg] body,
-html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
+html[lang=vi] body, html[lang=th] body {
     font-family: Warhelios;
     letter-spacing: 0;
 }
@@ -444,6 +444,10 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
 
 .tip-check { margin-right: 8rem; }
 
+/* three or more beside each other: long words go on a second line */
+.tip-caption-narrow { display: block; height: auto; }
+.tip-caption-narrow .tip-words { text-align: center; white-space: normal; }
+
 .tip-text {
     display: block;
     margin-top: 9rem;
@@ -640,6 +644,11 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
 }
 
 .kinds-tight .kind-low .kind-name { font-size: 15rem; }
+html[lang=de] .kind-name, html[lang=es] .kind-name, html[lang=es_ar] .kind-name, html[lang=fi] .kind-name,
+html[lang=hr] .kind-name, html[lang=hu] .kind-name, html[lang=nl] .kind-name, html[lang=vi] .kind-name { font-size: 15rem; letter-spacing: 0; }
+html[lang=de] .kinds-tight .kind-low .kind-name, html[lang=es] .kinds-tight .kind-low .kind-name, html[lang=es_ar] .kinds-tight .kind-low .kind-name,
+html[lang=fi] .kinds-tight .kind-low .kind-name, html[lang=hr] .kinds-tight .kind-low .kind-name, html[lang=hu] .kinds-tight .kind-low .kind-name,
+html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kind-low .kind-name { font-size: 14rem; }
 .kinds-tight .kind-sign { width: 18rem; height: 18rem; margin-right: 5rem; }
 
 /* the characters: a bigger picture, and their story beside it */
@@ -804,6 +813,7 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
 .head .pick-note { height: 26rem; padding-right: 18rem; color: #a3aebc; font-size: 15rem; font-weight: 400; }
 .head .pick-wrong { color: #ff9a9e; }
 .head .pick-back { width: auto; height: 32rem; margin-top: -3rem; padding: 0 14rem 0 14rem; font-size: 15rem; }
+.head .pick-note-tight { padding-right: 12rem; font-size: 14rem; letter-spacing: 0; }
 .pick-next { margin-left: 26rem; }
 .pick-field, .pick-bar { position: relative; border-radius: 6rem; cursor: pointer; }
 .pick-bar { margin-top: 14rem; }
@@ -1138,6 +1148,12 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
     overflow: hidden;
 }
 
+html[lang=ja] .field-input, html[lang=ja] .field-text, html[lang=ja] .field-hint, html[lang=ko] .field-input, html[lang=ko] .field-text, html[lang=ko] .field-hint,
+html[lang=zh_tw] .field-input, html[lang=zh_tw] .field-text, html[lang=zh_tw] .field-hint, html[lang=zh_sg] .field-input, html[lang=zh_sg] .field-text, html[lang=zh_sg] .field-hint,
+html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint, html[lang=th] .field-input, html[lang=th] .field-text, html[lang=th] .field-hint {
+    font-family: Warhelios;
+}
+
 .field-many .field-input, .field-many .field-text {
     height: 100%;
     overflow-y: scroll;
@@ -1207,6 +1223,7 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
     white-space: nowrap;
 }
 
+.key-tight .key-text { font-size: 15.5rem; letter-spacing: 0; }
 .key-set { color: #ffffff; font-weight: 700; }
 
 .key-clear {

@@ -319,11 +319,11 @@ class Menu(object):
     def start(self):
         """Once, when it opens."""
         t = self.marks.texts
-        return {'language': self.marks.language or 'en', 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
+        return {'language': self.marks.speaks, 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
                 'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': self.tabs, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS)], 'styles': art.STYLES,
                 'limits': settings.LIMITS, 'steps': settings.STEPS, 'defaults': settings.DEFAULTS, 'needed': settings.NEEDED, 'moods': [m for m, _ in MOODS],
                 'icons': settings.ICONS, 'backs': sorted(set(n for key in t['pictures'] for n in lessons.pictures(key) if n)),
-                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.flags(t['flags']), 'own': 'img://' + OWN,
+                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.flags(t['order']), 'own': 'img://' + OWN,
                 'labels': dict((k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'),
                 'texts': dict((k, t[k]) for k in ('colours', 'needed', 'reset') + settings.MENU_TEXTS)}
 

@@ -12,7 +12,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, settings
 
-VERSION = '1.14.0'
+VERSION = '1.15.0'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -69,7 +69,7 @@ class Marks(object):
         self.errors = []            # the first one first
         self.christmas = self.themes = self.guard(settings.christmas)      # the days of the Christmas themes; themes: Mod configurator's page was made on one of them
         self.language = self.guard(self.find_language)
-        self.texts = settings.texts(self.language)
+        self.speaks, self.texts = self.guard(settings.texts, self.language) or ('en', settings.ENGLISH)
         self.news = []              # things to tell the player in the garage
         self.guard(self.load)
         self.guard(self.open_page)
@@ -162,7 +162,7 @@ class Marks(object):
     # the settings, from the menu or from Mod configurator
 
     def open_page(self):
-        self.page = settings.open_page(self.config, self.language, lambda mod, new: self.guard(self.page_changed, mod, new),
+        self.page = settings.open_page(self.config, self.texts, lambda mod, new: self.guard(self.page_changed, mod, new),
                                        lambda mod, name, value: self.guard(self.button, mod, name), self.themes)
 
     def open_keys(self):

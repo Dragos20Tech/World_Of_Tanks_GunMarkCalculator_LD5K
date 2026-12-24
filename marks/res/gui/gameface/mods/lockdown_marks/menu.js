@@ -635,7 +635,7 @@ function explain(key) {
     const captions = start.texts.pictures[key];
     tipCaptions.textContent = '';
     captions.forEach((words, i) => {
-        const box = el('tip-caption', tipCaptions);
+        const box = el(captions.length > 2 ? 'tip-caption tip-caption-narrow' : 'tip-caption', tipCaptions);
         box.style.width = across(captions.length) + 'rem';
         if (i) box.style.marginLeft = BETWEEN + 'rem';
         if (TICKED.indexOf(key) >= 0) {
@@ -743,8 +743,7 @@ function build() {
     const sheets = start.tabs.map(() => el('sheet', scroll)), tabs = el('tabs', top), icons = [];
     const names = start.tabs.map((name, i) => {
         const tab = el('tab' + (i ? '' : ' tab-first') + (i === start.tabs.length - 1 ? ' tab-last' : ''), tabs), box = el('tab-icon', tab);
-        icons.push({ name, box, wear: wearer(box) });
-        el('tab-name', tab, t['tab_' + name]);
+        icons.push({ name, box, wear: wearer(box), word: el('tab-name', tab, t['tab_' + name]) });
         onClick(tab, () => open(i));
         return tab;
     });
@@ -757,19 +756,21 @@ function build() {
         scroll.style.left = page.left + GAP + 'rem';
         size(scroll, page.right, page.high);
         // the tabs are over the settings; on a narrow screen they begin right after the title
-        const wide = (page.right - 48 - GAP) / names.length >= 126, lay = (from) => {
+        const wide = (page.right - 48 - GAP) / names.length >= 126, first = page.edge + (wide ? page.left + GAP : TITLE), dot = scale * zoom, lay = (from, needs) => {
+            const all = close - GAP - from, even = all / names.length, some = needs && Math.max(...needs) > even ? (all - needs.reduce((a, b) => a + b)) / names.length : null;
             tabs.style.left = from + 'rem';
-            names.forEach((tab) => size(tab, down((close - GAP - from) / names.length)));
+            names.forEach((tab, i) => size(tab, down(some === null ? even : needs[i] + some)));
         };
         turn(tabs, 'tabs-tight', !wide);
-        lay(page.edge + (wide ? page.left + GAP : TITLE));
-        if (!wide) twoFrames(() => lay(Math.ceil(title.getBoundingClientRect().right / (scale * zoom)) + 24));
+        lay(first);
         // a picture is shown with as many pixels as it has
-        const best = wide ? 29 : 27, dot = scale * zoom;
+        const best = wide ? 29 : 27;
         icons.forEach((icon) => {
             icon.pixels = TAB_ICONS.reduce((a, b) => (Math.abs(b / dot - best) < Math.abs(a / dot - best) ? b : a));
             size(icon.box, icon.pixels / dot, icon.pixels / dot);
         });
+        // all tabs are as wide as each other, unless a language has a word that is too long for that
+        twoFrames(() => lay(wide ? first : Math.ceil(title.getBoundingClientRect().right / dot) + 24, icons.map((icon) => icon.pixels / dot + (icon.word.getBoundingClientRect().width / dot || 0) + 24)));
     });
     let opened = 0;
     const open = (i) => {
@@ -1145,6 +1146,7 @@ function build() {
                 size(every, cell * 12, 40);
                 const step = high / codes.length, box = Math.min(down(step - 6), 44);
                 turn(right, 'pick-tight', page.tight);
+                turn(note, 'pick-note-tight', page.tight);
                 codes.forEach(({ row, field }, i) => { size(row, c, box); row.style.marginTop = i ? down((high - box * codes.length) / (codes.length - 1)) + 'rem' : '0'; size(field.box, c - 60, box); });
             },
         };
@@ -1464,6 +1466,7 @@ function hotkey(parent, t) {
         else if (e.button === 0) { sound('play'); send(state.listening ? 'quiet' : 'listen'); }
     });
     document.addEventListener('mousedown', () => { if (state.listening) send('quiet'); });
+    layouts.push(() => turn(box, 'key-tight', page.tight));
     controls.key = () => {
         name.textContent = state.listening ? t.key_press : state.key || t.key_none;
         turn(box, 'key-listening', state.listening);

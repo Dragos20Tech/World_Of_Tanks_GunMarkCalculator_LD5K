@@ -1,11 +1,11 @@
-LocKDowN5K_ marks of excellence panel, version 1.14.0
+LocKDowN5K_ marks of excellence panel, version 1.15.0
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the
    two do not overlap. Do this first: the installer can clear the mods folder.
-3. Copy  lockdown5k.marks_1.14.0.wotmod  into  World_of_Tanks\mods\<version>\
+3. Copy  lockdown5k.marks_1.15.0.wotmod  into  World_of_Tanks\mods\<version>\
    <version> is the folder with the highest number, for example 2.4.2.2
    If an older  lockdown5k.marks_...  file is there, delete it. Your settings are kept.
 4. The panel is drawn by GUIFlash, a free helper that many mods share. Look in the same folder (and the folders
@@ -16,6 +16,13 @@ INSTALL (on the PC where World of Tanks is)
 
 After every game update or modpack reinstall, copy the file into the new version folder again.
 
+LANGUAGES
+The menu, the messages and the reminder in battle are in the language of your game, by themselves. There are 32 of them:
+Bulgarian, Chinese (Simplified and Traditional), Croatian, Czech, Danish, Dutch, English, Finnish, French, German, Greek,
+Hungarian, Italian, Japanese, Korean, Latvian, Lithuanian, Norwegian, Polish, Portuguese (Portugal and Brazil), Romanian,
+Russian, Serbian, Spanish (Spain and Latin America), Swedish, Thai, Turkish, Ukrainian and Vietnamese. In any other
+language, everything is in English. If a word sounds wrong in yours, please tell me in the Feedback tab.
+
 IN BATTLE
 Hold Ctrl, so the mouse pointer shows, and point at the panel:
   drag it                               to move it
@@ -25,9 +32,9 @@ The panel grows and shrinks around the pointer. Its place and size are kept for 
 same size. To prevent changes by accident, tick "Lock the position and size" in the menu; then the reminder does not show either.
 
 THE MENU
-In the garage, open the mods list and click "LocKDowN5K_ marks". The menu is in English, or Romanian in a Romanian
-client. It fills the whole screen: the settings are on the right, and the preview on the left stays in its place. The
-preview is the real panel in the size it has in battle, and it changes with everything you touch.
+In the garage, open the mods list and click "LocKDowN5K_ marks". It fills the whole screen:
+the settings are on the right, and the preview on the left stays in its place. The preview is the real panel in the size
+it has in battle, and it changes with everything you touch.
 Drag "Damage in this battle" to see what a battle would do to your tank's percentage, or use the four buttons below it.
 Point at a round i to see a picture and an explanation of that setting.
 OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next battle uses the new settings.

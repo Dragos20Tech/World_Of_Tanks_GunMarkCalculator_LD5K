@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The panel's settings: what config.json can hold, every text, and the page that Mod configurator shows in the garage.
+"""The panel's settings: what config.json can hold, and the page that Mod configurator shows in the garage. The texts are in words/.
 
 The panel has a menu of its own (menu.py). The page in Mod configurator is for a game where that menu cannot open.
 
@@ -10,6 +10,7 @@ import re
 import time
 
 from lockdown_marks import art
+from lockdown_marks.words import ENGLISH, texts
 
 LINKAGE = 'lockdown5k.marks'
 NEEDED = ('reach', 'always', 'never')
@@ -59,321 +60,6 @@ NOT_ON_PAGE = ('x', 'y', 'flag')        # dragging changes the place, and the pa
 MENU_TEXTS = ('menu', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'surprise', 'pick_help', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
               'letter_about', 'letter_to', 'letter_channel', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
-
-ENGLISH = {
-    'title': 'LocKDowN5K_ marks of excellence panel',
-    'hint': 'hint',             # the picture that shows the keys in battle
-    'size': ('Size', 'From half to twice the normal size. You can also change it in battle: hold Ctrl and turn the mouse wheel over the panel.'),
-    'colour': ('Mascot', ''),
-    'mascot': ('Mascot', ''),
-    'mascots': ('Light tank', 'Medium tank', 'Heavy tank', 'Tank destroyer', 'Artillery', 'Pirate', 'Viking', 'Sniper', 'Warrior'),
-    'kinds': ('One for each class', 'For any tank, with moves of their own'),
-    'tales': ('A cheeky parrot and a lucky coin', 'A swift axe and a horn to celebrate', 'One eye, one shot, no witnesses', 'A sharp sword and a fiery temper'),
-    'mascot_auto': ('Match the tank I play', 'The mascot changes with your tank: play a heavy tank and the heavy one appears, play artillery and the artillery one does.'),
-    'gun': ('Gun', ''),
-    'guns': ('Same as the mascot', 'Teal', 'Green', 'Sand', 'Blue', 'Orange', 'Grey', 'White', 'Black', 'Red', 'Gold', 'Light green', 'Navy', 'Purple', 'Pink', 'Brown'),
-    'digits': ('Style of the digits', ''),
-    'styles': ('Block', 'Clean', 'Rounded', 'Stencil', 'Digital', 'Pixels'),
-    'big': ('Size of the percentage', 'Only the percentage gets bigger or smaller. When it needs more room, the panel grows with it.'),
-    'small': ('Size of the other numbers', 'Your damage, your average, the change and the damage for the next mark. When they need more room, the panel grows with them.'),
-    'colours': ('Teal', 'Green', 'Sand', 'Blue', 'Orange', 'Grey', 'White', 'Black', 'Red', 'Gold', 'Light green', 'Navy', 'Purple', 'Pink'),
-    'background': ('Background', 'How solid the dark plate behind the numbers is. At 0% only the tank, the barrel and the numbers are left.'),
-    'locked': ('Lock the position and size', 'In battle, the panel can no longer be moved or resized by accident, and Ctrl no longer shows how. To change it there, untick this, then hold Ctrl and '
-               'drag it, or turn the mouse wheel over it.'),
-    'reset': 'Reset position',
-    'key': ('Show or hide in battle', 'Press this key in battle to hide the panel, and press it again to bring it back. Right-click the field to clear it.'),
-    'only_random_battles': ('Only in battles that count for marks', 'Random and grand battles. Untick this to see the panel in other battles too.'),
-    'show_change': ('Show the change', 'The green or red number: how much this battle has changed your percentage so far.'),
-    'show_damage': ('Show your damage and average', 'The damage that counts for marks in this battle, and the average you have to beat.'),
-    'show_needed': ('Damage needed for the next mark', 'Within reach means at most two and a half times your average damage. When it is always shown, the number can be '
-                    'very big while the mark is far away.'),
-    'needed': ('When it is within reach', 'Always', 'Never'),
-    'reactions': ('The tank reacts', 'It smiles when you pass your average, celebrates a new mark and hops when you do damage. The pirate, the viking, the sniper and '
-                  'the warrior have moves of their own instead. Untick this for a calm tank.'),
-    'sunglasses': ('Sunglasses at', 'The damage in one battle that makes the tank put its sunglasses on.'),
-    'installed': 'The marks panel is installed. In battle, hold Ctrl and drag it where you want it, or turn the mouse wheel over it to make it bigger or smaller.',
-    'where': 'Its settings are in the mods list, in Mod configurator.',
-    'no_guiflash': 'The marks panel needs GUIFlash, and it is not installed.',
-    'back': 'The marks panel is back in its normal place.',
-    'where_menu': 'To set it up, click it in the mods list.',
-    'broken': 'There is a mistake in the settings file of the marks panel, so the panel could not read it. Your file is still there: it is now called config_with_a_mistake.json.',
-    'not_saved': 'The new settings of the marks panel work now, but they are lost when you close the game: Windows did not let the file '
-                 'mods/configs/lockdown_marks/config.json be changed.',
-    'no_menu': 'The menu of the marks panel could not open. Restart the game once. Until then, its settings are in Mod configurator.',
-    'no_menu_file': 'The menu of the marks panel could not open. Restart the game once. Until then, its settings are in the file '
-                    'mods/configs/lockdown_marks/config.json.',
-    # the menu
-    'entry': 'LocKDowN5K_ marks',       # the mods list has room for one line of about 20 letters
-    'entry_tip': 'Set up the marks of excellence panel and see right away what it looks like.',
-    'menu': 'Marks of excellence panel',
-    'tab_tank': 'Tank',
-    'tab_digits': 'Digits',
-    'tab_marks': 'Marks',
-    'marks': ('The three marks', 'A mark you still have to earn is a see-through outline, one you have is solid, and one that this battle would give you lights up.'),
-    'mark1': ('First mark, 65%', ''),
-    'mark2': ('Second mark, 85%', ''),
-    'mark3': ('Third mark, 95%', ''),
-    'paints': ('White', 'Grey', 'Black', 'Red', 'Dark red', 'Orange', 'Yellow', 'Light green', 'Green', 'Teal', 'Sky blue', 'Blue', 'Navy', 'Purple', 'Pink', 'Brown',
-               'White-red', 'Blue-yellow'),
-    'card_flags': 'Flags: one click colours all three',
-    'own_colours': 'Your own colours',
-    'own_colour': 'Your own colour',
-    'any_colour': 'Any colour',
-    'surprise': 'Surprise me',
-    'pick_help': 'Drag, click or type a code in any box.',
-    'pick_wrong': 'Not a colour yet. Try #55C9C1 or 85, 201, 193.',
-    'pick_all': 'Use it for all three marks',
-    'pick_back': 'Back to the flags',
-    'flags': {'classic': 'Classic white', 'ro': 'Romania', 'de': 'Germany', 'at': 'Austria', 'pl': 'Poland', 'fr': 'France', 'be': 'Belgium', 'bg': 'Bulgaria', 'hr': 'Croatia',
-              'cz': 'Czechia', 'dk': 'Denmark', 'ee': 'Estonia', 'fi': 'Finland', 'gr': 'Greece', 'hu': 'Hungary', 'ie': 'Ireland', 'it': 'Italy', 'lv': 'Latvia', 'lt': 'Lithuania',
-              'lu': 'Luxembourg', 'md': 'Moldova', 'nl': 'Netherlands', 'no': 'Norway', 'pt': 'Portugal', 'rs': 'Serbia', 'sk': 'Slovakia', 'si': 'Slovenia', 'es': 'Spain',
-              'se': 'Sweden', 'ch': 'Switzerland', 'tr': 'Turkey', 'ua': 'Ukraine', 'gb': 'United Kingdom', 'us': 'United States', 'ca': 'Canada', 'br': 'Brazil',
-              'ar': 'Argentina', 'jp': 'Japan', 'au': 'Australia',
-              'al': 'Albania', 'ad': 'Andorra', 'am': 'Armenia', 'az': 'Azerbaijan', 'by': 'Belarus', 'ba': 'Bosnia and Herzegovina', 'cy': 'Cyprus', 'ge': 'Georgia', 'is': 'Iceland',
-              'kz': 'Kazakhstan', 'xk': 'Kosovo', 'li': 'Liechtenstein', 'mk': 'North Macedonia', 'mt': 'Malta', 'mc': 'Monaco', 'me': 'Montenegro', 'ru': 'Russia',
-              'sm': 'San Marino', 'va': 'Vatican City'},
-    'tab_christmas': 'Christmas',
-    'card_themes': 'Christmas themes',
-    'theme': ('Christmas theme', ''),
-    'themes': ('No theme', 'Santa', 'Reindeer night', 'Christmas tree', 'Gingerbread', 'Carol singers'),
-    'theme_tales': ('The panel as you know it', 'Red velvet, bells and a sleigh that flies by', 'Northern lights, snow and a shiny red nose', 'A fir garland with lights that blink',
-                    'Icing, sweets and a candy cane for a gun', 'Romanian stitches, the star and a carol'),
-    'festive_hat': ('The mascot dresses up', 'Every mascot wears something from the theme. The ones that have a hat of their own keep it on.'),
-    'festive_gun': ('Wrapped gun', 'The gun gets the pattern of the theme, and the part you still have to fill stays dark. Untick this to see your own gun colour. Choosing a gun '
-                    'colour in the Tank tab unticks it too.'),
-    'festive_motion': ('Let it move', 'Snow falls, lights blink and the sleigh flies by. Nothing ever moves in front of your numbers. Untick this for a panel that stays still.'),
-    'tab_panel': 'Panel',
-    'tab_garage': 'Garage',
-    'tab_feedback': 'Feedback',
-    'letter_kind': 'What is it about?',
-    'letter_kinds': ('Garage problem', 'Battle problem', 'An idea', 'Something else'),
-    'letter_hints': ('What did you click, and what happened then?', 'Which tank did you play, and what did the panel show?', 'What would you like the panel to do?', 'What is on your mind?'),
-    'letter_text': 'Your message',
-    'letter_to': 'To',
-    'letter_channel': ('Open the channel', 'Opened in your browser', 'twitch.tv/ lockdown5k_'),
-    'letter_from': 'From',
-    'letter_who': 'Your name or e-mail',
-    'letter_contact': 'Only if you want an answer',
-    'letter_details': 'Add these technical details',
-    'letter_about': ('Panel', 'Game', 'Language', 'Screen', 'Tank', 'Changed settings', 'Errors'),
-    'letter_note': 'Your message goes to LocKDowN5K_ by e-mail, and only when you press Send. It travels through FormSubmit, which keeps a copy for 30 days.',
-    'letter_send': 'Send',
-    'letter_steps': {'sending': 'Sending...', 'sent': 'Sent. Thank you for helping to make the panel better!',
-                     'failed': 'It could not be sent, but your text is still here. Check your connection and try again, or copy it and send it on Twitch.'},
-    'letter_wait': 'You can send the next message in a minute.',
-    'letter_nowhere': 'Messages cannot be sent from here yet. Until then, click on the Twitch icon to reach LocKDowN5K_.',
-    'letter_copy': 'Copy the text',
-    'letter_copied': 'Copied',
-    'letter_sent': 'Your message about the marks panel was sent. Thank you!',
-    'letter_failed': 'Your message about the marks panel could not be sent. The text is still in the Feedback tab of its menu.',
-    'icon': ('Icon in the mods list', ''),
-    'icons': ('Gauge', 'Medal'),
-    'list': 'Mods list',
-    'card_mascot': 'Mascot',
-    'card_colours': 'Colours',
-    'card_moods': 'Moods',
-    'card_digits': 'Style and size',
-    'card_numbers': 'What it shows',
-    'card_when': 'When it shows',
-    'card_place': 'Place and size',
-    'enabled': ('Show the panel in battle', ''),
-    'battle_damage': 'Damage in this battle',
-    'moods': ('Below average', 'Above average', 'New mark', 'Sunglasses'),
-    'off': 'The panel is switched off',
-    # under the scenes of the picture that explains a setting: lessons.py puts them together
-    'pictures': {
-        'mascot_auto': ('In a light tank', 'In a heavy', 'In artillery'),
-        'big': ('80%', '150%'),
-        'small': ('80%', '150%'),
-        'size': ('Ctrl and wheel down', 'Ctrl and wheel up'),
-        'background': ('100%', '0%'),
-        'locked': ('Stays in place', 'Ctrl and drag to move'),
-        'key': ('Shown', 'Hidden'),
-        'only_random_battles': ('Random and grand battles', 'Other battles'),
-        'show_change': ('With the change', 'Without it'),
-        'show_damage': ('With your damage', 'Without it'),
-        'show_needed': ('Within reach', 'Far away: only with "Always"'),
-        'reactions': ('Above average', 'New mark', 'You do damage', 'Unticked'),
-        'sunglasses': ('Below %s', '%s or more'),
-        'festive_hat': ('Dressed up', 'As always'),
-        'festive_gun': ('Wrapped', 'Your own colour'),
-        'festive_motion': ('Moving', 'Still'),
-        'marks': ('Still to earn', 'Earned', 'Won in this battle')},
-    'place_help': 'Drag the panel on the small screen. In battle, hold Ctrl and drag it, or turn the mouse wheel over it to resize it.',
-    'key_none': 'No key',
-    'key_press': 'Press a key, or Esc to cancel',
-    'ok': 'OK',
-    'cancel': 'Cancel',
-    'apply': 'Apply',
-    'defaults': 'Restore defaults',
-    'example': 'Example tank',
-    'no_tank': 'Select a tank of tier 5 or higher that you have played to see its own numbers here.',
-    'too_soon': 'Your %s needs a few more battles before it can show its own numbers here.',
-    'cannot': 'Your %s cannot show this in one battle.',
-    'three': 'It has all three marks, so you can see every colour.',
-    'now': 'Now %.2f%%, average %s.',
-    'next': 'The next mark needs %s damage in one battle.',
-    'far': 'The next mark takes more than one battle.',
-    'all_marks': 'It has all three marks.'}
-ROMANIAN = {
-    'title': 'LocKDowN5K_: panoul semnelor de excelență',
-    'hint': 'hint_ro',
-    'size': ('Mărime', 'De la jumătate până la dublul mărimii normale. O poți schimba și în luptă: ține apăsat Ctrl și învârte rotița mouse-ului deasupra panoului.'),
-    'colour': ('Mascota', ''),
-    'mascot': ('Mascota', ''),
-    'mascots': ('Tanc ușor', 'Tanc mediu', 'Tanc greu', 'Distrugător', 'Artilerie', 'Piratul', 'Vikingul', 'Lunetistul', 'Războinicul'),
-    'kinds': ('Câte una pentru fiecare clasă', 'Pentru orice tanc, cu mișcări proprii'),
-    'tales': ('Un papagal obraznic și un ban norocos', 'Un topor iute și un corn pentru sărbătoare', 'Un ochi, un foc, niciun martor', 'O sabie ascuțită și un temperament de foc'),
-    'mascot_auto': ('La fel ca tancul meu', 'Mascota se schimbă odată cu tancul tău: joci un tanc greu și apare cea grea, joci artilerie și apare cea de artilerie.'),
-    'gun': ('Tunul', ''),
-    'guns': ('La fel ca mascota', 'Turcoaz', 'Verde', 'Nisipiu', 'Albastru', 'Portocaliu', 'Gri', 'Alb', 'Negru', 'Roșu', 'Auriu', 'Verde deschis', 'Bleumarin', 'Mov', 'Roz', 'Maro'),
-    'digits': ('Stilul cifrelor', ''),
-    'styles': ('Bloc', 'Simplu', 'Rotunjit', 'Șablon', 'Digital', 'Pixeli'),
-    'big': ('Mărimea procentului', 'Doar procentul devine mai mare sau mai mic. Când are nevoie de mai mult loc, panoul crește odată cu el.'),
-    'small': ('Mărimea celorlalte cifre', 'Daunele tale, media, schimbarea și daunele pentru următorul semn. Când au nevoie de mai mult loc, panoul crește odată cu ele.'),
-    'colours': ('Turcoaz', 'Verde', 'Nisipiu', 'Albastru', 'Portocaliu', 'Gri', 'Alb', 'Negru', 'Roșu', 'Auriu', 'Verde deschis', 'Bleumarin', 'Mov', 'Roz'),
-    'background': ('Fundal', 'Cât de opacă este placa închisă la culoare din spatele cifrelor. La 0% rămân doar tancul, țeava și cifrele.'),
-    'locked': ('Blochează poziția și mărimea', 'În luptă, panoul nu mai poate fi mutat sau mărit din greșeală, iar Ctrl nu mai arată cum. Ca să îl schimbi acolo, debifează aici, apoi ține apăsat '
-               'Ctrl și trage-l sau învârte rotița mouse-ului deasupra lui.'),
-    'reset': 'Resetează poziția',
-    'key': ('Arată sau ascunde în luptă', 'Apasă tasta în luptă ca să ascunzi panoul și apas-o din nou ca să îl readuci. Clic dreapta pe câmp ca să o ștergi.'),
-    'only_random_battles': ('Doar în luptele care contează pentru semne', 'Luptele aleatorii și marile bătălii. Debifează ca să vezi panoul și în celelalte lupte.'),
-    'show_change': ('Arată schimbarea', 'Numărul verde sau roșu: cât ți-a schimbat procentul această luptă până acum.'),
-    'show_damage': ('Arată daunele și media ta', 'Daunele din această luptă care contează pentru semne și media pe care trebuie să o depășești.'),
-    'show_needed': ('Daunele necesare pentru următorul semn', 'La îndemână înseamnă cel mult de două ori și jumătate media ta de daune. Dacă sunt afișate mereu, numărul '
-                    'poate fi foarte mare cât timp semnul este departe.'),
-    'needed': ('Când sunt la îndemână', 'Mereu', 'Niciodată'),
-    'reactions': ('Tancul reacționează', 'Zâmbește când îți depășești media, sărbătorește un semn nou și sare când faci daune. Piratul, vikingul, lunetistul și '
-                  'războinicul au în schimb mișcările lor. Debifează pentru un tanc calm.'),
-    'sunglasses': ('Ochelari de soare la', 'Daunele dintr-o luptă de la care tancul își pune ochelarii de soare.'),
-    'installed': 'Panoul semnelor de excelență este instalat. În luptă, ține apăsat Ctrl și trage-l unde vrei sau învârte rotița mouse-ului deasupra lui ca să îl mărești ori '
-                 'să îl micșorezi.',
-    'where': 'Setările lui sunt în lista de moduri, la Mod configurator.',
-    'no_guiflash': 'Panoul semnelor de excelență are nevoie de GUIFlash, care nu este instalat.',
-    'back': 'Panoul semnelor de excelență este din nou la locul lui obișnuit.',
-    'where_menu': 'Ca să îl reglezi, dă clic pe el în lista de moduri.',
-    'broken': 'În fișierul cu setările panoului semnelor de excelență este o greșeală, așa că panoul nu l-a putut citi. Fișierul tău există în continuare: acum se numește config_with_a_mistake.json.',
-    'not_saved': 'Noile setări ale panoului funcționează acum, dar se pierd când închizi jocul: Windows nu a permis modificarea fișierului '
-                 'mods/configs/lockdown_marks/config.json.',
-    'no_menu': 'Meniul panoului nu s-a putut deschide. Repornește jocul o dată. Până atunci, setările lui sunt la Mod configurator.',
-    'no_menu_file': 'Meniul panoului nu s-a putut deschide. Repornește jocul o dată. Până atunci, setările lui sunt în fișierul '
-                    'mods/configs/lockdown_marks/config.json.',
-    # the menu
-    'entry': 'Semne LocKDowN5K_',
-    'entry_tip': 'Reglează panoul semnelor de excelență și vezi imediat cum arată.',
-    'menu': 'Panoul semnelor de excelență',
-    'tab_tank': 'Tanc',
-    'tab_digits': 'Cifre',
-    'tab_marks': 'Semne',
-    'marks': ('Cele trei semne', 'Un semn pe care încă nu îl ai este un contur transparent, unul pe care îl ai este plin, iar unul pe care ți l-ar aduce această luptă strălucește.'),
-    'mark1': ('Primul semn, 65%', ''),
-    'mark2': ('Al doilea semn, 85%', ''),
-    'mark3': ('Al treilea semn, 95%', ''),
-    'paints': ('Alb', 'Gri', 'Negru', 'Roșu', 'Roșu închis', 'Portocaliu', 'Galben', 'Verde deschis', 'Verde', 'Turcoaz', 'Bleu', 'Albastru', 'Bleumarin', 'Mov', 'Roz', 'Maro',
-               'Alb-roșu', 'Albastru-galben'),
-    'card_flags': 'Steaguri: un clic le colorează pe toate trei',
-    'own_colours': 'Culorile tale',
-    'own_colour': 'Culoarea ta',
-    'any_colour': 'Orice culoare',
-    'surprise': 'Surprinde-mă',
-    'pick_help': 'Trage, apasă sau scrie un cod în orice căsuță.',
-    'pick_wrong': 'Încă nu e o culoare. Încearcă #55C9C1 sau 85, 201, 193.',
-    'pick_all': 'Folosește-o la toate trei',
-    'pick_back': 'Înapoi la steaguri',
-    'flags': {'classic': 'Alb clasic', 'ro': 'România', 'de': 'Germania', 'at': 'Austria', 'pl': 'Polonia', 'fr': 'Franța', 'be': 'Belgia', 'bg': 'Bulgaria', 'hr': 'Croația',
-              'cz': 'Cehia', 'dk': 'Danemarca', 'ee': 'Estonia', 'fi': 'Finlanda', 'gr': 'Grecia', 'hu': 'Ungaria', 'ie': 'Irlanda', 'it': 'Italia', 'lv': 'Letonia', 'lt': 'Lituania',
-              'lu': 'Luxemburg', 'md': 'Moldova', 'nl': 'Țările de Jos', 'no': 'Norvegia', 'pt': 'Portugalia', 'rs': 'Serbia', 'sk': 'Slovacia', 'si': 'Slovenia', 'es': 'Spania',
-              'se': 'Suedia', 'ch': 'Elveția', 'tr': 'Turcia', 'ua': 'Ucraina', 'gb': 'Regatul Unit', 'us': 'Statele Unite', 'ca': 'Canada', 'br': 'Brazilia',
-              'ar': 'Argentina', 'jp': 'Japonia', 'au': 'Australia',
-              'al': 'Albania', 'ad': 'Andorra', 'am': 'Armenia', 'az': 'Azerbaidjan', 'by': 'Belarus', 'ba': 'Bosnia și Herțegovina', 'cy': 'Cipru', 'ge': 'Georgia', 'is': 'Islanda',
-              'kz': 'Kazahstan', 'xk': 'Kosovo', 'li': 'Liechtenstein', 'mk': 'Macedonia de Nord', 'mt': 'Malta', 'mc': 'Monaco', 'me': 'Muntenegru', 'ru': 'Rusia',
-              'sm': 'San Marino', 'va': 'Vatican'},
-    'tab_christmas': 'Crăciun',
-    'card_themes': 'Teme de Crăciun',
-    'theme': ('Tema de Crăciun', ''),
-    'themes': ('Fără temă', 'Moș Crăciun', 'Noaptea renilor', 'Bradul', 'Turtă dulce', 'Colindători'),
-    'theme_tales': ('Panoul așa cum îl știi', 'Catifea roșie, clopoței și o sanie în zbor', 'Auroră, ninsoare și un nas roșu lucios', 'O ghirlandă de brad cu luminițe care clipesc',
-                    'Glazură, bomboane și o acadea drept tun', 'Cusături românești, steaua și un colind'),
-    'festive_hat': ('Mascota se îmbracă festiv', 'Fiecare mascotă poartă ceva din temă. Cele care au deja o pălărie o păstrează pe cap.'),
-    'festive_gun': ('Tun împachetat', 'Tunul primește modelul temei, iar partea pe care mai ai de umplut rămâne închisă la culoare. Debifează ca să vezi culoarea aleasă de tine. '
-                    'Se debifează și când alegi o culoare de tun în fila Tanc.'),
-    'festive_motion': ('Lasă-l să se miște', 'Ninge, luminițele clipesc și sania zboară. Nimic nu trece vreodată prin fața cifrelor. Debifează pentru un panou care stă nemișcat.'),
-    'tab_panel': 'Panou',
-    'tab_garage': 'În garaj',
-    'tab_feedback': 'Feedback',
-    'letter_kind': 'Despre ce este vorba?',
-    'letter_kinds': ('Problemă în garaj', 'Problemă în luptă', 'O idee', 'Altceva'),
-    'letter_hints': ('Pe ce ai apăsat și ce s-a întâmplat apoi?', 'Cu ce tanc ai jucat și ce arăta panoul?', 'Ce ai vrea să facă panoul?', 'Ce ai vrea să-i spui?'),
-    'letter_text': 'Mesajul tău',
-    'letter_to': 'Către',
-    'letter_channel': ('Deschide canalul', 'Deschis în browser', 'twitch.tv/ lockdown5k_'),
-    'letter_from': 'De la',
-    'letter_who': 'Numele sau e-mailul tău',
-    'letter_contact': 'Doar dacă vrei un răspuns',
-    'letter_details': 'Adaugă aceste detalii tehnice',
-    'letter_about': ('Panou', 'Joc', 'Limbă', 'Ecran', 'Tanc', 'Setări schimbate', 'Erori'),
-    'letter_note': 'Mesajul ajunge la LocKDowN5K_ prin e-mail, și doar când apeși Trimite. Trece prin FormSubmit, care păstrează o copie timp de 30 de zile.',
-    'letter_send': 'Trimite',
-    'letter_steps': {'sending': 'Se trimite...', 'sent': 'Trimis. Mulțumesc că ajuți panoul să fie mai bun!',
-                     'failed': 'Nu a putut fi trimis, dar textul tău este tot aici. Verifică-ți conexiunea și încearcă din nou, sau copiază-l și trimite-l pe Twitch.'},
-    'letter_wait': 'Poți trimite următorul mesaj peste un minut.',
-    'letter_nowhere': 'De aici nu se pot trimite încă mesaje. Până atunci, apasă pe iconița Twitch ca să ajungi la LocKDowN5K_.',
-    'letter_copy': 'Copiază textul',
-    'letter_copied': 'Copiat',
-    'letter_sent': 'Mesajul tău despre panoul de semne a fost trimis. Mulțumesc!',
-    'letter_failed': 'Mesajul tău despre panoul de semne nu a putut fi trimis. Textul este tot în fila Feedback din meniul lui.',
-    'icon': ('Iconița din lista de moduri', ''),
-    'icons': ('Cadran', 'Medalie'),
-    'list': 'Listă moduri',
-    'card_mascot': 'Mascota',
-    'card_colours': 'Culori',
-    'card_moods': 'Stări',
-    'card_digits': 'Stil și mărime',
-    'card_numbers': 'Ce arată',
-    'card_when': 'Când apare',
-    'card_place': 'Loc și mărime',
-    'enabled': ('Arată panoul în luptă', ''),
-    'battle_damage': 'Daune în această luptă',
-    'moods': ('Sub medie', 'Peste medie', 'Semn nou', 'Ochelari de soare'),
-    'off': 'Panoul este oprit',
-    'pictures': {
-        'mascot_auto': ('În tanc ușor', 'În tanc greu', 'În artilerie'),
-        'big': ('80%', '150%'),
-        'small': ('80%', '150%'),
-        'size': ('Ctrl și rotița în jos', 'Ctrl și rotița în sus'),
-        'background': ('100%', '0%'),
-        'locked': ('Rămâne pe loc', 'Se mută cu Ctrl'),
-        'key': ('Vizibil', 'Ascuns'),
-        'only_random_battles': ('Aleatorii și mari bătălii', 'Celelalte lupte'),
-        'show_change': ('Cu schimbarea', 'Fără ea'),
-        'show_damage': ('Cu daunele tale', 'Fără ele'),
-        'show_needed': ('La îndemână', 'Departe: doar cu „Mereu”'),
-        'reactions': ('Peste medie', 'Semn nou', 'Faci daune', 'Debifat'),
-        'sunglasses': ('Sub %s', 'Cel puțin %s'),
-        'festive_hat': ('De sărbătoare', 'Ca de obicei'),
-        'festive_gun': ('Împachetat', 'Culoarea ta'),
-        'festive_motion': ('În mișcare', 'Nemișcat'),
-        'marks': ('Încă nu îl ai', 'Îl ai', 'Câștigat acum')},
-    'place_help': 'Trage panoul pe ecranul mic. În luptă, ține apăsat Ctrl și trage-l sau învârte rotița mouse-ului deasupra lui ca să îi schimbi mărimea.',
-    'key_none': 'Nicio tastă',
-    'key_press': 'Apasă o tastă sau Esc ca să renunți',
-    'ok': 'OK',
-    'cancel': 'Anulare',
-    'apply': 'Aplică',
-    'defaults': 'Valori implicite',
-    'example': 'Tanc de exemplu',
-    'no_tank': 'Selectează un tanc de nivelul 5 sau mai mare pe care l-ai jucat ca să vezi aici cifrele lui.',
-    'too_soon': 'Tancul tău, %s, mai are nevoie de câteva lupte ca să îi vezi aici cifrele.',
-    'cannot': 'Tancul tău, %s, nu poate arăta asta într-o singură luptă.',
-    'three': 'Are toate cele trei semne, ca să vezi fiecare culoare.',
-    'now': 'Acum %.2f%%, media %s.',
-    'next': 'Următorul semn cere %s daune într-o luptă.',
-    'far': 'Următorul semn cere mai mult de o luptă.',
-    'all_marks': 'Are toate cele trei semne.'}
-
-
-def texts(language):
-    return ROMANIAN if language == 'ro' else ENGLISH
 
 
 def christmas():
@@ -443,11 +129,10 @@ def clean(new, old):
     return paint(out, old)
 
 
-def flags(names):
-    """The flags in the order of the menu; names: what the countries are called in the player's language."""
-    plain = lambda name: reduce(lambda text, (a, b): text.replace(a, b), (('ț', 't'), ('Ț', 'T'), ('ș', 's'), ('Ș', 'S'), ('ă', 'a')), names[name])
-    rest = [flag for flag in FLAGS[FIRST:] if flag[0] not in WORLD]
-    return list(FLAGS[:FIRST]) + sorted(rest, key=lambda flag: plain(flag[0])) + [flag for flag in FLAGS if flag[0] in WORLD]
+def flags(order):
+    """The flags in the order of the menu; order: the rest of Europe from A to Z, as the player's language sorts it."""
+    flags = dict(FLAGS)
+    return list(FLAGS[:FIRST]) + [(name, flags[name]) for name in order] + [flag for flag in FLAGS if flag[0] in WORLD]
 
 
 def paint(new, old):
@@ -514,13 +199,13 @@ def template(t, themes=True):
                         menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons'])]}
 
 
-def open_page(config, language, changed, pressed, themes):
+def open_page(config, words, changed, pressed, themes):
     """Adds the page to Mod configurator. Gives back its API, or None when it is not installed."""
     try:
         from gui.modsSettingsApi import g_modsSettingsApi as api
     except ImportError:
         return None
-    saved = api.setModTemplate(LINKAGE, template(texts(language), themes), changed, pressed)
+    saved = api.setModTemplate(LINKAGE, template(words, themes), changed, pressed)
     if saved != to_page(config, themes):
         api.updateModSettings(LINKAGE, to_page(config, themes))
     return api
