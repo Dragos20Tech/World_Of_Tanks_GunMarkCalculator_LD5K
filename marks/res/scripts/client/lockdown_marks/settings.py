@@ -5,6 +5,8 @@ The panel has a menu of its own (menu.py). The page in Mod configurator is for a
 
 Mod configurator is ModsSettingsApi by izeberg and others (github.com/izeberg/modssettingsapi). config.json is always
 the one that counts: without Mod configurator the panel works the same, and the file can be edited by hand."""
+import time
+
 from lockdown_marks import art
 
 LINKAGE = 'lockdown5k.marks'
@@ -23,8 +25,17 @@ FLAGS = (('classic', ('white', 'white', 'white')), ('ro', ('blue', 'yellow', 're
          ('md', ('blue', 'yellow', 'red')), ('nl', ('red', 'white', 'navy')), ('no', ('red', 'white', 'navy')), ('pt', ('green', 'yellow', 'red')),
          ('rs', ('red', 'blue', 'white')), ('sk', ('white', 'blue', 'red')), ('si', ('white', 'blue', 'red')), ('es', ('red', 'yellow', 'red')),
          ('se', ('blue', 'yellow', 'blue')), ('ch', ('red', 'white', 'red')), ('tr', ('red', 'white', 'red')), ('ua', ('blue_yellow', 'blue_yellow', 'blue_yellow')),
-         ('gb', ('navy', 'white', 'red')), ('us', ('red', 'white', 'navy')), ('ca', ('red', 'white', 'red')), ('br', ('green', 'yellow', 'blue')),
+         ('gb', ('navy', 'white', 'red')),
+         ('al', ('red', 'black', 'red')), ('ad', ('blue', 'yellow', 'red')), ('am', ('red', 'blue', 'orange')), ('az', ('sky', 'red', 'green')),
+         ('by', ('white_red', 'red', 'green')), ('ba', ('navy', 'yellow', 'white')), ('cy', ('white', 'orange', 'green')), ('ge', ('white', 'red', 'white')),
+         ('is', ('blue', 'white', 'red')), ('kz', ('sky', 'yellow', 'sky')), ('xk', ('blue', 'yellow', 'white')), ('li', ('navy', 'red', 'yellow')),
+         ('mk', ('red', 'yellow', 'red')), ('mt', ('white', 'grey', 'red')), ('mc', ('red', 'white', 'red')), ('me', ('yellow', 'red', 'yellow')),
+         ('ru', ('white', 'blue', 'red')), ('sm', ('white', 'sky', 'white')), ('va', ('yellow', 'white', 'yellow')),
+         ('us', ('red', 'white', 'navy')), ('ca', ('red', 'white', 'red')), ('br', ('green', 'yellow', 'blue')),
          ('ar', ('sky', 'white', 'sky')), ('jp', ('white', 'red', 'white')), ('au', ('navy', 'white', 'red')))
+# In the menu: the classic white and the five most used first, then the rest of Europe from A to Z in the player's language, and then the rest of the world.
+FIRST = 6
+WORLD = ('us', 'ca', 'br', 'ar', 'jp', 'au')
 MARKS = ('mark1', 'mark2', 'mark3')
 DEFAULTS.update(dict.fromkeys(MARKS, art.MARK_COLOURS[0]), flag=FLAGS[0][0])      # flag: the one the player clicked, or '' for colours of their own
 # mascot: a class of tank or a character, or with mascot_auto the class of the player's own tank. gun: 'tank' is the mascot's colour. big and small: the size of the percentage and
@@ -34,6 +45,9 @@ DEFAULTS.update(mascot='medium', mascot_auto=False, gun=GUNS[0], digits=art.STYL
 # theme: a Christmas theme from art.THEMES, or 'none'. With one, festive_hat: the mascot dresses up; festive_gun: the gun is the theme's; festive_motion: snow, lights and more move.
 THEMES = ('none',) + art.THEMES
 DEFAULTS.update(theme=THEMES[0], festive_hat=True, festive_gun=True, festive_motion=True)
+# They are there on these days (month, day), the first and the last included, every year. On all others the panel has the player's own look, which a theme never changes.
+CHRISTMAS = ((12, 20), (12, 26))
+FESTIVE = ('theme', 'festive_hat', 'festive_gun', 'festive_motion')
 LIMITS = {'big': (80, 150), 'small': (80, 150), 'size': (50, 200), 'background': (0, 100), 'sunglasses': (1000, 10000)}
 STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'sunglasses': 250}
 CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS,
@@ -104,7 +118,10 @@ ENGLISH = {
               'cz': 'Czechia', 'dk': 'Denmark', 'ee': 'Estonia', 'fi': 'Finland', 'gr': 'Greece', 'hu': 'Hungary', 'ie': 'Ireland', 'it': 'Italy', 'lv': 'Latvia', 'lt': 'Lithuania',
               'lu': 'Luxembourg', 'md': 'Moldova', 'nl': 'Netherlands', 'no': 'Norway', 'pt': 'Portugal', 'rs': 'Serbia', 'sk': 'Slovakia', 'si': 'Slovenia', 'es': 'Spain',
               'se': 'Sweden', 'ch': 'Switzerland', 'tr': 'Turkey', 'ua': 'Ukraine', 'gb': 'United Kingdom', 'us': 'United States', 'ca': 'Canada', 'br': 'Brazil',
-              'ar': 'Argentina', 'jp': 'Japan', 'au': 'Australia'},
+              'ar': 'Argentina', 'jp': 'Japan', 'au': 'Australia',
+              'al': 'Albania', 'ad': 'Andorra', 'am': 'Armenia', 'az': 'Azerbaijan', 'by': 'Belarus', 'ba': 'Bosnia and Herzegovina', 'cy': 'Cyprus', 'ge': 'Georgia', 'is': 'Iceland',
+              'kz': 'Kazakhstan', 'xk': 'Kosovo', 'li': 'Liechtenstein', 'mk': 'North Macedonia', 'mt': 'Malta', 'mc': 'Monaco', 'me': 'Montenegro', 'ru': 'Russia',
+              'sm': 'San Marino', 'va': 'Vatican City'},
     'tab_christmas': 'Christmas',
     'card_themes': 'Christmas themes',
     'theme': ('Christmas theme', ''),
@@ -247,7 +264,10 @@ ROMANIAN = {
               'cz': 'Cehia', 'dk': 'Danemarca', 'ee': 'Estonia', 'fi': 'Finlanda', 'gr': 'Grecia', 'hu': 'Ungaria', 'ie': 'Irlanda', 'it': 'Italia', 'lv': 'Letonia', 'lt': 'Lituania',
               'lu': 'Luxemburg', 'md': 'Moldova', 'nl': 'Țările de Jos', 'no': 'Norvegia', 'pt': 'Portugalia', 'rs': 'Serbia', 'sk': 'Slovacia', 'si': 'Slovenia', 'es': 'Spania',
               'se': 'Suedia', 'ch': 'Elveția', 'tr': 'Turcia', 'ua': 'Ucraina', 'gb': 'Regatul Unit', 'us': 'Statele Unite', 'ca': 'Canada', 'br': 'Brazilia',
-              'ar': 'Argentina', 'jp': 'Japonia', 'au': 'Australia'},
+              'ar': 'Argentina', 'jp': 'Japonia', 'au': 'Australia',
+              'al': 'Albania', 'ad': 'Andorra', 'am': 'Armenia', 'az': 'Azerbaidjan', 'by': 'Belarus', 'ba': 'Bosnia și Herțegovina', 'cy': 'Cipru', 'ge': 'Georgia', 'is': 'Islanda',
+              'kz': 'Kazahstan', 'xk': 'Kosovo', 'li': 'Liechtenstein', 'mk': 'Macedonia de Nord', 'mt': 'Malta', 'mc': 'Monaco', 'me': 'Muntenegru', 'ru': 'Rusia',
+              'sm': 'San Marino', 'va': 'Vatican'},
     'tab_christmas': 'Crăciun',
     'card_themes': 'Teme de Crăciun',
     'theme': ('Tema de Crăciun', ''),
@@ -333,6 +353,11 @@ def texts(language):
     return ROMANIAN if language == 'ro' else ENGLISH
 
 
+def christmas():
+    """Whether today is one of these days, on the player's own calendar."""
+    return CHRISTMAS[0] <= tuple(time.localtime()[1:3]) <= CHRISTMAS[1]
+
+
 def clean(new, old):
     """old with every usable value from new in it. Anything missing or senseless keeps its old value."""
     out = dict(old)
@@ -351,6 +376,13 @@ def clean(new, old):
             if key in ('big', 'small'):             # the plates are drawn for these sizes
                 out[key] = int(round(out[key] / float(STEPS[key]))) * STEPS[key]
     return paint(out, old)
+
+
+def flags(names):
+    """The flags in the order of the menu; names: what the countries are called in the player's language."""
+    plain = lambda name: reduce(lambda text, (a, b): text.replace(a, b), (('ț', 't'), ('Ț', 'T'), ('ș', 's'), ('Ș', 'S'), ('ă', 'a')), names[name])
+    rest = [flag for flag in FLAGS[FIRST:] if flag[0] not in WORLD]
+    return list(FLAGS[:FIRST]) + sorted(rest, key=lambda flag: plain(flag[0])) + [flag for flag in FLAGS if flag[0] in WORLD]
 
 
 def paint(new, old):
@@ -376,9 +408,9 @@ def inside(x, y, shape, screen):
     return min(max(int(round(x)), -side), side), min(max(int(round(y)), high), low)
 
 
-def to_page(config):
-    """The same values the way Mod configurator keeps them: a list's choice is its number."""
-    return dict((key, CHOICES[key].index(value) if key in CHOICES else value) for key, value in config.iteritems() if key not in NOT_ON_PAGE)
+def to_page(config, themes=True):
+    """The same values the way Mod configurator keeps them: a list's choice is its number. themes: the page has them."""
+    return dict((key, CHOICES[key].index(value) if key in CHOICES else value) for key, value in config.iteritems() if key not in NOT_ON_PAGE and (themes or key not in FESTIVE))
 
 
 def from_page(values):
@@ -390,7 +422,7 @@ def from_page(values):
     return out
 
 
-def template(t):
+def template(t, themes=True):
     """The page. Its parts are plain dictionaries, so it does not depend on the version of the helper that builds them."""
     start = to_page(DEFAULTS)
 
@@ -409,18 +441,18 @@ def template(t):
 
     return {'modDisplayName': t['title'], 'enabled': start['enabled'],
             'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours']), menu('gun', t['guns'])]
-                       + [menu(mark, t['paints']) for mark in MARKS] + [menu('theme', t['themes'])] + [part('CheckBox', key) for key in ('festive_hat', 'festive_gun', 'festive_motion')] + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25})],
+                       + [menu(mark, t['paints']) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25})],
             'column2': [menu('digits', t['styles']), slider('big', '%'), slider('small', '%'), part('CheckBox', 'only_random_battles'), part('CheckBox', 'show_change'), part('CheckBox', 'show_damage'),
                         menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons'])]}
 
 
-def open_page(config, language, changed, pressed):
+def open_page(config, language, changed, pressed, themes):
     """Adds the page to Mod configurator. Gives back its API, or None when it is not installed."""
     try:
         from gui.modsSettingsApi import g_modsSettingsApi as api
     except ImportError:
         return None
-    saved = api.setModTemplate(LINKAGE, template(texts(language)), changed, pressed)
-    if saved != to_page(config):
-        api.updateModSettings(LINKAGE, to_page(config))
+    saved = api.setModTemplate(LINKAGE, template(texts(language), themes), changed, pressed)
+    if saved != to_page(config, themes):
+        api.updateModSettings(LINKAGE, to_page(config, themes))
     return api

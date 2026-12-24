@@ -712,13 +712,8 @@ function build() {
     };
 
     preview(column, t);
-    tank(sheets[0]);
-    numbers(sheets[1]);
-    marks(sheets[2]);
-    place(sheets[3]);
-    christmas(sheets[4]);
-    inGarage(sheets[5]);
-    letter(sheets[6]);
+    const pages = { tank, digits: numbers, marks, panel: place, christmas, garage: inGarage, feedback: letter };
+    start.tabs.forEach((name, i) => pages[name](sheets[i])); // the Christmas tab is there from 20 to 26 December only
     scrollbar(menu, scroll);
 
     const bottom = el('buttons', el('bottom', menu)), plain = el('button button-plain', bottom, t.defaults), right = el('buttons-right', bottom);
@@ -790,7 +785,7 @@ function build() {
                 el('gun-low', bar).style.backgroundColor = dark;
             } else same = wearer(sameBox = el('gun-tank', box));
             onClick(box, () => {
-                if (config.theme !== start.themes[0]) { config.festive_gun = false; controls.festive_gun(false); } // the theme's own gun would hide it
+                if (controls.theme && config.theme !== start.themes[0]) { config.festive_gun = false; controls.festive_gun(false); } // the theme's own gun would hide it
                 set('gun', name);
             });
             return box;
@@ -932,24 +927,31 @@ function build() {
         // a colour of the player's own takes the flag away at once; Python says the same a moment later
         function flag(still) { if (!still) { config.flag = ''; controls.flag(''); } }
 
+        let row = 0; // flags in one, so far
         layouts.push(() => {
             const third = each(page.inside, 3, GUTTER), paint = each(third, 6, 6);
             // as many flags in a row as make them biggest without a page that scrolls
             const above = page.tight ? 143 : 121; // with the names of the colours under those of the marks
             const room = page.high - 16 - above - 3 * 40 - 76, high = (count) => Math.min(each(page.inside, count, 8) * 0.72, 80);
-            const count = [10, 13].find((n) => Math.ceil(flags.length / n) * (high(n) + 8) - 8 <= room) || 13, rows = Math.ceil(flags.length / count), wide = each(page.inside, count, 8);
+            let count = 8;
+            while (count < 20 && Math.ceil(flags.length / count) * (high(count) + 8) - 8 > room) count++;
+            const rows = Math.ceil(flags.length / count), wide = each(page.inside, count, 8);
             const spare = pick((room - rows * (high(count) + 8) + 8) / (rows + 3), 0, 18), tall = 40 + spare, flat = high(count) + spare;
             thirds.forEach((box) => { size(box, third); turn(box, 'third-tight', page.tight); });
             paints.forEach(([button, mark]) => { size(button, paint, tall); size(mark, paint - 12, tall - 10); });
             while (lines.length < rows) lines.push(el('flags', last));
-            lines.forEach((line, i) => { line.style.display = i < rows ? 'flex' : 'none'; });
+            lines.forEach((line, i) => {
+                line.style.display = i < rows ? 'flex' : 'none';
+                line.style.marginBottom = i < rows - 1 ? '8rem' : '0'; // there may be hidden ones after the last
+            });
             flags.forEach(([button, picture], i) => {
-                const line = lines[Math.floor(i / count)], w = Math.min(wide - 12, (flat - 12) * 1.5);
-                if (button.parentNode !== line) line.appendChild(button);
+                const w = Math.min(wide - 12, (flat - 12) * 1.5);
+                if (row !== count) lines[Math.floor(i / count)].appendChild(button); // all of them again, or those that stay would come first
                 button.style.marginRight = (i + 1) % count && i < flags.length - 1 ? '8rem' : '0';
                 size(button, wide, flat);
                 size(picture, w, w / 1.5);
             });
+            row = count;
             finish(last, above + 3 * tall + 16, 76 + rows * (flat + 8) - 8);
         });
     }

@@ -780,8 +780,7 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
     width: 100%;
 }
 
-.flags { display: flex; margin-bottom: 8rem; }
-.flags:last-child { margin-bottom: 0; }
+.flags { display: flex; }
 
 .flag {
     display: flex;

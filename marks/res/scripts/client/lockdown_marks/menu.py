@@ -119,7 +119,8 @@ class Menu(object):
         self.done = 0               # the page's last order that is in the state
         self.listening = False
         self.tip = None             # the setting the player points at, for its explanation
-        self.tab = TABS[0]          # the one that is open
+        self.tabs = [tab for tab in TABS if tab != 'christmas' or self.marks.christmas]
+        self.tab = self.tabs[0]     # the one that is open
         self.cards = None           # the panel in every Christmas theme, and the settings it was laid out with
         self.typing = None          # the player is in a text field: 'ask' until the page knows whether it gets the letters itself, then 'page' or 'own'
         self.typed = []             # the last keys, for a page that does not: [(number, a letter or one of KEYS)]
@@ -215,7 +216,7 @@ class Menu(object):
         elif what == 'tip':
             self.tip = order['key'] if order['key'] in self.marks.texts['pictures'] else None
         elif what == 'tab':
-            before, self.tab = self.tab, order['value'] if order['value'] in TABS else TABS[0]
+            before, self.tab = self.tab, order['value'] if order['value'] in self.tabs else self.tabs[0]
             self.typing = None
             if 'marks' in (before, self.tab):
                 self.look_at(self.mood, self.damage)
@@ -233,7 +234,8 @@ class Menu(object):
         elif what == 'home':
             self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
         elif what == 'defaults':
-            self.listening, self.draft = False, dict(settings.DEFAULTS)
+            unseen = {} if self.marks.christmas else dict((k, self.draft[k]) for k in settings.FESTIVE)      # they are for next Christmas
+            self.listening, self.draft = False, dict(settings.DEFAULTS, **unseen)
             self.look_at(self.mood, self.damage)
         elif what in ('listen', 'quiet', 'no_key'):
             self.heard()
@@ -251,7 +253,7 @@ class Menu(object):
         self.draft = settings.clean({key: value}, self.draft)
         if key == 'mascot':
             self.draft['mascot_auto'] = False       # a mascot the player picks is there to stay
-        elif key == 'gun' and self.draft['theme'] != settings.THEMES[0]:
+        elif key == 'gun' and self.marks.christmas and self.draft['theme'] != settings.THEMES[0]:
             self.draft['festive_gun'] = False       # the player wants to see it, and the theme's own gun would hide it
         if key in SHOWN_BY:
             self.look_at(mood=SHOWN_BY[key])
@@ -308,10 +310,10 @@ class Menu(object):
         """Once, when it opens."""
         t = self.marks.texts
         return {'language': self.marks.language or 'en', 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
-                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': TABS, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS)], 'styles': art.STYLES,
+                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': self.tabs, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS)], 'styles': art.STYLES,
                 'limits': settings.LIMITS, 'steps': settings.STEPS, 'defaults': settings.DEFAULTS, 'needed': settings.NEEDED, 'moods': [m for m, _ in MOODS],
                 'icons': settings.ICONS, 'backs': sorted(set(n for key in t['pictures'] for n in lessons.pictures(key) if n)),
-                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.FLAGS, 'own': 'img://' + OWN,
+                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.flags(t['flags']), 'own': 'img://' + OWN,
                 'labels': dict((k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'),
                 'texts': dict((k, t[k]) for k in ('colours', 'needed', 'reset') + settings.MENU_TEXTS)}
 

@@ -12,7 +12,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, settings
 
-VERSION = '1.11.1'
+VERSION = '1.12.0'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -67,6 +67,7 @@ class Marks(object):
         self.grip = None            # while the wheel turns: where the pointer is, and on which part of the panel
         self.resting = None         # the call that makes the new size final
         self.errors = []            # the first one first
+        self.christmas = self.themes = self.guard(settings.christmas)      # the days of the Christmas themes; themes: Mod configurator's page was made on one of them
         self.language = self.guard(self.find_language)
         self.texts = settings.texts(self.language)
         self.news = []              # things to tell the player in the garage
@@ -162,7 +163,7 @@ class Marks(object):
 
     def open_page(self):
         self.page = settings.open_page(self.config, self.language, lambda mod, new: self.guard(self.page_changed, mod, new),
-                                       lambda mod, name, value: self.guard(self.button, mod, name))
+                                       lambda mod, name, value: self.guard(self.button, mod, name), self.themes)
 
     def open_keys(self):
         from lockdown_marks import game
@@ -184,7 +185,7 @@ class Marks(object):
 
     def fill_page(self):
         if self.page:
-            self.page.updateModSettings(settings.LINKAGE, settings.to_page(self.config))
+            self.page.updateModSettings(settings.LINKAGE, settings.to_page(self.config, self.themes))
 
     def read_file(self):
         """Someone may have edited config.json by hand."""
@@ -242,7 +243,7 @@ class Marks(object):
         c = config or self.config
         mascot = self.kind if c['mascot_auto'] and self.kind else c['mascot']
         return Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', keep, [c[mark] for mark in settings.MARKS],
-                     mascot, c['gun'], c['digits'], c['big'], c['small'], c['theme'], c['festive_hat'], c['festive_gun'], c['festive_motion'])
+                     mascot, c['gun'], c['digits'], c['big'], c['small'], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'], c['festive_motion'])
 
     def keys(self, screen):
         from lockdown_marks.panel import Hint
@@ -354,8 +355,10 @@ class Marks(object):
             self.view.show(None)
         self.last, self.damage, self.held = None, 0, False
         self.kind = self.guard(game.kind)
+        if not self.menu.is_open():
+            self.christmas = self.guard(settings.christmas)     # here, so that it never begins or ends during a battle or in the open menu
         if self.view:
-            self.fit(self.view.panel.screen)        # the mascot may match the tank: its pictures get ready before the battle
+            self.fit(self.view.panel.screen)        # the mascot may match the tank, and Christmas may be over: the pictures get ready before the battle
         found = game.garage()
         if not found:
             return
