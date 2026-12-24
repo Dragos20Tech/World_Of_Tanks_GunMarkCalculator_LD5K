@@ -717,11 +717,6 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
 }
 
 /* the tank's colours: the tank itself wears them */
-.colours {
-    display: flex;
-    margin-top: 8rem;
-}
-
 .colour {
     display: flex;
     align-items: center;
@@ -779,6 +774,222 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
     bottom: 0;
     width: 100%;
 }
+
+/* any colour, and a die for a random one */
+.head .lucky { width: auto; height: 34rem; margin-top: -4rem; margin-right: 0; padding: 0 14rem 0 8rem; }
+.lucky-die { width: 27rem; height: 27rem; background-size: 100% 100%; background-repeat: no-repeat; }
+.lucky-words { display: block; margin-left: 9rem; font-size: 16rem; font-weight: 700; white-space: nowrap; }
+.any { justify-content: flex-start; }
+
+.any-chip {
+    position: relative;
+    width: 26rem;
+    height: 26rem;
+    margin-left: 6rem;
+    border: 1px solid #69778a;
+    border-radius: 13rem;
+    background-image: url("img://gui/maps/mods/lockdown_marks/pick_any.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    overflow: hidden;
+}
+
+.any-mine { background-image: url("img://gui/maps/mods/lockdown_marks/pick_squares.png"); }
+.any-paint { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.any-words { display: block; margin-left: 10rem; color: #ccd4de; font-size: 16rem; font-weight: 700; white-space: nowrap; overflow: hidden; }
+.any-open, .any-open:hover { background-color: #3a4555; }
+.any-open .any-words, .any:hover .any-words { color: #ffffff; }
+
+/* the picker */
+.head .pick-note { height: 26rem; padding-right: 18rem; color: #a3aebc; font-size: 15rem; font-weight: 400; }
+.head .pick-wrong { color: #ff9a9e; }
+.head .pick-back { width: auto; height: 32rem; margin-top: -3rem; padding: 0 14rem 0 14rem; font-size: 15rem; }
+.pick-next { margin-left: 26rem; }
+.pick-field, .pick-bar { position: relative; border-radius: 6rem; cursor: pointer; }
+.pick-bar { margin-top: 14rem; }
+.pick-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 6rem; background-size: 100% 100%; background-repeat: no-repeat; }
+.pick-white { background-image: url("img://gui/maps/mods/lockdown_marks/pick_white.png"); }
+.pick-black { background-image: url("img://gui/maps/mods/lockdown_marks/pick_black.png"); }
+.pick-hue { background-image: url("img://gui/maps/mods/lockdown_marks/pick_hue.png"); }
+.pick-clear { background-image: url("img://gui/maps/mods/lockdown_marks/pick_clear.png"); }
+
+.pick-spot {
+    position: absolute;
+    width: 22rem;
+    height: 22rem;
+    margin-top: -11rem;
+    margin-left: -11rem;
+    border: 3rem solid #ffffff;
+    border-radius: 11rem;
+    pointer-events: none;
+}
+
+.pick-knob {
+    position: absolute;
+    top: -3rem;
+    width: 10rem;
+    height: 28rem;
+    margin-left: -5rem;
+    border: 2rem solid #0d1420;
+    border-radius: 5rem;
+    background-color: #ffffff;
+    pointer-events: none;
+}
+
+.pick-chart { border-radius: 6rem; overflow: hidden; }
+.pick-line { display: flex; }
+.pick-cell { border: 2rem solid rgba(255, 255, 255, 0); cursor: pointer; }
+.pick-cell:hover { border-color: #ffffff; }
+.side .pick-all { margin-top: 14rem; font-size: 16rem; }
+.pick-code { display: flex; align-items: center; }
+.pick-name { width: 60rem; color: #a3aebc; font-size: 15rem; font-weight: 700; }
+.pick-code .field { margin-top: 0; }
+.pick-code .field-input, .pick-code .field-text { height: 100%; padding: 0 12rem 0 12rem; line-height: 34rem; white-space: nowrap; }
+.pick-tight .field-input, .pick-tight .field-text { padding: 0 8rem 0 8rem; font-size: 15rem; }
+.field-wrong, .field-wrong:hover { border-top-color: #ee3b43; border-right-color: #ee3b43; border-bottom-color: #ee3b43; border-left-color: #ee3b43; }
+.field-chosen { color: #55c9c1; color: var(--accent); }
+
+.flags { display: flex; }
+
+.flag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8rem;
+    border: 2rem solid #262d39;
+    border-radius: 7rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.flag-picture {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.paint:last-child, .flag:last-child { margin-right: 0; }
+.paint:hover, .flag:hover { background-color: #4a586b; border-color: #4a586b; }
+.paint-on, .paint-on:hover, .flag-on, .flag-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.dim { opacity: 0.4; }
+
+/* the Christmas themes, each as the panel it makes */
+.themes { display: flex; justify-content: space-between; margin-bottom: 12rem; }
+
+.theme {
+    position: relative;
+    border: 2rem solid #262d39;
+    border-radius: 9rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.theme-scene { position: absolute; }
+
+.theme-name {
+    position: absolute;
+    left: 0;
+    bottom: 5rem;
+    width: 100%;
+    height: 22rem;
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.theme:hover { background-color: #3a4555; border-color: #3a4555; }
+.theme-on, .theme-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.theme-checks { display: flex; justify-content: space-between; margin-top: 4rem; }
+.theme-check { display: block; }
+
+/* the message to LocKDowN5K_: what it is about, */
+.topic { position: relative; }
+.topic-head, .topic-sign { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.kind .topic-name { height: 24rem; text-align: center; }
+
+/* and a postcard. Its paper is light, whatever the player's colour is */
+.post {
+    position: relative;
+    display: flex;
+    padding: 24rem 18rem 24rem 18rem;
+    border-radius: 8rem;
+    background-color: #e9eff5;
+    color: #0d1420;
+    overflow: hidden;
+}
+
+.post-edge {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 9rem;
+    background-image: url("img://gui/maps/mods/lockdown_marks/letter_edge.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.post-top { top: 0; }
+.post-foot { bottom: 0; }
+.post .label-text { color: #0d1420; font-weight: 700; }
+.post .label .value { color: #53657a; font-size: 15rem; font-weight: 400; }
+
+.post-side {
+    position: relative;
+    margin-left: 20rem;
+    padding-left: 20rem;
+    border-left: 1px solid #a9b8c6;
+}
+
+.post-row { display: flex; justify-content: space-between; }
+.post-small { height: 20rem; color: #53657a; font-size: 15rem; line-height: 20rem; white-space: nowrap; }
+.post-name { height: 30rem; margin-top: 2rem; font-size: 24rem; font-weight: 700; line-height: 30rem; white-space: nowrap; }
+.post-line { height: 1px; margin-top: 5rem; background-color: #a9b8c6; }
+.post-home { margin-top: 12rem; }
+.post-from { position: absolute; left: 20rem; bottom: 0; }
+.post-why { margin-top: 4rem; }
+
+.stamp { position: relative; width: 104rem; height: 128rem; transform: rotate(2deg); }
+.stamp-frame { position: absolute; top: 0; left: 0; width: 104rem; height: 128rem; background-image: url("img://gui/maps/mods/lockdown_marks/letter_stamp.png"); background-size: 100% 100%; background-repeat: no-repeat; }
+.stamp-pane { position: absolute; top: 10rem; left: 10rem; width: 84rem; height: 86rem; background-color: var(--accent); overflow: hidden; }
+.stamp-rays { position: absolute; top: 0; left: 0; width: 84rem; height: 86rem; background-image: url("img://gui/maps/mods/lockdown_marks/letter_rays.png"); background-size: 100% 100%; background-repeat: no-repeat; }
+.stamp-face { position: absolute; top: 15rem; left: 1rem; width: 82rem; height: 57.7rem; background-size: 100% 100%; background-repeat: no-repeat; }
+
+/* it comes down on the stamp when the message is sent */
+.postmark {
+    position: absolute;
+    top: 10rem;
+    right: 22rem;
+    width: 152rem;
+    height: 96rem;
+    background-image: url("img://gui/maps/mods/lockdown_marks/letter_postmark.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    opacity: 0;
+    transform: scale(1.7);
+    transition: opacity 0.12s, transform 0.18s;
+    pointer-events: none;
+}
+
+.postmark-on { opacity: 1; transform: scale(1); }
+
+.field { margin-top: 0; }
+.pick-code .field-input, .pick-code .field-text { height: 100%; padding: 0 12rem 0 12rem; line-height: 34rem; white-space: nowrap; }
+.pick-tight .field-input, .pick-tight .field-text { padding: 0 8rem 0 8rem; font-size: 15rem; }
+.field-wrong, .field-wrong:hover { border-top-color: #ee3b43; border-right-color: #ee3b43; border-bottom-color: #ee3b43; border-left-color: #ee3b43; }
+.field-chosen { color: #55c9c1; color: var(--accent); }
 
 .flags { display: flex; }
 
@@ -897,28 +1108,35 @@ html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
 .field-text { display: none; white-space: pre-wrap; }
 .field-hint { pointer-events: none; color: #8f9cac; }
 
-.letter-about { margin-top: 2rem; padding-left: 32rem; }
+.post .field { border-top-color: #a9b8c6; border-right-color: #a9b8c6; border-bottom-color: #a9b8c6; border-left-color: #a9b8c6; background-color: #ffffff; }
+.post .field:hover { border-top-color: #53657a; border-right-color: #53657a; border-bottom-color: #53657a; border-left-color: #53657a; }
+.post .field-on, .post .field-on:hover { border-top-color: #0d1420; border-right-color: #0d1420; border-bottom-color: #0d1420; border-left-color: #0d1420; }
+.post .field-input, .post .field-text { color: #0d1420; caret-color: #0d1420; }
+.post .field-hint { color: #66788b; }
+.post-from .field { margin-top: 3rem; }
+.post-check { margin-top: 14rem; margin-bottom: 8rem; }
 
 .letter-line {
     display: flex;
-    margin-bottom: 3rem;
-    font-size: 14rem;
-    line-height: 18rem;
+    margin-bottom: 4rem;
+    font-size: 15rem;
+    line-height: 20rem;
 }
 
-.letter-name { width: 150rem; color: #8f9cac; }
-.letter-value { max-height: 54rem; overflow: hidden; color: #ccd4de; word-wrap: break-word; }
-.letter-buttons { display: flex; margin-top: 16rem; }
-.letter-buttons .button { margin-right: 12rem; }
+.letter-name { width: 100rem; color: #8f9cac; }
+.side:last-child .letter-name { width: 130rem; }
+.letter-value { max-height: 60rem; overflow: hidden; color: #ccd4de; word-wrap: break-word; }
+.letter-buttons { display: flex; align-items: center; margin-top: 14rem; }
+.letter-buttons .button { margin-left: 12rem; }
 
 .letter-note {
-    margin-top: 14rem;
+    margin-right: 4rem;
     color: #a3aebc;
     font-size: 15rem;
     line-height: 20rem;
 }
 
-.letter-loud { color: #ffffff; font-size: 17rem; line-height: 23rem; }
+.letter-loud { color: #ffffff; font-size: 16rem; line-height: 21rem; }
 
 /* the key */
 .key {

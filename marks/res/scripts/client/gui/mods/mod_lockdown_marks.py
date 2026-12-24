@@ -12,7 +12,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, settings
 
-VERSION = '1.12.0'
+VERSION = '1.13.0'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -203,6 +203,8 @@ class Marks(object):
             self.config = config
             self.restyle()
             self.keep_config()
+        elif any(new.get(mark, 0) != settings.to_page(config).get(mark) for mark in settings.MARKS if mark in new):
+            BigWorld.callback(0, lambda: self.guard(self.fill_page))        # "your own colour" for a mark that has none: that takes the panel's own menu
 
     def button(self, mod, name):
         """The only button on the page: the panel goes back to its normal place."""

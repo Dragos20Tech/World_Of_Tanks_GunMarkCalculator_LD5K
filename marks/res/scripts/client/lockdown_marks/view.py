@@ -11,6 +11,7 @@ from lockdown_marks.panel import ACTS, STATES
 NAME = 'lockdown_marks'
 HINT = NAME + '_hint'      # not a part of the panel: GUIFlash's frame goes around everything in it, even what is hidden
 FOLDER = 'maps/icons/lockdown_marks'
+SEE_THROUGH = ('plate', 'plate_low') + panel.MIXED
 SWAP = 0.15         # seconds a new digit gets to load, out of sight, before it replaces the old one
 SWAP_ALL = 0.4      # and the whole panel, when it gets pictures of another size
 BORED = (8, 14)     # seconds without anything to do before the first of them
@@ -97,8 +98,8 @@ class View(object):
     def picture(self, box):
         name, x, y, w, h = box
         out = dict(self.files(self.panel.path(name)), x=x, y=y, width=w, height=h)
-        if name in ('plate', 'plate_low'):
-            out['alpha'] = self.panel.plate / 100.0
+        if name in SEE_THROUGH:
+            out['alpha'] = self.panel.solid.get(name, 1.0)
         return out
 
     def resize(self, new):

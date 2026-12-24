@@ -18,15 +18,21 @@ def numbered(layer):
     return tuple('%s%d' % (layer, i) for i in range(max(len(c['layers'].get(layer, ())) for c in art.CHARACTERS.itervalues())))
 
 
+# A mark in a colour of the player's own is mixed from up to four pictures that lie over each other: 'tint1a' is the lowest one of the first mark, and 'mini1a' of
+# the first small one. ring1 is then only its outline, and burst1 the sparks behind it.
+MIX = 'abcd'
+MARK_NUMBERS = range(1, len(core.MARKS) + 1)
+MIXED = tuple('%s%d%s' % (what, i, layer) for what in ('tint', 'mini') for i in MARK_NUMBERS for layer in MIX)
+BURSTS = tuple('burst%d' % i for i in MARK_NUMBERS)
 # What moves in a Christmas theme: 'spark0' is the first of them. Each theme has other ones.
 SPARKS = tuple('spark%d' % i for i in range(max(len(moves) for moves in art.MOVES.itervalues())))
 STATES = (('00', 'plate', ('plate', 'plate_low')), ('01', 'trim', ('trim',))) + tuple(('02', spark, (spark,)) for spark in SPARKS) + (
-          ('05', 'barrel', ('barrel',)), ('10', 'fill', ('fill',)), ('10', 'cover', ('cover',)), ('11', 'tip', ('tip',)),
+          ('05', 'barrel', ('barrel',)), ('10', 'fill', ('fill',)), ('10', 'cover', ('cover',)), ('11', 'tip', ('tip',))) + tuple(('18', burst, (burst,)) for burst in BURSTS) + tuple(('19', tint, (tint,)) for tint in MIXED[:12]) + (
           ('20', 'ring1', ('ring1_off', 'ring1_on', 'ring1_new')), ('21', 'ring2', ('ring2_off', 'ring2_on', 'ring2_new')),
           ('22', 'ring3', ('ring3_off', 'ring3_on', 'ring3_new')), ('30', 'collar', ('collar',)), ('31', 'tie', ('tie',)),
           ('33', 'back', numbered('back')), ('35', 'face', ('face_calm', 'face_grin', 'face_star', 'face_five') + tuple('face_' + f for f in art.OTHER_FACES)),
           ('36', 'hat', numbered('hat')), ('36', 'nose', ('nose',)), ('36', 'topper', ('topper',)), ('37', 'prop', numbered('prop')), ('38', 'fx', numbered('fx')), ('40', 'arrow', ('up', 'down')),
-          ('41', 'shell', ('shell',)), ('42', 'goal', ('goal',)), ('43', 'mini1', ('mini1',)), ('44', 'mini2', ('mini2',)), ('45', 'mini3', ('mini3',)))
+          ('41', 'shell', ('shell',)), ('42', 'goal', ('goal',))) + tuple(('42', tint, (tint,)) for tint in MIXED[12:]) + (('43', 'mini1', ('mini1',)), ('44', 'mini2', ('mini2',)), ('45', 'mini3', ('mini3',)))
 ACTS = ('idle', 'hit', 'star')      # a character's acts: a later one may interrupt an earlier one
 WORN = ('nose', 'topper')            # what a mascot wears at Christmas, over its own hat
 FIGURE = art.LAYERS + WORN          # everything that moves with the mascot
@@ -54,17 +60,39 @@ def share(percent):
     return 1.0
 
 
+def mix(colour):
+    """A colour as '#rrggbb', or '#rrggbbaa' when it is see-through -> [(which of the eight purest colours, how solid it lies on what is under it)], from the lowest
+    to the highest. Every colour is a mix of black, a pure one, the one between the two strongest, and white; a layer hides that much of all the ones under it."""
+    parts = [int(colour[i:i + 2], 16) / 255.0 for i in range(1, len(colour), 2)]
+    solid = parts[3] if len(parts) > 3 else 1.0
+    (low, least), (middle, _), (high, most) = sorted(zip(parts[:3], 'rgb'))
+    out, left = [], 1.0
+    for letter, part in (('w', low), ({'r': 'c', 'g': 'm', 'b': 'y'}[least], middle - low), (most, high - middle), ('k', 1 - high)):
+        out.insert(0, (letter, min(1.0, part * solid / left) if left > 1e-9 else 0.0))
+        left -= part * solid
+    return out
+
+
+def dark(colour):
+    """So dark that the mark needs a lighter edge on the dark barrel."""
+    r, g, b = [int(colour[i:i + 2], 16) for i in (1, 3, 5)]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 46
+
+
 class Panel(object):
 
     def __init__(self, size=100, screen=1.0, colour='teal', plate=100, low=False, keep=None, marks=art.MARK_COLOURS[:1] * 3,
                  mascot='medium', gun='tank', digits=art.STYLES[0], big=100, small=100, theme=None, hat=True, wrapped=True, lively=True):
         """size: what the player chose. screen: the game's interface scale. plate: how solid the dark plate is, 0 to 100. low: no bottom row.
-        keep: use this set of pictures, even when another one is sharper. marks: the colour of each mark, from art.MARK_COLOURS.
+        keep: use this set of pictures, even when another one is sharper. marks: the colour of each mark, from art.MARK_COLOURS, or any other as '#rrggbb' or '#rrggbbaa'.
         mascot: from art.MASCOTS. gun: from art.GUNS, or 'tank' for the tank's own colour. digits: from art.STYLES.
         big, small: the size of the percentage and of the other numbers, as in art.LAYOUTS.
         theme: from art.THEMES, or None. With one, hat: the mascot dresses up. wrapped: the gun is the theme's. lively: its lights and its snow move."""
         self.size, self.screen, self.colour, self.plate, self.low, self.marks = size, screen, colour, plate, low, tuple(marks)
         self.mascot, self.gun, self.digits, self.big, self.small = mascot, colour if gun == 'tank' else gun, digits, big / 100.0, small / 100.0
+        self.mixes = [mix(mark) if mark[0] == '#' else None for mark in self.marks]
+        self.solid = dict((what + '%d' % i + layer, alpha) for i, mixed in enumerate(self.mixes, 1) if mixed for layer, (_, alpha) in zip(MIX, mixed) for what in ('tint', 'mini'))
+        self.solid.update(dict.fromkeys(('plate', 'plate_low'), plate / 100.0))         # how solid a picture is, when it is not just as it was drawn
         self.theme = theme if theme in art.THEMES else None
         self.hat, self.wrapped, self.lively = [bool(self.theme and wish) for wish in (hat, wrapped, lively)]
         self.moves = art.MOVES[self.theme] if self.theme else ()
@@ -92,6 +120,10 @@ class Panel(object):
             return 'trim_' + self.theme + self.ends['barrel'] if self.theme else 'tie'
         if name in WORN:
             return 'tie' if not self.hat else 'topper_%s_%s' % (self.theme, self.mascot) if name == 'topper' else 'nose_' + self.mascot if self.theme == art.NOSY else 'tie'
+        if name in BURSTS:
+            return name if self.mixes[int(name[5]) - 1] else 'tie'
+        if name in MIXED:
+            return 'tie' if not self.mixes[int(name[4]) - 1] else 'mini' + name[4] if name[:4] == 'mini' else 'ring%s_on' % name[4]
         layer = LAYER.match(name)
         if layer:
             layer, number = layer.groups()
@@ -139,13 +171,25 @@ class Panel(object):
             colour = self.colour
         elif name in ('fill', 'goal'):
             colour = self.theme if self.wrapped and name == 'goal' else self.gun
-        elif name[:4] in ('ring', 'mini'):
-            colour, normal = self.marks[int(name[4]) - 1], art.MARK_COLOURS[0]
+        elif name in MIXED and self.known(name) != 'tie':
+            return '%s_tint_%s' % ('mini' if name[:4] == 'mini' else self.known(name), self.mixes[int(name[4]) - 1][MIX.index(name[5])][0])
+        elif name[:4] in ('ring', 'mini') and name not in MIXED:
+            number = int(name[4]) - 1
+            colour, normal = self.marks[number], art.MARK_COLOURS[0]
+            if self.mixes[number]:
+                colour = 'dim' if name[5:] == '_on' and dark(colour) else 'own' if name[5:] != '_new' else normal       # a new one is an earned one with sparks: this is not used
             if name[:4] == 'mini':
                 name = 'mini'           # the same picture for all three
         else:
             return self.known(name) + ('_' + self.theme if self.theme and name in ('plate', 'plate_low') or self.wrapped and name == 'barrel' else '')
         return name if colour == normal else name + '_' + colour
+
+    def tinted(self, out, what, number, dx, dy):
+        """The colour under a mark's outline, when it is one of the player's own."""
+        for layer, (_, alpha) in zip(MIX, self.mixes[number - 1] or ()):
+            if alpha > 0.002:
+                name = '%s%d%s' % (what, number, layer)
+                out[name] = self.box(name, dx, dy)
 
     def path(self, name):
         """The same with its folder."""
@@ -248,7 +292,11 @@ class Panel(object):
                 out.update((name, self.spark(name)) for name, move in zip(SPARKS, self.moves) if move[2])        # lights that do not blink are on
         for i, mark in enumerate(core.MARKS, 1):
             state = 'off' if i > m['now'] else 'new' if i > m['marks'] else 'on'
-            out['ring%d' % i] = self.box('ring%d_%s' % (i, state), share(mark) * (self.bar_w - art.BAR_W), top)
+            right = share(mark) * (self.bar_w - art.BAR_W)
+            if self.mixes[i - 1] and state == 'new':
+                state, out['burst%d' % i] = 'on', self.box('burst%d' % i, right, top)
+            self.tinted(out, 'tint', i, right, top)
+            out['ring%d' % i] = self.box('ring%d_%s' % (i, state), right, top)
         x = 72 + 13 * q
         if w['damage']:
             out['shell'] = self.box('shell', 72, self.bottom - 6.9 * q)
@@ -259,7 +307,9 @@ class Panel(object):
             room -= self.length(w['need'], 's') + 31 * q
             out['goal'] = self.box('goal', room, self.bottom - 5.9 * q)
             for i in range(m['next']):          # as many small marks on it as the tank would have
-                out['mini%d' % (i + 1)] = self.box('mini%d' % (i + 1), room + (10 + (i - (m['next'] - 1) / 2.0) * 6.2) * q, self.bottom - 4.9 * q)
+                spot = room + (10 + (i - (m['next'] - 1) / 2.0) * 6.2) * q, self.bottom - 4.9 * q
+                self.tinted(out, 'mini', i + 1, *spot)
+                out['mini%d' % (i + 1)] = self.box('mini%d' % (i + 1), *spot)
         if w['average'] and x + 2 * q + self.length('/' + w['average'], 's') < room + 2 * q:      # gives way when both numbers are huge
             self.text(out, 'avg', '/' + w['average'], 's', 'grey', x + 2 * q, self.bottom)
         return out

@@ -2,7 +2,8 @@
 // click; the preview's pictures and places are worked out there, by the code that also draws the panel in battle.
 // engine, viewEnv and window.model belong to the game. The rules its page engine has are at the top of menu.css.
 
-const ACCENTS = { teal: '#55c9c1', green: '#98cc60', sand: '#ecc87c', blue: '#8aa8f0', orange: '#f7a55c', grey: '#b6c2cc', white: '#f4f7f6' };
+const ACCENTS = { teal: '#55c9c1', green: '#98cc60', sand: '#ecc87c', blue: '#8aa8f0', orange: '#f7a55c', grey: '#b6c2cc', white: '#f4f7f6',
+    black: '#9aa9be', red: '#ff7a78', gold: '#ffc938', lime: '#a6e03a', navy: '#8b9cf0', purple: '#b98bf5', pink: '#ff8fc3' };
 const PATIENCE = 250; // milliseconds the preview waits for new pictures before it changes anyway
 
 let start, state, text; // what Python sent: once, last, and the last as text
@@ -38,7 +39,7 @@ function size(box, width, height) {
 
 // The last card of a page of settings ends where the preview does, unless there is too much on it.
 function finish(box, over, needs) {
-    const before = Array.prototype.indexOf.call(box.parentNode.children, box); // their borders are a pixel, not a rem
+    const cards = Array.prototype.slice.call(box.parentNode.children), before = cards.slice(0, cards.indexOf(box)).filter((card) => card.style.display !== 'none').length; // their borders are a pixel, not a rem
     const left = page.high - over + before * 2 * (1 - 1 / (scale * zoom));
     box.style.height = left >= needs ? left + 'rem' : 'auto';
 }
@@ -211,7 +212,7 @@ function painter(parent) {
         p.box.style.top = s[2] * f + 'rem';
         p.box.style.width = s[3] * f + 'rem';
         p.box.style.height = s[4] * f + 'rem';
-        if (p.name === 'plate') p.box.style.opacity = String(plate);
+        p.box.style.opacity = String(p.name === 'plate' ? plate : s.length > 5 ? s[5] : 1);
     });
     const find = (name) => parts.find((p) => p.name === name);
     return { paint, box: (name) => find(name).box, wear: (name, picture) => { const p = find(name); p.picture = picture; p.box.style.backgroundImage = `url("${panelPicture(picture)}")`; } };
@@ -459,10 +460,12 @@ function radios(parent, key, values, names) {
    one did and the field did not change by itself, the page writes the letters, and draws the field and its cursor. */
 let writing = null, native = null, heard = 0, unsure = 0; // the field the player is in; whether the engine writes (null: not known yet); the last key from Python
 
-function writer(parent, key, value, many) {
+// value: what is in it at first; most: how many letters fit; say(value): the player changed it; left(): the player has left it; many: it has many lines; whole: the
+// first key replaces all of it.
+function writer(parent, { value, most, say, left, many, whole }) {
     const box = el(many ? 'field field-many' : 'field', parent), input = document.createElement(many ? 'textarea' : 'input'), drawing = el('field-text', box), hint = el('field-hint', box);
-    const most = start.letters[key], changed = [];
-    let caret = value.length;
+    const changed = [];
+    let caret = value.length, chosen = false; // chosen: all of it is, so the next letter replaces it
     input.className = 'field-input';
     if (!many) input.type = 'text';
     input.maxLength = most;
@@ -472,24 +475,31 @@ function writer(parent, key, value, many) {
         const own = native === false, here = own && writing === field;
         input.style.display = own ? 'none' : 'block';
         drawing.style.display = own ? 'block' : 'none';
-        if (own) drawing.textContent = here ? value.slice(0, caret) + '|' + value.slice(caret) : value;
+        if (own) drawing.textContent = here && !chosen ? value.slice(0, caret) + '|' + value.slice(caret) : value;
+        turn(drawing, 'field-chosen', here && chosen && value !== '');
         hint.style.display = value || here ? 'none' : 'block';
         turn(box, 'field-on', writing === field);
         if (own && here && many) drawing.scrollTop = caret === value.length ? drawing.scrollHeight : drawing.scrollTop;
     };
-    const change = (now, tell) => {
+    const change = (now, mine) => {
         value = now;
         caret = Math.min(caret, value.length);
         show();
         changed.forEach((job) => job(value));
-        if (tell) send('write', { key, value }, 'write ' + key);
+        if (mine) say(value);
     };
     const field = {
         box, show, hint: (words) => { hint.textContent = words; }, value: () => value, input,
         onChange(job) { changed.push(job); job(value); },
-        set(now) { input.value = now; caret = now.length; change(now); },
+        set(now) { if (now === value) return; input.value = now; caret = now.length; change(now); },
+        enter() { chosen = Boolean(whole); if (chosen && native !== false) setTimeout(() => { if (writing === field) input.select(); }, 30); }, // after the click, which would put the cursor somewhere
+        left() { chosen = false; show(); if (left) left(); },
         // a key from Python: a letter, or the name of a key
         key(name) {
+            if (chosen) {
+                chosen = false;
+                if (name.length < 3 || name === 'BACKSPACE' || name === 'DELETE') { input.value = ''; caret = 0; change('', name.length > 2); }
+            }
             const before = value.slice(0, caret), after = value.slice(caret), back = before.slice(0, -1), pair = /[\uD800-\uDBFF]$/.test(back) ? before.slice(0, -2) : back;
             const line = before.lastIndexOf('\n') + 1, end = after.indexOf('\n') < 0 ? value.length : caret + after.indexOf('\n');
             const add = (letters) => { if (value.length + letters.length <= most) { caret += letters.length; input.value = before + letters + after; change(input.value, true); } };
@@ -499,7 +509,7 @@ function writer(parent, key, value, many) {
             else if (name === 'RIGHTARROW') caret = Math.min(value.length, caret + 1);
             else if (name === 'HOME') caret = line;
             else if (name === 'END') caret = end;
-            else if (name === 'RETURN' || name === 'NUMPADENTER') { if (many) add('\n'); }
+            else if (name === 'RETURN' || name === 'NUMPADENTER') { if (many) add('\n'); else { leave(); return; } }
             else add(name);
             show();
         },
@@ -509,7 +519,12 @@ function writer(parent, key, value, many) {
         caret = input.value.length;
         change(input.value.slice(0, most), true);
     });
-    box.addEventListener('mousedown', (e) => { e.stopPropagation(); enter(field); });
+    input.addEventListener('keydown', (e) => { if (!many && e.keyCode === 13) leave(); });
+    box.addEventListener('mousedown', (e) => {
+        e.stopPropagation();
+        if (writing === field && chosen) { chosen = false; show(); }
+        enter(field);
+    });
     input.addEventListener('focus', () => { if (writing !== field) enter(field); });
     return field;
 }
@@ -523,8 +538,9 @@ function enter(field) {
     }
     const before = writing;
     writing = field;
-    if (before) { before.input.blur(); before.show(); }
+    if (before) { before.input.blur(); before.left(); }
     if (field) {
+        field.enter();
         if (native !== false) field.input.focus();
         field.show();
     }
@@ -552,6 +568,61 @@ function listen() {
         listen();
     }, 150);
 }
+
+/* colours. A mark's own one is kept as '#rrggbb', or '#rrggbbaa' when it is see-through. The picker thinks in hue (0 to 360), strength, light and opacity (0 to 1) */
+const inHex = (n) => ('0' + Math.round(n).toString(16)).slice(-2);
+const toRgb = ({ h, s, v }) => [5, 3, 1].map((turn) => { const k = (turn + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); });
+const toHex = (c) => '#' + toRgb(c).map(inHex).join('') + (Math.round(c.a * 255) < 255 ? inHex(c.a * 255) : '');
+
+function fromRgb([r, g, b], a, was) {
+    const v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    const h = !d ? was ? was.h : 0 : 60 * (v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    return { h, s: v ? d / v : was ? was.s : 0, v: v / 255, a }; // a grey keeps the hue there was, and black also its strength: so the knobs stay where they are
+}
+
+const fromHex = (hex, was) => { const n = [1, 3, 5, 7].map((i) => parseInt(hex.slice(i, i + 2), 16)); return fromRgb(n, hex.length > 7 ? n[3] / 255 : 1, was); };
+const toHsl = ({ s, v }) => { const l = v * (1 - s / 2), m = Math.min(l, 1 - l); return [m > 1e-9 ? (v - l) / m : 0, l]; };
+const fromHsl = (h, s, l, a) => { const v = l + s * Math.min(l, 1 - l); return { h, s: v ? 2 * (1 - l / v) : 0, v, a }; };
+const percent = (n) => Math.round(n * 100) + '%', solid = (c) => ', ' + c.a.toFixed(2), hue = (c) => Math.round(c.h) % 360 + '\u00b0, ';
+
+// the ways to write a colour: [its name, how it is shown]
+const CODES = [
+    ['HEX', (c) => toHex(c).toUpperCase()],
+    ['RGB', (c) => toRgb(c).map(Math.round).join(', ')],
+    ['RGBA', (c) => toRgb(c).map(Math.round).join(', ') + solid(c)],
+    ['HSL', (c) => hue(c) + toHsl(c).map(percent).join(', ')],
+    ['HSLA', (c) => hue(c) + toHsl(c).map(percent).join(', ') + solid(c)],
+    ['HSV', (c) => hue(c) + percent(c.s) + ', ' + percent(c.v)],
+    ['CMYK', (c) => toRgb(c).map((n) => percent(c.v ? 1 - n / 255 / c.v : 0)).join(', ') + ', ' + percent(1 - c.v)],
+];
+
+// What the player wrote, in the way of the box or in any other one that says so itself: '#5cf', 'rgba(85, 201, 193, 80%)', 'hsl(176 52% 56%)'. null: not a colour (yet).
+function readColour(words, code, was) {
+    let line = words.trim().toLowerCase(), kind = code.slice(0, 3).toLowerCase();
+    const named = /^(rgb|hsl|hsv|hsb|cmyk)a?\s*[(:]?/.exec(line);
+    if (line[0] === '#' || kind === 'hex' && !named) {
+        let hex = line.replace(/^#/, '');
+        if (!/^([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/.test(hex)) return null;
+        if (hex.length < 6) hex = hex.replace(/./g, '$&$&');
+        return fromHex('#' + hex, was);
+    }
+    if (named) { kind = named[1].slice(0, 3); line = line.slice(named[0].length); }
+    line = line.replace(/\)\s*;?$/, '').replace(/\u00b0|deg/g, ' ');
+    if (!/^[\d\s.,;/%+-]+$/.test(line)) return null;
+    const parts = line.match(/[+-]?(\d+\.?\d*|\.\d+)%?/g) || [], count = kind === 'cmy' ? 4 : 3;
+    if (parts.length === count + 2 && /^[01]$/.test(parts[count])) parts.splice(count, 2, parts[count] + '.' + parts[count + 1]); // 0,8 is 0.8 in many countries
+    if (parts.length !== count && parts.length !== count + 1) return null;
+    const n = parts.map(parseFloat), share = (i) => pick(parts[i].indexOf('%') < 0 && parts[i].indexOf('.') >= 0 && n[i] <= 1 ? n[i] : n[i] / 100, 0, 1), turned = (n[0] % 360 + 360) % 360;
+    const a = parts.length > count ? pick(parts[count].indexOf('%') >= 0 || n[count] > 1 ? n[count] / 100 : n[count], 0, 1) : was.a;
+    if (kind === 'rgb') return fromRgb([0, 1, 2].map((i) => pick(parts[i].indexOf('%') < 0 ? n[i] : n[i] * 2.55, 0, 255)), a, was);
+    if (kind === 'hsl') return fromHsl(turned, share(1), share(2), a);
+    if (kind === 'cmy') return fromRgb([0, 1, 2].map((i) => 255 * (1 - share(i)) * (1 - share(3))), a, was);
+    return { h: turned, s: share(1), v: share(2), a };
+}
+
+// the ready colours in the picker: greys, and twelve hues from pale to dark
+const HUES = [0, 22, 40, 54, 82, 128, 164, 188, 210, 236, 274, 326], TONES = [[0.28, 1], [0.55, 1], [0.8, 1], [1, 0.92], [1, 0.7], [0.95, 0.46]];
+const CHART = [HUES.map((_, i) => ({ h: 0, s: 0, v: 1 - i / 11 }))].concat(TONES.map(([s, v]) => HUES.map((h) => ({ h, s, v }))));
 
 /* explanations: a picture of what the setting does, a caption under each of its scenes, and the text */
 const SCENES = 456, BETWEEN = 8, TICKED = ['locked', 'show_change', 'show_damage', 'festive_hat', 'festive_gun', 'festive_motion']; // rem; and the pictures that show a setting ticked and unticked
@@ -704,7 +775,7 @@ function build() {
     const open = (i) => {
         if (i !== opened) send('tab', { value: start.tabs[i] }, 'tab'); // for the marks, the preview gets a tank that has all of them
         opened = i;
-        writing = null;
+        leave();
         names.forEach((tab, k) => turn(tab, 'tab-on', k === i));
         sheets.forEach((sheet, k) => turn(sheet, 'sheet-on', k === i));
         scroll.scrollTop = 0;
@@ -768,8 +839,10 @@ function build() {
         const extra = el('mascots mascots-next', first), own = kinds.slice(classes);
 
         let [left, right] = columns(section(sheet, t.card_colours));
-        const row = el('row row-last', left), value = el('value', label(row, start.labels.colour[0])), colours = el('colours', row);
-        const all = start.colours.map((colour) => {
+        const row = el('row row-last', left), value = el('value', label(row, start.labels.colour[0]));
+        let colours;
+        const all = start.colours.map((colour, i) => {
+            if (i % 7 === 0) colours = el('paints', row);
             const box = el('colour', colours), picture = el('colour-tank', box), wear = wearer(picture);
             onClick(box, () => set('colour', colour));
             return { colour, box, wear, picture };
@@ -794,8 +867,9 @@ function build() {
         const dress = () => {
             const mascot = config.mascot_auto ? state.mascot : config.mascot;
             kinds.forEach((k) => { k.wear(face(config.colour, k.name, 'grin', k.wide)); turn(k.box, 'kind-on', k.name === mascot); });
-            all.forEach((c) => { c.wear(face(c.colour, mascot, 'grin', c.wide)); turn(c.box, 'colour-on', c.colour === config.colour); });
+            all.forEach((c) => { c.wear(face(c.colour, mascot, 'grin', c.wide)); centre(c.picture, mascot, c.wide, true); turn(c.box, 'colour-on', c.colour === config.colour); });
             same(face(config.colour, mascot, 'grin', 47));
+            centre(sameBox, mascot, 47, true);
         };
         controls.mascot = dress;
         controls.mascot_auto = (v) => { before(v); dress(); };
@@ -816,8 +890,8 @@ function build() {
         controls.reactions = (v) => { was(v); turn(glasses, 'dim', !v); };
 
         layouts.push(() => {
-            const rows = page.tight ? 2 : 1, spare = page.high - 505 - 208 - (rows - 1) * 114; // what is left when everything has its smallest size
-            const high = 104 + pick(spare * (spare < 0 ? 1 : 0.55), -16, 70), highOwn = 104 + pick(spare * 0.45, 0, 46) / rows, wide = each(page.inside, classes, 10), wideOwn = each(page.inside, own.length / rows, 12);
+            const rows = page.tight ? 2 : 1, spare = page.high - 729 - (rows - 1) * 114, tile = 48 + pick(spare * 0.12, 0, 16); // spare: what is left when everything has its smallest size; tile: a colour's height
+            const high = 104 + pick(spare * (spare < 0 ? 1 : 0.4), -20, 70), highOwn = 104 + pick(spare * 0.36, 0, 46) / rows, wide = each(page.inside, classes, 10), wideOwn = each(page.inside, own.length / rows, 12);
             turn(first, 'kinds-tight', page.tight);
             kinds.slice(0, classes).forEach((k) => {
                 const picture = Math.min(high - 38, (wide - 12) / HEAD);
@@ -836,16 +910,17 @@ function build() {
                 size(k.picture, k.wide, k.wide / HEAD);
                 size(k.low, wideOwn - k.wide - 14);
             });
-            const colour = each(page.half, all.length, 6), tile = pick(colour * 0.88, 54, 87);
+            const colour = each(page.half, 7, 6);
             all.forEach((c) => {
-                c.wide = Math.min(colour - 10, (tile - 14) * HEAD);
+                c.wide = Math.min(colour - 8, (tile - 10) * HEAD);
                 size(c.box, colour, tile);
                 size(c.picture, c.wide, c.wide / HEAD);
+                centre(c.picture, config.mascot_auto ? state.mascot : config.mascot, c.wide, true);
             });
             const gun = each(page.half, 8, 8);
-            barrels.forEach((box, i) => { size(box, gun); if (i) size(box.firstChild, gun - 12); });
+            barrels.forEach((box, i) => { size(box, gun, tile); if (i) size(box.firstChild, gun - 12, tile - 16); });
             size(sameBox, Math.min(47, gun - 5), Math.min(47, gun - 5) / HEAD);
-            finish(last, 142 + high + rows * highOwn + (rows - 1) * 10 + 194 + 32, 130);
+            finish(last, 142 + high + rows * highOwn + (rows - 1) * 10 + 115 + 2 * tile + 32, 130);
         });
     }
 
@@ -883,10 +958,29 @@ function build() {
         radios(right, 'show_needed', start.needed, t.needed);
     }
 
-    // a colour for each of the three marks, and flags that set all of them
+    // a die that rolls when it is clicked, and picks a random colour for one mark, or for all three
+    function dice(parent, mark, words) {
+        const button = el(words ? 'paint lucky' : 'paint', parent), die = el('lucky-die', button), look = (i, angle) => { die.style.backgroundImage = `url("${start.own}dice_${i + 1}.png")`; die.style.transform = `rotate(${angle}deg)`; };
+        let side = mark ? start.marks.indexOf(mark) * 2 : 4;
+        const roll = (left) => {
+            side = (side + 1 + Math.floor(Math.random() * 5)) % 6; // never the same one twice
+            look(side, left && (left % 2 ? 18 : -18));
+            if (left) setTimeout(() => roll(left - 1), 65);
+        };
+        look(side, 0);
+        if (words) el('lucky-words', button, words);
+        onClick(button, () => { roll(5); send('random', { value: mark }); });
+        return button;
+    }
+
+    // a colour for each of the three marks: a ready one, any other one or a random one. And flags that set all of them
     function marks(sheet) {
-        const box = section(sheet), head = el('head', box), sides = el('sides', box), thirds = [], paints = [], flags = [], lines = [];
+        const box = section(sheet), head = el('head', box), sides = el('sides', box), thirds = [], paints = [], owns = [], flags = [], lines = [];
+        let picked = -1; // the mark that is in the picker, which then takes the place of the flags
         info(head, el('section-title', head, t.marks[0]), 'marks');
+        for (let i = 1; i < 7; i++) want(start.own + 'dice_' + i + '.png');
+        dice(el('head-right', head), null, t.surprise);
+        const own = (v) => v[0] === '#';
         start.marks.forEach((key, k) => {
             const column = el(k ? 'third third-next' : 'third', sides), value = el('value', label(column, start.labels[key][0]));
             let line;
@@ -901,9 +995,18 @@ function build() {
                 onClick(button, () => { set(key, name); flag(start.flags.find((f) => f[0] === config.flag && f[1].every((c, n) => c === config[start.marks[n]]))); });
                 return button;
             });
+            line = el('paints', column);
+            const any = el('paint any', line), chip = el('any-chip', any), paint = el('any-paint', chip), words = el('any-words', any, t.any_colour);
+            onClick(any, () => pickFor(picked === k ? -1 : k));
+            owns.push({ any, words, lucky: dice(line, key) });
             controls[key] = (v) => {
                 all.forEach((button, i) => turn(button, 'paint-on', start.paints[i][0] === v));
-                value.textContent = t.paints[start.paints.findIndex((c) => c[0] === v)];
+                turn(any, 'paint-on', own(v));
+                turn(chip, 'any-mine', own(v));
+                paint.style.display = own(v) ? 'block' : 'none';
+                if (own(v)) { paint.style.backgroundColor = v.slice(0, 7); paint.style.opacity = String(fromHex(v).a); }
+                value.textContent = own(v) ? v.toUpperCase() : t.paints[start.paints.findIndex((c) => c[0] === v)];
+                if (picked === k) picker.follow(v);
             };
         });
 
@@ -927,18 +1030,33 @@ function build() {
         // a colour of the player's own takes the flag away at once; Python says the same a moment later
         function flag(still) { if (!still) { config.flag = ''; controls.flag(''); } }
 
+        const card = section(sheet), picker = palette(card, (colour) => { set(start.marks[picked], colour); flag(); }, (colour) => { start.marks.forEach((key) => set(key, colour)); flag(); }, () => pickFor(-1));
+        last.style.marginBottom = '0';
+        card.style.display = 'none';
+        function pickFor(k) {
+            leave();
+            picked = k;
+            owns.forEach(({ any }, i) => turn(any, 'any-open', i === k));
+            last.style.display = k < 0 ? 'block' : 'none';
+            card.style.display = k < 0 ? 'none' : 'block';
+            if (k >= 0) picker.open(start.labels[start.marks[k]][0], config[start.marks[k]]);
+            lay();
+            twoFrames(layBar);
+        }
+
         let row = 0; // flags in one, so far
-        layouts.push(() => {
+        const lay = () => {
             const third = each(page.inside, 3, GUTTER), paint = each(third, 6, 6);
             // as many flags in a row as make them biggest without a page that scrolls
             const above = page.tight ? 143 : 121; // with the names of the colours under those of the marks
-            const room = page.high - 16 - above - 3 * 40 - 76, high = (count) => Math.min(each(page.inside, count, 8) * 0.72, 80);
+            const room = page.high - 16 - above - 4 * 40 - 7 - 76, high = (count) => Math.min(each(page.inside, count, 8) * 0.72, 80);
             let count = 8;
             while (count < 20 && Math.ceil(flags.length / count) * (high(count) + 8) - 8 > room) count++;
             const rows = Math.ceil(flags.length / count), wide = each(page.inside, count, 8);
-            const spare = pick((room - rows * (high(count) + 8) + 8) / (rows + 3), 0, 18), tall = 40 + spare, flat = high(count) + spare;
+            const spare = pick((room - rows * (high(count) + 8) + 8) / (rows + 4), 0, 14), tall = 40 + spare, flat = high(count) + spare;
             thirds.forEach((box) => { size(box, third); turn(box, 'third-tight', page.tight); });
             paints.forEach(([button, mark]) => { size(button, paint, tall); size(mark, paint - 12, tall - 10); });
+            owns.forEach(({ any, words, lucky }) => { size(any, third - 6 - 52, tall); size(words, third - 6 - 52 - 52); size(lucky, 52, tall); });
             while (lines.length < rows) lines.push(el('flags', last));
             lines.forEach((line, i) => {
                 line.style.display = i < rows ? 'flex' : 'none';
@@ -952,8 +1070,91 @@ function build() {
                 size(picture, w, w / 1.5);
             });
             row = count;
-            finish(last, above + 3 * tall + 16, 76 + rows * (flat + 8) - 8);
+            const over = above + 4 * tall + 7 + 16;
+            finish(last, over, 76 + rows * (flat + 8) - 8);
+            picker.lay(Math.max(page.high - over - 76, 290));
+            finish(card, over, 76 + 290);
+        };
+        layouts.push(lay);
+    }
+
+    // Any colour at all: a field and two bars to drag in, ready ones to click on, and its codes to read or to write. picked(colour) while the player changes it.
+    function palette(card, picked, forAll, close) {
+        const head = el('head', card), title = el('section-title', head), note = el('value pick-note', head), back = el('button pick-back', head, t.pick_back), body = el('sides', card);
+        const [left, middle, right] = ['side', 'side pick-next', 'side pick-next'].map((name) => el(name, body));
+        let now = { h: 0, s: 0, v: 1, a: 1 };
+        const change = (c) => { now = Object.assign({}, now, c); draw(); picked(toHex(now)); };
+        const where = (box, x, y) => { const r = box.getBoundingClientRect(); return [pick((x - r.left) / r.width, 0, 1), pick((y - r.top) / r.height, 0, 1)]; };
+
+        // to the right it gets stronger, to the top lighter
+        const field = el('pick-field', left);
+        el('pick-layer pick-white', field);
+        el('pick-layer pick-black', field);
+        const spot = el('pick-spot', field), bars = [['pick-hue', (x) => ({ h: x * 360 })], ['pick-clear', (x) => ({ a: Math.round(x * 100) / 100 })]].map(([name, value]) => {
+            const bar = el('pick-bar', left);
+            el('pick-layer ' + name, bar);
+            const knob = el('pick-knob', bar);
+            draggable(bar, (x, y) => change(value(where(bar, x, y)[0])));
+            return { bar, knob };
         });
+        draggable(field, (x, y) => { const [s, v] = where(field, x, y); change({ s, v: 1 - v }); });
+
+        const chart = el('pick-chart', middle), cells = CHART.map((colours) => { const line = el('pick-line', chart); return colours.map((c) => { const cell = el('pick-cell', line); cell.style.backgroundColor = toHex(Object.assign({ a: 1 }, c)); onClick(cell, () => change(c)); return cell; }); });
+        const every = el('button pick-all', middle, t.pick_all);
+        onClick(every, () => forAll(toHex(now)));
+        onClick(back, close);
+
+        const wrong = (on) => { note.textContent = on ? t.pick_wrong : t.pick_help; turn(note, 'pick-wrong', on); };
+        const codes = CODES.map(([name, show]) => {
+            const row = el('pick-code', right);
+            el('pick-name', row, name);
+            const field = writer(row, {
+                value: '', most: 40, whole: true,
+                say(words) { const c = readColour(words, name, now); wrong(!c && words.trim() !== ''); turn(field.box, 'field-wrong', !c && words.trim() !== ''); if (c) change(c); },
+                left() { wrong(false); turn(field.box, 'field-wrong', false); field.set(show(now)); }, // back to a proper one
+            });
+            return { row, field, show };
+        });
+
+        const draw = () => {
+            const colour = toHex(now).slice(0, 7);
+            field.style.backgroundColor = toHex({ h: now.h, s: 1, v: 1, a: 1 });
+            spot.style.left = now.s * 100 + '%';
+            spot.style.top = (1 - now.v) * 100 + '%';
+            spot.style.backgroundColor = colour;
+            bars[0].knob.style.left = now.h / 3.6 + '%';
+            bars[1].knob.style.left = now.a * 100 + '%';
+            bars[1].bar.style.backgroundColor = colour;
+            codes.forEach(({ field, show }) => { if (writing !== field) field.set(show(now)); });
+        };
+        return {
+            open(words, v) { title.textContent = words; wrong(false); this.follow(v); draw(); codes.forEach(({ field }) => field.show()); ready(); },
+            // the mark has another colour: its own one is what the picker sent a moment ago, and a ready one shows its light part
+            follow(v) {
+                const hex = v[0] === '#' ? v : start.paints.find((c) => c[0] === v)[1].toLowerCase();
+                if (hex !== toHex(now)) { now = fromHex(hex, now); draw(); }
+            },
+            lay(high) {
+                const between = page.tight ? 18 : 26, wide = page.inside - 2 * between, a = down(wide * 0.38), b = down(wide * 0.31), c = down(wide - a - b);
+                [left, middle, right].forEach((side, i) => { size(side, [a, b, c][i]); side.style.marginLeft = i ? between + 'rem' : '0'; });
+                size(field, a, down(high - 2 * (22 + 14)));
+                bars.forEach(({ bar }) => size(bar, a, 22));
+                const cell = down(b / 12), tall = down((high - 40 - 14) / CHART.length);
+                size(chart, cell * 12, tall * CHART.length);
+                cells.forEach((line) => line.forEach((box) => size(box, cell, tall)));
+                size(every, cell * 12, 40);
+                const step = high / codes.length, box = Math.min(down(step - 6), 44);
+                turn(right, 'pick-tight', page.tight);
+                codes.forEach(({ row, field }, i) => { size(row, c, box); row.style.marginTop = i ? down((high - box * codes.length) / (codes.length - 1)) + 'rem' : '0'; size(field.box, c - 60, box); });
+            },
+        };
+    }
+
+    // every picture a mixed colour can need, so that the preview follows the pointer at once
+    function ready() {
+        const folder = state.scene.ring1[0].split('/')[0];
+        'krgbcmyw'.split('').forEach((c) => { [1, 2, 3].forEach((i) => want(panelPicture(`${folder}/ring${i}_on_tint_${c}`))); want(panelPicture(`${folder}/mini_tint_${c}`)); });
+        ['on_own', 'on_dim', 'off_own'].forEach((name) => [1, 2, 3].forEach((i) => want(panelPicture(`${folder}/ring${i}_${name}`))));
     }
 
     // when the panel shows, how big it is and where
@@ -1032,41 +1233,103 @@ function build() {
         };
     }
 
-    // a message to LocKDowN5K_: lockdown_marks/feedback.py sends it
+    // a postcard to LocKDowN5K_: lockdown_marks/feedback.py sends it
     function letter(sheet) {
-        const last = section(sheet, t.card_letter), [left, right] = columns(last, () => page.half + (page.tight ? 16 : 0)), was = start.letter;
-        label(left, t.letter_kind);
-        const kinds = choice(left, t.letter_kinds, (i) => { choose(i); send('write', { key: 'kind', value: i }, 'write kind'); });
-        label(el('letter-next', left), t.letter_contact);
-        const contact = writer(left, 'contact', was.contact);
-        const row = el('check-row letter-next', left), box = el('check', row), about = el('letter-about', left);
+        const first = section(sheet, t.letter_kind), last = section(sheet), was = start.letter, tell = (key) => (value) => send('write', { key, value }, 'write ' + key);
+        // what it is about: the player's own mascot shows it
+        const line = el('mascots', first), kinds = ['garage', 'battle', 'idea', 'other'].map((name, i) => {
+            const box = el('kind', line), scene = el('topic', box), head = el('topic-head', scene), sign = el('topic-sign', scene);
+            sign.style.backgroundImage = `url("${start.own}letter_${name}.png")`;
+            el('kind-name topic-name', box, t.letter_kinds[i]);
+            onClick(box, () => { choose(i); send('write', { key: 'kind', value: i }, 'write kind'); });
+            return { box, scene, head, sign, wear: wearer(head), mood: i < 2 ? 'calm' : 'grin' };
+        });
+
+        const post = el('post', last), text = el('post-text', post), side = el('post-side', post);
+        el('post-edge post-top', post);
+        el('post-edge post-foot', post);
+        const count = el('value', label(text, t.letter_text)), words = writer(text, { value: was.text, most: start.letters.text, say: tell('text'), many: true });
+        const top = el('post-row', side), to = el('post-to', top), stamp = el('stamp', top), pane = el('stamp-pane', stamp);
+        el('post-small', to, t.letter_to);
+        el('post-name', to, 'LocKDowN5K_');
+        el('post-line', to);
+        el('post-small post-home', to, 'twitch.tv/lockdown5k_');
+        el('post-line', to);
+        el('stamp-rays', pane);
+        const face_ = el('stamp-face', pane), portrait = wearer(face_);
+        el('stamp-frame', stamp);
+        const mark = el('postmark', side), from = el('post-from', side);
+        el('post-small', from, t.letter_from);
+        const contact = writer(from, { value: was.contact, most: start.letters.contact, say: tell('contact') });
+        el('post-small post-why', from, t.letter_contact);
+
+        // what helps to find a problem
+        const row = el('check-row post-check', last), box = el('check', row), about = el('sides letter-about', last), halves = [el('side', about), el('side', about)];
         el('check-tick', el('check-box', box));
         el('check-text', box, t.letter_details);
         let details = was.details;
         const tick = () => { turn(box, 'check-on', details); turn(about, 'dim', !details); };
         onClick(box, () => { details = !details; tick(); send('write', { key: 'details', value: details }, 'write details'); });
-        const lines = t.letter_about.map((name) => { const line = el('letter-line', about); el('letter-name', line, name); return el('letter-value', line); });
+        const lines = t.letter_about.map((name, i) => { const line = el('letter-line', halves[i < 4 ? 0 : 1]); el('letter-name', line, name); return el('letter-value', line); });
 
-        const count = el('value', label(right, t.letter_text)), words = writer(right, 'text', was.text, true);
-        const choose = (i) => { kinds(i); words.hint(t.letter_hints[i]); };
-        const under = el('letter-buttons', right), go = el('button button-main', under, t.letter_send), copy = el('button', under, t.letter_copy), note = el('letter-note', right);
-        layouts.push(() => {
-            size(words.box, null, Math.max(200, page.high - 76 - 24 - 8 - 60 - (page.tight ? 100 : 78)));
-            lines.forEach((line) => size(line, page.half - 32 - 150));
-            finish(last, 0, 520);
+        const under = el('letter-buttons', last), note = el('letter-note', under), copy = el('button', under, t.letter_copy), go = el('button button-main', under, t.letter_send);
+        const choose = (i) => { kinds.forEach((kind, k) => turn(kind.box, 'kind-on', k === i)); words.hint(t.letter_hints[i]); };
+        let wide = 80, facts = 96, foot = 44; // how wide the heads are, and how high the details and the last line
+        const dress = () => {
+            const mascot = config.mascot_auto ? state.mascot : config.mascot;
+            kinds.forEach((kind) => { kind.wear(face(config.colour, mascot, kind.mood, wide)); centre(kind.head, mascot, wide); });
+            portrait(face(config.colour, mascot, 'grin', 82));
+            centre(face_, mascot, 82);
+        };
+        const lay = () => {
+            const card = each(page.inside, 4, 12), high = pick(104 + (page.high - 766) * 0.2, 92, 150), over = 76 + high + 16, body = 48 + facts + 14 + foot;
+            wide = Math.min((high - 38) * HEAD, card - 70);
+            kinds.forEach(({ box, scene, head, sign }) => {
+                const prop = wide * 0.56, all = wide + prop - 12;
+                size(box, card, high);
+                size(scene, card - 4, high - 32);
+                put(head, (card - 4 - all) / 2, (high - 32 - wide / HEAD) / 2 + 2, wide, wide / HEAD);
+                put(sign, (card - 4 - all) / 2 + wide - 12, (high - 32 - prop) / 2 + 2, prop, prop);
+            });
+            const tall = Math.max(270, page.high - over - 38 - body), half = page.inside - 36 - 41, right = page.tight ? 292 : Math.round(half * 0.41);
+            size(post, page.inside, tall);
+            size(text, half - right, tall - 48);
+            size(side, right + 41, tall - 48);
+            size(words.box, null, tall - 48 - 32);
+            size(top, right);
+            size(to, right - 104 - 14);
+            size(from, right);
+            size(halves[0], down(page.inside * 0.36));
+            size(halves[1], down(page.inside * 0.64) - 1);
+            lines.forEach((line, i) => size(line, down(page.inside * (i < 4 ? 0.36 : 0.64)) - (i < 4 ? 100 : 130) - 18));
+            finish(last, over, 36 + tall + body);
+            dress();
+        };
+        layouts.push(lay);
+        // long details and long notes take some room from the postcard
+        const measure = () => twoFrames(() => {
+            const high = (boxes, low, most) => pick(Math.ceil(Math.max(...boxes.map((box) => box.getBoundingClientRect().height)) / (scale * zoom)), low, most), now = [high(halves, 96, 148), high([note], 44, 84)];
+            if (now[0] === facts && now[1] === foot || !note.getBoundingClientRect().height) return; // or another tab is open
+            [facts, foot] = now;
+            lay();
+            twoFrames(layBar);
         });
         const ready = () => state.letter && state.letter.open && !state.letter.busy && words.value().trim() !== '';
         const look = () => {
             const step = state.letter ? state.letter.step : '';
             turn(go, 'button-idle', !ready());
+            turn(mark, 'postmark-on', step === 'sent');
             copy.style.display = step === 'failed' ? 'flex' : 'none';
-            note.textContent = state.letter && !state.letter.open ? t.letter_nowhere : step ? t.letter_steps[step] : state.letter && state.letter.busy ? t.letter_wait : t.letter_note;
+            size(note, page.inside - 170 - 16 - (step === 'failed' ? 182 : 0));
+            const words = state.letter && !state.letter.open ? t.letter_nowhere : step ? t.letter_steps[step] : state.letter && state.letter.busy ? t.letter_wait : t.letter_note;
+            if (note.textContent !== words) { note.textContent = words; measure(); }
             turn(note, 'letter-loud', step !== '' || Boolean(state.letter && !state.letter.open));
         };
         words.onChange((v) => { count.textContent = commas(v.length) + ' / ' + commas(start.letters.text); if (state) look(); });
+        layouts.push(look);
         go.addEventListener('click', () => { if (ready()) { sound('play'); leave(); copy.textContent = t.letter_copy; send('send'); } });
         onClick(copy, () => { send('copy'); copy.textContent = t.letter_copied; });
-        document.addEventListener('mousedown', () => { if (writing) leave(); });
+        contact.hint(t.letter_who);
         choose(was.kind);
         tick();
         [contact, words].forEach((field) => field.show());
@@ -1075,9 +1338,13 @@ function build() {
         const others = fill;
         fill = () => {
             others();
+            dress();
             const now = state.letter;
             if (!now) return;
-            now.details.forEach(([i, v]) => { lines[i].textContent = v; });
+            if (now.details.filter(([i, v]) => lines[i].textContent !== v).length) {
+                now.details.forEach(([i, v]) => { lines[i].textContent = v; });
+                measure();
+            }
             if (now.step === 'sent' && before === 'sending' && now.empty) words.set(''); // not when the player went on writing
             before = now.step;
             look();
@@ -1129,6 +1396,13 @@ function build() {
 // picture, where they end, and where the middle is of what one sees of them (source/heads.js measures these).
 const HEAD = 108 / 76, SAMPLE = 300 / 84, TITLE = 398;
 const HEADS = { light: [0.005, 0.894, 0.544], medium: [0.102, 0.907, 0.617], heavy: [0.014, 1.000, 0.555], td: [0.037, 0.972, 0.538], spg: [0.060, 0.949, 0.529], pirate: [0.100, 0.876, 0.506], viking: [0.086, 0.919, 0.513], sniper: [0.105, 0.885, 0.506], warrior: [0.144, 0.866, 0.490] };
+
+// moves such a picture so that what one sees of the head is where the middle of the picture was. row: it is in a flex row that centres it, where only half of a margin counts
+function centre(box, mascot, wide, row) {
+    const [left, right, middle] = HEADS[mascot], k = row ? 2 : 1;
+    box.style.marginLeft = (0.5 - (left + right) / 2) * wide * k + 'rem';
+    box.style.marginTop = (0.5 - middle) * wide / HEAD * k + 'rem';
+}
 
 // a mascot's head for the buttons: one picture, also when the mascot is a character with a hat and more. wide: how many rem it gets
 const face = (colour, mascot, mood, wide) => panelPicture(`${start.characters.indexOf(mascot) < 0 ? (start.sizes.find((z) => z * 1.15 >= wide * scale * zoom) || start.sizes[start.sizes.length - 1]) + '/face' : start.head + '/head'}_${mood}${mascot === 'medium' ? '' : '_' + mascot}${colour === start.colours[0] ? '' : '_' + colour}`);
@@ -1297,6 +1571,7 @@ function begin() {
         else if (held) held.move(e.clientX, e.clientY);
     });
     document.addEventListener('mouseup', letGo);
+    document.addEventListener('mousedown', () => { if (writing) leave(); });
     engine.on('self.onScaleUpdated', (now) => { scale = now; fit(); send('look'); });
     engine.on('clientResized', (w, h) => { fit(w, h); send('look'); });
     engine.on('viewEnv.onDataChanged', () => { keepLooking(); read(); });

@@ -231,6 +231,14 @@ class Menu(object):
             self.marks.post.copy()
         elif what == 'place':
             self.put(order['left'], order['top'])
+        elif what == 'random':          # one of the marks, or all three
+            marks, there = settings.MARKS, ()
+            if order['value'] in marks:                                         # a colour unlike the other two, and unlike the one it had
+                there = [self.draft[mark] for mark in marks]
+                marks = (order['value'],)
+            beside = [c if c[0] == '#' else art.MARK_PAINTS[art.MARK_COLOURS.index(c)][0] for c in there]
+            self.draft = settings.clean(dict(zip(marks, settings.lucky(len(marks), beside))), self.draft)
+            self.look_at(self.mood, self.damage)
         elif what == 'home':
             self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
         elif what == 'defaults':
@@ -326,13 +334,19 @@ class Menu(object):
         d = self.draft
         return {'n': self.done, 'config': d, 'changed': d != self.marks.config, 'key': hotkey.name(d['key']), 'listening': self.listening,
                 'screen': self.screen, 'size': (shape.width, shape.height), 'rise': shape.rise, 'unit': shape.scale, 'plate': shape.plate / 100.0, 'mascot': shape.mascot,
-                'scene': dict((part, (shape.path(box[0]),) + box[1:]) for part, box in scene.iteritems()),
+                'scene': self.drawn(shape, scene),
                 'acts': self.acts(shape), 'moves': self.moves(shape),
                 'cards': self.shelf() if self.tab == 'christmas' else None, 'letter': self.answers() if self.tab == 'feedback' else None,
                 'typing': self.typing, 'typed': self.typed,
                 'tip': lessons.answer(self.tip, self.marks.panel, d) if self.tip else None,
                 'place': ((width / 2.0 + x - shape.width / 2.0) / width, y / float(height)),
                 'mood': self.mood, 'damage': self.damage, 'most': self.most(), 'marks': self.lines(), 'tank': self.about()}
+
+    @staticmethod
+    def drawn(shape, scene, digits=None):
+        """A scene for the page: part -> its picture, its place and its size, and how solid it is when it is see-through. digits: how exact."""
+        return dict((part, (shape.path(box[0]),) + (box[1:] if digits is None else tuple(round(n, digits) for n in box[1:]))
+                     + ((round(shape.solid[box[0]], 4),) if box[0] in shape.solid and box[0] in panel.MIXED else ())) for part, box in scene.iteritems())
 
     @staticmethod
     def moves(shape):
@@ -348,7 +362,7 @@ class Menu(object):
             shape = views[0].shape
             self.cards = (look, self.marks.kind), {
                 'size': (shape.width, shape.height), 'rise': max(v.shape.rise for v in views), 'plate': shape.plate / 100.0,
-                'scenes': [dict((part, (v.shape.path(box[0]),) + tuple(round(n, 2) for n in box[1:])) for part, box in v.scene.iteritems()) for v in views]}
+                'scenes': [self.drawn(v.shape, v.scene, 2) for v in views]}
         return self.cards[1]
 
     def details(self):

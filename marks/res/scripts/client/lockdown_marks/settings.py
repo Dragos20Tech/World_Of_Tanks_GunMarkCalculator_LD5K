@@ -5,6 +5,8 @@ The panel has a menu of its own (menu.py). The page in Mod configurator is for a
 
 Mod configurator is ModsSettingsApi by izeberg and others (github.com/izeberg/modssettingsapi). config.json is always
 the one that counts: without Mod configurator the panel works the same, and the file can be edited by hand."""
+import random
+import re
 import time
 
 from lockdown_marks import art
@@ -52,9 +54,10 @@ LIMITS = {'big': (80, 150), 'small': (80, 150), 'size': (50, 200), 'background':
 STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'sunglasses': 250}
 CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS,
            'flag': tuple(name for name, _ in FLAGS) + ('',)}
+HEX = re.compile('#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$')        # a mark can have any other colour too: '#rrggbb', or '#rrggbbaa' when it is see-through
 NOT_ON_PAGE = ('x', 'y', 'flag')        # dragging changes the place, and the page has the three colours themselves
-MENU_TEXTS = ('menu', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'paints', 'marks', 'tab_panel', 'tab_garage', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'card_letter', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
-              'letter_about', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
+MENU_TEXTS = ('menu', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'surprise', 'pick_help', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
+              'letter_about', 'letter_to', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
 
 ENGLISH = {
@@ -73,7 +76,7 @@ ENGLISH = {
     'styles': ('Block', 'Clean', 'Rounded', 'Stencil', 'Digital', 'Pixels'),
     'big': ('Size of the percentage', 'Only the percentage gets bigger or smaller. When it needs more room, the panel grows with it.'),
     'small': ('Size of the other numbers', 'Your damage, your average, the change and the damage for the next mark. When they need more room, the panel grows with them.'),
-    'colours': ('Teal', 'Green', 'Sand', 'Blue', 'Orange', 'Grey', 'White'),
+    'colours': ('Teal', 'Green', 'Sand', 'Blue', 'Orange', 'Grey', 'White', 'Black', 'Red', 'Gold', 'Light green', 'Navy', 'Purple', 'Pink'),
     'background': ('Background', 'How solid the dark plate behind the numbers is. At 0% only the tank, the barrel and the numbers are left.'),
     'locked': ('Lock the position and size', 'In battle, the panel can no longer be moved or resized by accident, and Ctrl no longer shows how. To change it there, untick this, then hold Ctrl and '
                'drag it, or turn the mouse wheel over it.'),
@@ -114,6 +117,13 @@ ENGLISH = {
                'White-red', 'Blue-yellow'),
     'card_flags': 'Flags: one click colours all three',
     'own_colours': 'Your own colours',
+    'own_colour': 'Your own colour',
+    'any_colour': 'Any colour',
+    'surprise': 'Surprise me',
+    'pick_help': 'Drag, click or type a code in any box.',
+    'pick_wrong': 'Not a colour yet. Try #55C9C1 or 85, 201, 193.',
+    'pick_all': 'Use it for all three marks',
+    'pick_back': 'Back to the flags',
     'flags': {'classic': 'Classic white', 'ro': 'Romania', 'de': 'Germany', 'at': 'Austria', 'pl': 'Poland', 'fr': 'France', 'be': 'Belgium', 'bg': 'Bulgaria', 'hr': 'Croatia',
               'cz': 'Czechia', 'dk': 'Denmark', 'ee': 'Estonia', 'fi': 'Finland', 'gr': 'Greece', 'hu': 'Hungary', 'ie': 'Ireland', 'it': 'Italy', 'lv': 'Latvia', 'lt': 'Lithuania',
               'lu': 'Luxembourg', 'md': 'Moldova', 'nl': 'Netherlands', 'no': 'Norway', 'pt': 'Portugal', 'rs': 'Serbia', 'sk': 'Slovakia', 'si': 'Slovenia', 'es': 'Spain',
@@ -135,12 +145,14 @@ ENGLISH = {
     'tab_panel': 'Panel',
     'tab_garage': 'Garage',
     'tab_feedback': 'Feedback',
-    'card_letter': 'Write to LocKDowN5K_',
     'letter_kind': 'What is it about?',
-    'letter_kinds': ('Something is wrong in the garage', 'Something is wrong in battle', 'I have an idea', 'Something else'),
+    'letter_kinds': ('Garage problem', 'Battle problem', 'An idea', 'Something else'),
     'letter_hints': ('What did you click, and what happened then?', 'Which tank did you play, and what did the panel show?', 'What would you like the panel to do?', 'What is on your mind?'),
     'letter_text': 'Your message',
-    'letter_contact': 'Your name or e-mail, if you want an answer',
+    'letter_to': 'To',
+    'letter_from': 'From',
+    'letter_who': 'Your name or e-mail',
+    'letter_contact': 'Only if you want an answer',
     'letter_details': 'Add these technical details',
     'letter_about': ('Panel', 'Game', 'Language', 'Screen', 'Tank', 'Changed settings', 'Errors'),
     'letter_note': 'Your message goes to LocKDowN5K_ by e-mail, and only when you press Send. It travels through FormSubmit, which keeps a copy for 30 days.',
@@ -218,7 +230,7 @@ ROMANIAN = {
     'styles': ('Bloc', 'Simplu', 'Rotunjit', 'Șablon', 'Digital', 'Pixeli'),
     'big': ('Mărimea procentului', 'Doar procentul devine mai mare sau mai mic. Când are nevoie de mai mult loc, panoul crește odată cu el.'),
     'small': ('Mărimea celorlalte cifre', 'Daunele tale, media, schimbarea și daunele pentru următorul semn. Când au nevoie de mai mult loc, panoul crește odată cu ele.'),
-    'colours': ('Turcoaz', 'Verde', 'Nisipiu', 'Albastru', 'Portocaliu', 'Gri', 'Alb'),
+    'colours': ('Turcoaz', 'Verde', 'Nisipiu', 'Albastru', 'Portocaliu', 'Gri', 'Alb', 'Negru', 'Roșu', 'Auriu', 'Verde deschis', 'Bleumarin', 'Mov', 'Roz'),
     'background': ('Fundal', 'Cât de opacă este placa închisă la culoare din spatele cifrelor. La 0% rămân doar tancul, țeava și cifrele.'),
     'locked': ('Blochează poziția și mărimea', 'În luptă, panoul nu mai poate fi mutat sau mărit din greșeală, iar Ctrl nu mai arată cum. Ca să îl schimbi acolo, debifează aici, apoi ține apăsat '
                'Ctrl și trage-l sau învârte rotița mouse-ului deasupra lui.'),
@@ -260,6 +272,13 @@ ROMANIAN = {
                'Alb-roșu', 'Albastru-galben'),
     'card_flags': 'Steaguri: un clic le colorează pe toate trei',
     'own_colours': 'Culorile tale',
+    'own_colour': 'Culoarea ta',
+    'any_colour': 'Orice culoare',
+    'surprise': 'Surprinde-mă',
+    'pick_help': 'Trage, apasă sau scrie un cod în orice căsuță.',
+    'pick_wrong': 'Încă nu e o culoare. Încearcă #55C9C1 sau 85, 201, 193.',
+    'pick_all': 'Folosește-o la toate trei',
+    'pick_back': 'Înapoi la steaguri',
     'flags': {'classic': 'Alb clasic', 'ro': 'România', 'de': 'Germania', 'at': 'Austria', 'pl': 'Polonia', 'fr': 'Franța', 'be': 'Belgia', 'bg': 'Bulgaria', 'hr': 'Croația',
               'cz': 'Cehia', 'dk': 'Danemarca', 'ee': 'Estonia', 'fi': 'Finlanda', 'gr': 'Grecia', 'hu': 'Ungaria', 'ie': 'Irlanda', 'it': 'Italia', 'lv': 'Letonia', 'lt': 'Lituania',
               'lu': 'Luxemburg', 'md': 'Moldova', 'nl': 'Țările de Jos', 'no': 'Norvegia', 'pt': 'Portugalia', 'rs': 'Serbia', 'sk': 'Slovacia', 'si': 'Slovenia', 'es': 'Spania',
@@ -281,12 +300,14 @@ ROMANIAN = {
     'tab_panel': 'Panou',
     'tab_garage': 'În garaj',
     'tab_feedback': 'Feedback',
-    'card_letter': 'Scrie-i lui LocKDowN5K_',
     'letter_kind': 'Despre ce este vorba?',
-    'letter_kinds': ('Ceva nu merge în garaj', 'Ceva nu merge în luptă', 'Am o idee', 'Altceva'),
+    'letter_kinds': ('Problemă în garaj', 'Problemă în luptă', 'O idee', 'Altceva'),
     'letter_hints': ('Pe ce ai apăsat și ce s-a întâmplat apoi?', 'Cu ce tanc ai jucat și ce arăta panoul?', 'Ce ai vrea să facă panoul?', 'Ce ai vrea să-i spui?'),
     'letter_text': 'Mesajul tău',
-    'letter_contact': 'Numele sau e-mailul tău, dacă vrei un răspuns',
+    'letter_to': 'Către',
+    'letter_from': 'De la',
+    'letter_who': 'Numele sau e-mailul tău',
+    'letter_contact': 'Doar dacă vrei un răspuns',
     'letter_details': 'Adaugă aceste detalii tehnice',
     'letter_about': ('Panou', 'Joc', 'Limbă', 'Ecran', 'Tanc', 'Setări schimbate', 'Erori'),
     'letter_note': 'Mesajul ajunge la LocKDowN5K_ prin e-mail, și doar când apeși Trimite. Trece prin FormSubmit, care păstrează o copie timp de 30 de zile.',
@@ -358,6 +379,46 @@ def christmas():
     return CHRISTMAS[0] <= tuple(time.localtime()[1:3]) <= CHRISTMAS[1]
 
 
+def own(value):
+    """A colour the player made: '#rrggbb', or '#rrggbbaa' when it is see-through. None when the value is not one."""
+    if not isinstance(value, basestring) or not HEX.match(value.strip().lower()):
+        return None
+    out = str(value.strip().lower())
+    if len(out) < 6:
+        out = '#' + ''.join(2 * c for c in out[1:])
+    return out[:7] if out[7:] == 'ff' else out
+
+
+def apart(one, two):
+    """How different two colours look, from 0 to about 765: the eye sees green best, and red or blue by how much red there is."""
+    a, b = [[int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (one, two)]
+    red = (a[0] + b[0]) / 512.0
+    return ((2 + red) * (a[0] - b[0]) ** 2 + 4 * (a[1] - b[1]) ** 2 + (3 - red) * (a[2] - b[2]) ** 2) ** 0.5
+
+
+def lucky(count, beside=()):
+    """Random colours for so many marks. They go well together, are strong enough for the dark barrel, and nobody takes one for another or for those beside them."""
+    for _ in range(80):
+        out = roll(count)
+        both = out + list(beside)
+        if all(apart(c, d) >= 190 for i, c in enumerate(out) for d in both[i + 1:]):
+            break
+    return out
+
+
+def roll(count):
+    first = random.random()
+    steps = random.choice(((0, 0.33, 0.67), (0, 0.42, 0.58), (0, 0.16, 0.5), (0, 0.16, 0.33), (0, 0.25, 0.5)))
+    out = []
+    for step in random.sample(steps, count):
+        hue, pale, light = (first + step) % 1.0 * 6, 1 - random.uniform(0.55, 0.95), random.uniform(0.82, 1.0)
+        # how much there is of red, green and blue on the way around the circle of colours; the darkest part, around blue, gets some white
+        pale = max(pale, 0.3) if 3.6 < hue < 4.8 else pale
+        rgb = [min(max(abs((hue - turn) % 6 - 3) - 1, 0), 1) for turn in (0, 2, 4)]
+        out.append('#%02x%02x%02x' % tuple(int(round(255 * light * (pale + (1 - pale) * part))) for part in rgb))
+    return out
+
+
 def clean(new, old):
     """old with every usable value from new in it. Anything missing or senseless keeps its old value."""
     out = dict(old)
@@ -366,6 +427,8 @@ def clean(new, old):
         if key in CHOICES:
             if value in CHOICES[key]:
                 out[key] = CHOICES[key][CHOICES[key].index(value)]
+            elif key in MARKS and own(value):
+                out[key] = own(value)
         elif isinstance(default, list):
             if isinstance(value, list) and all(isinstance(v, int) for v in value):
                 out[key] = value
@@ -409,11 +472,14 @@ def inside(x, y, shape, screen):
 
 
 def to_page(config, themes=True):
-    """The same values the way Mod configurator keeps them: a list's choice is its number. themes: the page has them."""
-    return dict((key, CHOICES[key].index(value) if key in CHOICES else value) for key, value in config.iteritems() if key not in NOT_ON_PAGE and (themes or key not in FESTIVE))
+    """The same values the way Mod configurator keeps them: a list's choice is its number, and the one after a mark's last is a colour of the player's own. themes: the
+    page has them."""
+    number = lambda key, value: CHOICES[key].index(value) if value in CHOICES[key] else len(CHOICES[key])
+    return dict((key, number(key, value) if key in CHOICES else value) for key, value in config.iteritems() if key not in NOT_ON_PAGE and (themes or key not in FESTIVE))
 
 
 def from_page(values):
+    """A mark with a colour of the player's own keeps it: the page can only say that it has one."""
     out = dict(values)
     for key, options in CHOICES.iteritems():
         number = out.pop(key, None)
@@ -441,7 +507,7 @@ def template(t, themes=True):
 
     return {'modDisplayName': t['title'], 'enabled': start['enabled'],
             'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours']), menu('gun', t['guns'])]
-                       + [menu(mark, t['paints']) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25})],
+                       + [menu(mark, t['paints'] + (t['own_colour'],)) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25})],
             'column2': [menu('digits', t['styles']), slider('big', '%'), slider('small', '%'), part('CheckBox', 'only_random_battles'), part('CheckBox', 'show_change'), part('CheckBox', 'show_damage'),
                         menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons'])]}
 

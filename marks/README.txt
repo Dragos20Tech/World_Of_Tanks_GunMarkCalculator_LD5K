@@ -1,11 +1,11 @@
-LocKDowN5K_ marks of excellence panel, version 1.12.0
+LocKDowN5K_ marks of excellence panel, version 1.13.0
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the
    two do not overlap. Do this first: the installer can clear the mods folder.
-3. Copy  lockdown5k.marks_1.12.0.wotmod  into  World_of_Tanks\mods\<version>\
+3. Copy  lockdown5k.marks_1.13.0.wotmod  into  World_of_Tanks\mods\<version>\
    <version> is the folder with the highest number, for example 2.4.2.2
    If an older  lockdown5k.marks_...  file is there, delete it. Your settings are kept.
 4. The panel is drawn by GUIFlash, a free helper that many mods share. Look in the same folder (and the folders
@@ -37,7 +37,8 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Mascot: for any tank                  the pirate, the viking, the sniper or the warrior, each with faces and moves of its own (see below)
   Match the tank I play                 the mascot takes the class of the tank you play, so one of the first five. Picking a
                                         mascot yourself ends this
-  Colours: Mascot                       teal, green, sand, blue, orange, grey or white; the menu takes the same colour
+  Colours: Mascot                       teal, green, sand, blue, orange, grey, white, black, red, gold, lime, navy, purple or
+                                        pink; the menu takes the same colour
   Colours: Gun                          the same as the mascot, or one of 15 colours of its own
   The tank reacts                       its faces, and its little hop or its moves
   Sunglasses at                         the damage that makes the tank put them on: 1,000 to 10,000
@@ -52,8 +53,14 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Damage needed for the next mark       when it is within reach, always or never
 
   Marks
-  First, second and third mark          a colour for each of the three marks on the gun barrel: 18 to choose from. The
+  First, second and third mark          a colour for each of the three marks on the gun barrel: 18 ready ones to click on. The
                                         small gun beside the damage for the next mark wears the same colours
+  Any colour                            opens the picker for that mark, in the place of the flags. Drag in the big field and on the
+                                        two bars (the colour, and how solid it is), click on one of the 84 ready colours, or click
+                                        into a box and write a code: HEX, RGB, RGBA, HSL, HSLA, HSV or CMYK. Every box also reads
+                                        the other ways, so you can paste "rgb(201, 43, 217)" or "#c92bd9" into any of them.
+                                        "Use it for all three marks" does what it says
+  The die                               a random colour for that mark; "Surprise me" at the top rolls all three
   Flags                                 one click gives the three marks a country's colours, from left to right as on the
                                         flag: 57 countries with all of Europe, and the classic white. A colour of your own afterwards is fine
   While this tab is open, the preview shows a tank with all three marks. "New mark" shows how a new one lights up.
@@ -80,8 +87,8 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Icon in the mods list                 the gauge or the medal; the list changes as soon as you press OK or Apply
 
   Feedback
-  A message to LocKDowN5K_: something that is wrong in the garage or in battle, or an idea for the panel. Your name or
-  e-mail is only needed if you want an answer. "Add these technical details" adds what you see listed there: the versions of
+  A postcard to LocKDowN5K_: click on what it is about (a problem in the garage or in battle, an idea or something else),
+  write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details" adds what you see listed there: the versions of
   the panel and the game, the language, the screen, your tank, the settings you changed and the panel's last errors.
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
 
@@ -89,7 +96,8 @@ The menu needs the mods list (modsListApi), which comes with Aslain's modpack an
 newer. Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the
 flags). Without either of them the panel still works, and the settings are in
 World_of_Tanks\mods\configs\lockdown_marks\config.json  (made the first time the game starts with the mod).
-Changes to that file are picked up the next time you are in the garage. A flag there is written as two letters, for example "flag": "ro".
+Changes to that file are picked up the next time you are in the garage. A flag there is written as two letters, for example "flag": "ro",
+and a colour of your own for a mark as its HEX code, for example "mark1": "#c92bd9" (two more digits make it see-through).
 If there is a mistake in it, the panel cannot read it. Your file is kept as config_with_a_mistake.json then, and a message in the garage says so.
 
 THE FOUR CHARACTERS

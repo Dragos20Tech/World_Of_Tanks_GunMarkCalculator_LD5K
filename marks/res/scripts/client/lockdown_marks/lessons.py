@@ -7,7 +7,7 @@ from lockdown_marks import art, core, panel, settings
 
 WIDE, HIGH, GAP = 456.0, 148.0, 8.0         # rem: the whole picture, and what is between its scenes
 LOOK = ('colour', 'mascot', 'mascot_auto', 'gun', 'digits', 'big', 'small', 'theme', 'festive_hat', 'festive_gun') + settings.MARKS       # what the scenes take from the player; the rest is normal
-HEAD, BARREL = ('collar', 'tie') + panel.FIGURE, ('plate', 'trim', 'barrel', 'fill', 'cover', 'tip', 'ring1', 'ring2', 'ring3')
+HEAD, BARREL = ('collar', 'tie') + panel.FIGURE, ('plate', 'trim', 'barrel', 'fill', 'cover', 'tip', 'ring1', 'ring2', 'ring3') + panel.BURSTS + panel.MIXED[:12]
 # percent, average, damage and marks of the tanks in the scenes
 USUAL, FAR, NEW_MARK, FIVE = (84.93, 4217, 4343, 1), (76.4, 3105, 3420, 1), (84.93, 4217, 4960, 1), (91.6, 4630, 6250, 2)
 MARKS = ((62.4, 3105, 3420, 0), (96.4, 3650, 4120, 3), (94.93, 3650, 5480, 2))
@@ -25,7 +25,7 @@ class Scene(object):
         for name in panel.PARTS:
             if name in view.scene and (only is None or name in only):
                 box = view.scene[name]
-                self.parts.append((view.shape.path(box[0]), x + box[1] * k, y + box[2] * k, box[3] * k, box[4] * k, view.shape.plate / 100.0 if name == 'plate' else 1))
+                self.parts.append((view.shape.path(box[0]), x + box[1] * k, y + box[2] * k, box[3] * k, box[4] * k, view.shape.solid.get(box[0], 1)))
         return self
 
     def gone(self, x, y, w, h):
@@ -167,6 +167,6 @@ def pictures(key):
 def answer(key, make, draft):
     """All of it, for the page."""
     back, front = pictures(key)
-    near = lambda box: tuple(round(n, 2) if isinstance(n, float) else n for n in box)
+    near = lambda box: tuple(round(n, 4 if i == 5 else 2) if isinstance(n, float) else n for i, n in enumerate(box))  # the sixth is how solid it is: a mixed colour needs it exactly
     return {'key': key, 'back': back, 'front': front,
             'scenes': [dict((name, map(near, getattr(s, name))) for name in ('under', 'parts', 'lost', 'over')) for s in lesson(key, make, draft)]}
