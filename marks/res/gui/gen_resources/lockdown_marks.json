@@ -1,0 +1,8 @@
+[
+  {
+    "type": "Layout",
+    "id": "R.mods.lockdown_marks.views.Menu",
+    "path": "coui://gui/gameface/mods/lockdown_marks/menu.html",
+    "parameters": { "entrance": "LockdownMarksMenu", "impl": "gameface" }
+  }
+]

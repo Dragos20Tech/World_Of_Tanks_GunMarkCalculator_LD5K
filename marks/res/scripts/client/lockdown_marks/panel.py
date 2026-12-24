@@ -1,0 +1,285 @@
+# -*- coding: utf-8 -*-
+"""Turns the texts from core.words() into pictures and places. Nothing from the game in here either.
+
+Everything is laid out on a panel of 288 x 92, or a larger one when its digits are bigger. scene() gives, for each part of the panel, the picture to show and
+its box; a part that is missing from the answer is hidden."""
+import math
+import re
+
+from lockdown_marks import art, core
+
+HALF = {'b': 11.25, 's': 5.9}       # half the height of the lettering at its normal size
+
+TEXTS = (('pct', 7), ('chg', 6), ('dmg', 7), ('avg', 8), ('need', 10))     # text -> the most characters it can have
+# The parts from back to front. GUIFlash stacks them in the order of their names, so each name starts with a number.
+# These parts have one picture for each state: in battle the others are hidden, so nothing has to load in the middle of it.
+# A character has more of them, for its acts. Each has other ones, so here they are only numbers: 'fx0' is the first picture of its layer 'fx'.
+def numbered(layer):
+    return tuple('%s%d' % (layer, i) for i in range(max(len(c['layers'].get(layer, ())) for c in art.CHARACTERS.itervalues())))
+
+
+# What moves in a Christmas theme: 'spark0' is the first of them. Each theme has other ones.
+SPARKS = tuple('spark%d' % i for i in range(max(len(moves) for moves in art.MOVES.itervalues())))
+STATES = (('00', 'plate', ('plate', 'plate_low')), ('01', 'trim', ('trim',))) + tuple(('02', spark, (spark,)) for spark in SPARKS) + (
+          ('05', 'barrel', ('barrel',)), ('10', 'fill', ('fill',)), ('10', 'cover', ('cover',)), ('11', 'tip', ('tip',)),
+          ('20', 'ring1', ('ring1_off', 'ring1_on', 'ring1_new')), ('21', 'ring2', ('ring2_off', 'ring2_on', 'ring2_new')),
+          ('22', 'ring3', ('ring3_off', 'ring3_on', 'ring3_new')), ('30', 'collar', ('collar',)), ('31', 'tie', ('tie',)),
+          ('33', 'back', numbered('back')), ('35', 'face', ('face_calm', 'face_grin', 'face_star', 'face_five') + tuple('face_' + f for f in art.OTHER_FACES)),
+          ('36', 'hat', numbered('hat')), ('36', 'nose', ('nose',)), ('36', 'topper', ('topper',)), ('37', 'prop', numbered('prop')), ('38', 'fx', numbered('fx')), ('40', 'arrow', ('up', 'down')),
+          ('41', 'shell', ('shell',)), ('42', 'goal', ('goal',)), ('43', 'mini1', ('mini1',)), ('44', 'mini2', ('mini2',)), ('45', 'mini3', ('mini3',)))
+ACTS = ('idle', 'hit', 'star')      # a character's acts: a later one may interrupt an earlier one
+WORN = ('nose', 'topper')            # what a mascot wears at Christmas, over its own hat
+FIGURE = art.LAYERS + WORN          # everything that moves with the mascot
+LAYER = re.compile('(%s)([0-9]+)$' % '|'.join(layer for layer in art.LAYERS if layer != 'face'))
+PARTS = [key for _, key, _ in STATES] + ['%s%d' % (key, i) for key, count in TEXTS for i in range(count)]     # the lettering is on top
+
+
+def whole(n):
+    """Rounded, and 7.4999999999 counts as a half: tiny errors in the sums must not move a picture."""
+    return round(round(n, 6))
+
+
+def sharp(sizes, real):
+    """The smallest set of pictures that is large enough, or the largest one."""
+    return next((s for s in sizes if s >= real - 0.5), sizes[-1])
+
+
+def share(percent):
+    """Where a percentage sits on the barrel, 0 to 1."""
+    (a, b) = art.STOPS[0]
+    for (p, s) in art.STOPS[1:]:
+        if percent <= p:
+            return b + (s - b) * (max(0.0, percent) - a) / float(p - a)
+        a, b = p, s
+    return 1.0
+
+
+class Panel(object):
+
+    def __init__(self, size=100, screen=1.0, colour='teal', plate=100, low=False, keep=None, marks=art.MARK_COLOURS[:1] * 3,
+                 mascot='medium', gun='tank', digits=art.STYLES[0], big=100, small=100, theme=None, hat=True, wrapped=True, lively=True):
+        """size: what the player chose. screen: the game's interface scale. plate: how solid the dark plate is, 0 to 100. low: no bottom row.
+        keep: use this set of pictures, even when another one is sharper. marks: the colour of each mark, from art.MARK_COLOURS.
+        mascot: from art.MASCOTS. gun: from art.GUNS, or 'tank' for the tank's own colour. digits: from art.STYLES.
+        big, small: the size of the percentage and of the other numbers, as in art.LAYOUTS.
+        theme: from art.THEMES, or None. With one, hat: the mascot dresses up. wrapped: the gun is the theme's. lively: its lights and its snow move."""
+        self.size, self.screen, self.colour, self.plate, self.low, self.marks = size, screen, colour, plate, low, tuple(marks)
+        self.mascot, self.gun, self.digits, self.big, self.small = mascot, colour if gun == 'tank' else gun, digits, big / 100.0, small / 100.0
+        self.theme = theme if theme in art.THEMES else None
+        self.hat, self.wrapped, self.lively = [bool(self.theme and wish) for wish in (hat, wrapped, lively)]
+        self.moves = art.MOVES[self.theme] if self.theme else ()
+        self.scale = size / 100.0
+        real = size * screen                                             # what ends up on the monitor
+        self.set = keep or sharp(art.SIZES, real)
+        self.look = (size, screen, colour, plate, low, self.marks, mascot, self.gun, digits, big, small, self.set, self.theme, self.hat, self.wrapped, self.lively)
+        wide, high, self.top, foot, self.bar_w, plate_end, low_end, barrel_end = art.LAYOUTS[big, small]
+        self.ends = {'plate': plate_end, 'plate_low': low_end, 'barrel': barrel_end}
+        self.glyphs = art.GLYPHS[digits]
+        self.letters = dict((kind + pic, (0, 0, w, h)) for kind, all_ in self.glyphs.iteritems() for pic, _, _, _, w, h in all_.itervalues())
+        self.high, self.floor = high, (67 if low else 87) + self.top + (0 if low else foot)         # and where the plate ends
+        self.wide, self.middle, self.bottom = wide, 20.25 + self.top / 2.0, 73.9 + self.top + foot / 2.0       # and the middle of the two rows of numbers
+        self.width, self.height = wide * self.scale, high * self.scale
+        self.character = art.CHARACTERS.get(mascot)
+        over = self.resting().values() + ([self.box('trim')] if self.theme else [])
+        self.rise = max([0] + [-box[2] for box in over] + [-y for spark in self.ways().itervalues() for _, _, y, _ in spark])      # how far a hat or a sleigh is over the panel's top
+
+    def known(self, name):
+        """The name the picture has in art.BOXES. A picture that this mascot or theme does not have is a small one that is there anyway, and stays hidden."""
+        if name in SPARKS:
+            number = int(name[5:])
+            return 'spark_' + self.moves[number][0] + (self.ends['barrel'] if self.moves[number][1] else '') if number < len(self.moves) else 'tie'
+        if name == 'trim':
+            return 'trim_' + self.theme + self.ends['barrel'] if self.theme else 'tie'
+        if name in WORN:
+            return 'tie' if not self.hat else 'topper_%s_%s' % (self.theme, self.mascot) if name == 'topper' else 'nose_' + self.mascot if self.theme == art.NOSY else 'tie'
+        layer = LAYER.match(name)
+        if layer:
+            layer, number = layer.groups()
+            pictures = self.character['layers'].get(layer, ()) if self.character else ()
+            return '%s_%s_%s' % (self.mascot, layer, pictures[int(number)]) if int(number) < len(pictures) else 'tie'
+        if name[:5] == 'face_':
+            return name + '_' + self.mascot if self.character else name.rstrip('2')
+        return name + self.ends.get(name, '')
+
+    def zoom(self, name):
+        """How much bigger than normal the player wants this picture: the numbers, and the small pictures that go with them."""
+        if name[:2] == 'b_':
+            return self.big
+        return self.small if name[:2] == 's_' or name[:4] == 'mini' or name in ('up', 'down', 'shell', 'goal') else 1.0
+
+    def source(self, name):
+        """The set of pictures it comes from. A big number comes from a larger set, so it is as sharp as the rest."""
+        zoom = self.zoom(name)
+        return self.set if zoom == 1 else sharp(art.DIGIT_SIZES if name[1] == '_' else art.SIZES, self.set * zoom)
+
+    def box(self, name, dx=0.0, dy=0.0, width=None):
+        """dx, dy: how far to move the picture, in panel units."""
+        zoom, k = self.zoom(name), self.source(name) / 100.0             # k: panel units -> picture pixels
+        r = self.scale * zoom / k                                        # picture pixels -> screen units
+        if name[1] == '_':
+            w, h = [math.ceil(n * k - 1e-9) for n in self.letters[name[0] + name[name.rindex('_') + 1:]][2:]]
+            x = y = 0
+        else:
+            x, y, w, h = art.BOXES[self.set if zoom == 1 else self.source(name)][self.known(name)]
+        x, y = x + whole(dx / zoom * k), y + whole(dy / zoom * k)
+        if width is not None:
+            w = max(1, round(width * k))
+        return name, round(x * r), round(y * r), w * r, h * r           # GUIFlash places things on whole units
+
+    def file(self, name):
+        """The picture's file: every style of the digits, every mascot and every colour has its own, and the first one is not in the name."""
+        if name[1] == '_':
+            return name if self.digits == art.STYLES[0] else name + '_' + self.digits
+        colour, normal = None, art.COLOURS[0]
+        if name[:5] == 'face_':
+            colour, name = self.colour, self.known(name)
+            if self.mascot != 'medium' and not self.character:
+                name += '_' + self.mascot
+        elif name == 'collar':
+            colour = self.colour
+        elif name in ('fill', 'goal'):
+            colour = self.theme if self.wrapped and name == 'goal' else self.gun
+        elif name[:4] in ('ring', 'mini'):
+            colour, normal = self.marks[int(name[4]) - 1], art.MARK_COLOURS[0]
+            if name[:4] == 'mini':
+                name = 'mini'           # the same picture for all three
+        else:
+            return self.known(name) + ('_' + self.theme if self.theme and name in ('plate', 'plate_low') or self.wrapped and name == 'barrel' else '')
+        return name if colour == normal else name + '_' + colour
+
+    def path(self, name):
+        """The same with its folder."""
+        return '%d/%s' % (self.source(name), self.file(name))
+
+    def length(self, text, kind):
+        """How wide a line of lettering is."""
+        glyphs = self.glyphs[kind]
+        return sum(glyphs[c][1] for c in text) * (self.big if kind == 'b' else self.small)
+
+    def text(self, out, key, text, kind, tone, x, middle, right=False):
+        """Lays a line of lettering from x (or up to x, when right), with its middle at a height. Gives back where it ends."""
+        glyphs, zoom = self.glyphs[kind], self.big if kind == 'b' else self.small
+        if right:
+            x -= self.length(text, kind)
+        for i, c in enumerate(text):
+            pic, step, left, top = glyphs[c][:4]
+            out['%s%d' % (key, i)] = self.box('%s_%s_%s' % (kind, tone, pic), x - left * zoom, middle - (HALF[kind] + top) * zoom)
+            x += step * zoom
+        return x
+
+    def bar(self, percent):
+        """The filled part of the barrel and its bright end. A wrapped gun is the other way round: all of it is there, and what is not filled yet is dark."""
+        w = share(percent) * self.bar_w
+        left = art.BAR_X - 26
+        out = {'tip': self.box('tip', w, self.top)}
+        if not self.wrapped:
+            out['fill'] = self.box('fill', dy=self.top, width=art.BAR_X + w - left)
+        elif w < self.bar_w - 1:
+            out['cover'] = self.dark(w)
+        return out
+
+    def dark(self, w):
+        """The part of a wrapped gun that is still to be filled, from here to its end."""
+        return self.box('cover', 26 + w, self.top, width=self.bar_w - w - 1)
+
+    def layer(self, layer, picture, dx=0, dy=0):
+        """One of a character's pictures by its own name, moved by so many panel units."""
+        return self.box('%s%d' % (layer, self.character['layers'][layer].index(picture)), dx, dy + self.top)
+
+    def resting(self):
+        """What is around a mascot's face between two acts."""
+        out = dict((layer, self.layer(layer, picture)) for layer, picture in self.character['rest'].iteritems()) if self.character else {}
+        out.update(self.worn())
+        return out
+
+    def worn(self, nose=(0, 0), hat=(0, 0)):
+        """What the mascot wears at Christmas, moved with its face and with its own hat."""
+        return dict((name, self.box(name, dx, dy + self.top)) for name, (dx, dy) in zip(WORN, (nose, hat)) if self.known(name) != 'tie')
+
+    def ways(self):
+        """What moves in the theme: its picture -> its way, as [(seconds to get there, x, y, how visible)] in the same units as a box."""
+        if not self.lively:
+            return {}
+        r = self.scale
+        return dict((name, [(seconds, round((x + more * (self.wide - art.WIDTH)) * r + self.box(name)[1]), round((y + lower * (self.floor - 87)) * r + self.box(name)[2]), alpha)
+                            for seconds, x, more, y, lower, alpha in move[4]]) for name, move in zip(SPARKS, self.moves))
+
+    def spark(self, name):
+        """The box of something that moves, where its picture is. The northern lights are as wide as the plate."""
+        narrower = self.moves[int(name[5:])][3]
+        return self.box(name, width=self.wide - narrower if narrower else None)
+
+    def act(self, name, face):
+        """One of a character's little acts, or nothing when the mascot is not one: [(seconds, layer -> its box)]. face: the mood it is in. A layer that is
+        missing from the answer is hidden."""
+        out = []
+        for seconds, changes in self.character['acts'][name] if self.character else ():
+            pose = dict(self.resting(), face=self.box('face_' + face, dy=self.top))
+            head = changes.get('face', (0, 0, 0))[1:]
+            pose.update(self.worn(head, changes['hat'][1:] if 'hat' in changes else head if 'hat' not in self.character['rest'] else (0, 0)))
+            for layer, (picture, dx, dy) in changes.iteritems():
+                if layer == 'face':
+                    pose[layer] = self.box('face_' + face + (picture if face + picture in art.OTHER_FACES else ''), dx, dy + self.top)
+                else:
+                    pose[layer] = self.layer(layer, picture, dx, dy)
+            out.append((seconds, pose))
+        return out
+
+    def scene(self, m, w):
+        """m: core.build(), w: core.words()."""
+        top, q = self.top, self.small
+        out = dict((name, self.box(name, dy=top)) for name in ('barrel', 'collar', 'tie'))
+        out['plate'] = self.box('plate_low' if self.low else 'plate')
+        out['face'] = self.box('face_' + w['face'], dy=top)
+        out.update(self.resting())
+        self.text(out, 'pct', w['percent'], 'b', w['big'], 104, self.middle)
+        if w['delta']:
+            number, x, middle = w['delta'].lstrip('+-'), self.wide - 13, self.middle - 0.35
+            self.text(out, 'chg', number, 's', w['tone'], x, middle, right=True)
+            if w['tone'] != 'grey':
+                out['arrow'] = self.box('up' if w['tone'] == 'green' else 'down', x - self.length(number, 's') - 14 * q, middle - 4.9 * q)
+        if m['ready']:
+            out.update(self.bar(m['percent']))
+        elif self.wrapped:
+            out['cover'] = self.dark(-26)
+        if self.theme:
+            out['trim'] = self.box('trim')
+            if not self.lively:
+                out.update((name, self.spark(name)) for name, move in zip(SPARKS, self.moves) if move[2])        # lights that do not blink are on
+        for i, mark in enumerate(core.MARKS, 1):
+            state = 'off' if i > m['now'] else 'new' if i > m['marks'] else 'on'
+            out['ring%d' % i] = self.box('ring%d_%s' % (i, state), share(mark) * (self.bar_w - art.BAR_W), top)
+        x = 72 + 13 * q
+        if w['damage']:
+            out['shell'] = self.box('shell', 72, self.bottom - 6.9 * q)
+            x = self.text(out, 'dmg', w['damage'], 's', w['dtone'], x, self.bottom)
+        room = self.wide - 24
+        if w['need']:
+            self.text(out, 'need', w['need'], 's', 'gold', room, self.bottom, right=True)
+            room -= self.length(w['need'], 's') + 31 * q
+            out['goal'] = self.box('goal', room, self.bottom - 5.9 * q)
+            for i in range(m['next']):          # as many small marks on it as the tank would have
+                out['mini%d' % (i + 1)] = self.box('mini%d' % (i + 1), room + (10 + (i - (m['next'] - 1) / 2.0) * 6.2) * q, self.bottom - 4.9 * q)
+        if w['average'] and x + 2 * q + self.length('/' + w['average'], 's') < room + 2 * q:      # gives way when both numbers are huge
+            self.text(out, 'avg', '/' + w['average'], 's', 'grey', x + 2 * q, self.bottom)
+        return out
+
+
+class Hint(object):
+    """The keys that change the panel's size, shown beside it while Ctrl is held. It has its own size, the same share of every
+    monitor, so it can be read when the panel is small too."""
+    GAP = 4
+
+    def __init__(self, name, screen):
+        """name: its picture, which has the words in it. screen: (width, height, interface scale), as game.screen() gives it."""
+        self.name, self.screen = name, screen
+        real = max(100, screen[1] * screen[2] / 10.8)                    # what ends up on the monitor: 100 on a normal one
+        self.set = sharp(art.SIZES, real)
+        r = real / screen[2] / self.set                                  # picture pixels -> screen units
+        self.width, self.height = [n * r for n in art.BOXES[self.set][name][2:]]
+
+    def place(self, panel, x, y):
+        """Under the panel, or over it and its hat when there is no room. x, like the panel's own, is from the middle of the screen."""
+        side = max(0, (self.screen[0] - self.width) / 2.0)
+        under = y + panel.height + self.GAP
+        return round(min(max(x, -side), side)), round(under if under + self.height <= self.screen[1] else y - panel.rise - self.GAP - self.height)

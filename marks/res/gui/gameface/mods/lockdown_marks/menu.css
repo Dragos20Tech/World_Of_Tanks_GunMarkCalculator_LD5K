@@ -1,0 +1,1165 @@
+/* The game's page engine (Gameface) is not a whole browser: there is no grid, no :not(), no gap, and text only
+   behaves in boxes of its own. So everything here is a block or a flex row with stated sizes and margins.
+   A size always includes the padding and the border, and nothing shrinks: the engine knows no other way, and the
+   two rules below make a browser do the same. It also ignores var() in short forms such as border-color.
+   What depends on the size of the screen is not here: menu.js works it out, under "the size of everything".
+   One rem is one pixel when the page has its best size. --accent is the colour of the tank the player chose. */
+* {
+    box-sizing: border-box;
+    flex-shrink: 0;
+}
+
+div { display: block; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: transparent;
+}
+
+body {
+    position: relative;
+    color: #e9eef4;
+    font-family: PFDINMax;
+    font-size: 17rem;
+    font-weight: 400;
+    line-height: 22rem;
+    letter-spacing: 0.02em;
+}
+
+/* These languages need the game's other font for the tank's name. */
+html[lang=ja] body, html[lang=ko] body, html[lang=zh_tw] body, html[lang=zh_sg] body,
+html[lang=zh_cn] body, html[lang=vi] body, html[lang=th] body {
+    font-family: Warhelios;
+    letter-spacing: 0;
+}
+
+.menu {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(11, 15, 22, 0.93);
+}
+
+/* the bars at the top and at the bottom */
+.top, .bottom {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 77rem;
+    background-color: #0c1118;
+}
+
+.top {
+    top: 0;
+    border-bottom: 1px solid #2c3542;
+}
+
+.bottom {
+    bottom: 0;
+    border-top: 1px solid #2c3542;
+}
+
+.brand {
+    position: absolute;
+    top: 0;
+    height: 76rem;
+    display: flex;
+    align-items: center;
+}
+
+.brand-tank {
+    position: relative;
+    width: 74rem;
+    height: 52rem;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.brand-name {
+    margin-left: 12rem;
+    font-size: 20rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tabs {
+    position: absolute;
+    top: 14rem;
+    height: 48rem;
+    display: flex;
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 48rem;
+    background-color: #262d39;
+    color: #a3aebc;
+    font-size: 17rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* each tab has a picture of what is on it */
+.tab-icon {
+    margin-right: 7rem;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.tab-name { display: block; white-space: nowrap; }
+.tabs-tight .tab { font-size: 16rem; }
+.tabs-tight .tab-icon { margin-right: 5rem; }
+.tab-first { border-radius: 6rem 0 0 6rem; }
+.tab-last { border-radius: 0 6rem 6rem 0; }
+.tab:hover { background-color: #323b4a; color: #ffffff; }
+
+.tab-on, .tab-on:hover {
+    background-color: var(--accent);
+    color: #0d1420;
+    cursor: default;
+}
+
+/* the red of the tank's tie */
+.close {
+    position: absolute;
+    top: 14rem;
+    width: 48rem;
+    height: 48rem;
+    cursor: pointer;
+}
+
+.close-line {
+    position: absolute;
+    top: 22rem;
+    left: 5rem;
+    width: 38rem;
+    height: 4rem;
+    border-radius: 2rem;
+    background-color: #ee3b43;
+}
+
+.close-a { transform: rotate(45deg); }
+.close-b { transform: rotate(-45deg); }
+.close:hover .close-line { background-color: #ff6a70; }
+
+/* the preview on the left, the settings on the right */
+.column {
+    position: absolute;
+    top: 97rem;
+}
+
+.card {
+    position: relative;
+    background-color: rgba(23, 29, 39, 0.96);
+    border: 1px solid #2c3542;
+    border-radius: 10rem;
+}
+
+/* the preview: it stays in its place while the settings beside it change */
+.preview {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.stage {
+    position: absolute;
+    top: 20rem;
+    left: 20rem;
+    border-radius: 6rem;
+    overflow: hidden;
+}
+
+.stage-picture {
+    position: absolute;
+    background-image: url("img://gui/maps/mods/lockdown_marks/stage_tall.png");
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.panel {
+    position: absolute;
+    opacity: 1;
+    transition: opacity 0.15s;
+}
+
+.panel-off { opacity: 0.3; }
+
+.part {
+    position: absolute;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+/* pictures that are getting ready, behind everything */
+.store {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8rem;
+    height: 8rem;
+    overflow: hidden;
+    opacity: 0.01;
+}
+
+.stored {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 8rem;
+    height: 8rem;
+}
+
+.off-note {
+    position: absolute;
+    left: 0;
+    bottom: 16rem;
+    width: 100%;
+    display: none;
+    justify-content: center;
+}
+
+.off-text {
+    display: block;
+    padding: 5rem 14rem;
+    border-radius: 4rem;
+    background-color: rgba(11, 15, 22, 0.86);
+    font-size: 16rem;
+}
+
+.try {
+    position: absolute;
+    bottom: 20rem;
+    left: 20rem;
+}
+
+.try-tank {
+    height: 26rem;
+    line-height: 26rem;
+    font-size: 21rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.try-now {
+    height: 38rem;
+    margin-top: 3rem;
+    margin-bottom: 9rem;
+    font-size: 15rem;
+    line-height: 19rem;
+    color: #a3aebc;
+}
+
+.chips { margin-top: 6rem; }
+
+.chip-line { display: flex; justify-content: space-between; margin-bottom: 8rem; }
+.chip-line:last-child { margin-bottom: 0; }
+
+.chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 36rem;
+    border: 1px solid #3a4555;
+    border-radius: 5rem;
+    background-color: #262d39;
+    color: #ccd4de;
+    font-size: 16rem;
+    cursor: pointer;
+}
+
+.chip:hover { border-color: #7d8b9d; color: #ffffff; }
+.chip-on, .chip-on:hover {
+    color: #ffffff;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+/* the settings */
+.scroll {
+    position: absolute;
+    top: 0;
+    overflow-x: hidden;
+    overflow-y: scroll;
+}
+
+.sheet { display: none; }
+.sheet-on { display: block; }
+
+.section {
+    padding: 18rem 28rem 18rem 28rem;
+    margin-bottom: 16rem;
+}
+
+.section:last-child { margin-bottom: 0; }
+
+.section-title {
+    height: 26rem;
+    line-height: 26rem;
+    margin-bottom: 12rem;
+    font-size: 21rem;
+    font-weight: 700;
+}
+
+.head {
+    display: flex;
+    height: 38rem;
+}
+
+.head .info { margin-top: 5rem; }
+.head .value { height: 26rem; line-height: 26rem; }
+
+.sides { display: flex; }
+.side { display: block; }
+.side-right { margin-left: 40rem; }
+
+.row { margin-bottom: 16rem; }
+.row-last { margin-bottom: 0; }
+
+.label {
+    display: flex;
+    align-items: center;
+    height: 24rem;
+}
+
+.label-text {
+    display: block;
+    color: #ccd4de;
+    white-space: nowrap;
+}
+
+.value {
+    display: block;
+    flex-grow: 1;
+    text-align: right;
+    color: #ffffff;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* the round i: hovering it, or its label, explains the setting */
+.info {
+    position: relative;
+    width: 18rem;
+    height: 18rem;
+    margin-left: 10rem;
+    border-radius: 9rem;
+    background-color: #465365;
+}
+
+.info-dot, .info-stem {
+    position: absolute;
+    pointer-events: none;
+    left: 8rem;
+    width: 2rem;
+    background-color: #ffffff;
+}
+
+.info-dot { top: 4rem; height: 2rem; }
+.info-stem { top: 8rem; height: 6rem; }
+.info:hover { background-color: var(--accent); }
+.info:hover .info-dot, .info:hover .info-stem { background-color: #0d1420; }
+
+.tip {
+    position: absolute;
+    display: none;
+    pointer-events: none;
+    width: 488rem;
+    padding: 14rem 14rem 13rem 14rem;
+    border: 1px solid #56657a;
+    border-radius: 10rem;
+    background-color: #0c1118;
+}
+
+.tip-picture {
+    position: relative;
+    width: 456rem;
+    height: 148rem;
+}
+
+.tip-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 456rem;
+    height: 148rem;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.tip-scene {
+    position: absolute;
+    border-radius: 6rem;
+    overflow: hidden;
+}
+
+/* where something was, and a frame around something: white with dark edges */
+.tip-gone {
+    position: absolute;
+    border: 2rem solid rgba(255, 255, 255, 0.75);
+    border-radius: 6rem;
+    background-color: rgba(13, 20, 32, 0.35);
+}
+
+.tip-ring-edge {
+    position: absolute;
+    border: 5rem solid #0d1420;
+    border-radius: 7rem;
+}
+
+.tip-ring {
+    position: absolute;
+    border: 2.6rem solid #ffffff;
+    border-radius: 6rem;
+}
+
+.tip-captions {
+    display: flex;
+    margin-top: 7rem;
+}
+
+.tip-caption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 22rem;
+}
+
+.tip-words {
+    display: block;
+    color: #ffffff;
+    font-size: 15rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.tip-check { margin-right: 8rem; }
+
+.tip-text {
+    display: block;
+    margin-top: 9rem;
+    color: #d8dfe8;
+    font-size: 16rem;
+    line-height: 21rem;
+}
+
+/* checkbox and radio buttons */
+.check, .radio {
+    display: flex;
+    align-items: center;
+    height: 26rem;
+    cursor: pointer;
+}
+
+.check-row {
+    display: flex;
+    align-items: center;
+    height: 26rem;
+    margin-bottom: 14rem;
+}
+
+.check-last { margin-bottom: 0; }
+.radio { margin-top: 9rem; }
+
+.check-box {
+    position: relative;
+    width: 20rem;
+    height: 20rem;
+    margin-right: 12rem;
+    border: 1px solid #56657a;
+    border-radius: 3rem;
+    background-color: #1b222d;
+}
+
+.check-tick {
+    position: absolute;
+    top: 2rem;
+    left: 6rem;
+    width: 6rem;
+    height: 11rem;
+    border-right: 2rem solid #0d1420;
+    border-bottom: 2rem solid #0d1420;
+    transform: rotate(42deg);
+    opacity: 0;
+}
+
+.check-text, .radio-text { display: block; color: #e9eef4; white-space: nowrap; }
+.check:hover .check-box, .radio:hover .radio-ring { border-color: #ffffff; }
+.check-on .check-box, .radio-on .radio-ring {
+    background-color: var(--accent);
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.check-on .check-tick { opacity: 1; }
+
+.radio-ring {
+    position: relative;
+    width: 20rem;
+    height: 20rem;
+    margin-right: 12rem;
+    border: 1px solid #56657a;
+    border-radius: 10rem;
+    background-color: #1b222d;
+}
+
+.radio-dot {
+    position: absolute;
+    top: 6rem;
+    left: 6rem;
+    width: 6rem;
+    height: 6rem;
+    border-radius: 3rem;
+    background-color: #0d1420;
+    opacity: 0;
+}
+
+.radio-on .radio-dot { opacity: 1; }
+
+/* sliders */
+.slider {
+    position: relative;
+    height: 30rem;
+    cursor: pointer;
+}
+
+.track {
+    position: absolute;
+    top: 16rem;
+    left: 0;
+    width: 100%;
+    height: 6rem;
+    border-radius: 3rem;
+    background-color: #465365;
+}
+
+.track-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 6rem;
+    border-radius: 3rem;
+    background-color: var(--accent);
+}
+
+.tick {
+    position: absolute;
+    top: 4rem;
+    width: 4rem;
+    height: 8rem;
+    margin-left: -2rem;
+    border-radius: 1rem;
+    background-color: #465365;
+}
+
+.knob {
+    position: absolute;
+    top: 10rem;
+    width: 18rem;
+    height: 18rem;
+    margin-left: -9rem;
+    border-radius: 9rem;
+    background-color: #ffffff;
+}
+
+.knob-dot {
+    position: absolute;
+    top: 3rem;
+    left: 3rem;
+    width: 12rem;
+    height: 12rem;
+    border-radius: 6rem;
+    background-color: var(--accent);
+}
+
+.slider:hover .knob-dot, .slider-held .knob-dot {
+    top: 5rem;
+    left: 5rem;
+    width: 8rem;
+    height: 8rem;
+    border-radius: 4rem;
+}
+
+/* the mascots, one for each class of tank */
+.head-right {
+    display: flex;
+    flex-grow: 1;
+    justify-content: flex-end;
+}
+
+.head-right .info { margin-top: 0; }
+.mascots { display: flex; justify-content: space-between; }
+.kinds-title { margin-bottom: 6rem; color: #a3aebc; }
+.kinds-next { margin-top: 10rem; }
+.mascots-next { margin-top: 10rem; }
+
+.kind {
+    display: block;
+    border: 2rem solid #262d39;
+    border-radius: 9rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.kind-picture {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.kind-low {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 24rem;
+    margin-top: 2rem;
+}
+
+.kind-sign {
+    width: 20rem;
+    height: 20rem;
+    margin-right: 7rem;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.kind-name {
+    display: block;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.kinds-tight .kind-low .kind-name { font-size: 15rem; }
+.kinds-tight .kind-sign { width: 18rem; height: 18rem; margin-right: 5rem; }
+
+/* the characters: a bigger picture, and their story beside it */
+.kind-wide { display: flex; align-items: center; }
+.kind-wide .kind-low { display: block; height: auto; margin-top: 0; margin-left: 4rem; }
+.kind-tale { margin-top: 3rem; font-size: 14rem; line-height: 17rem; color: #a3aebc; }
+
+/* the gun's colours, each as a piece of its barrel */
+.gun {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40rem;
+    margin-right: 8rem;
+    border: 2rem solid #262d39;
+    border-radius: 7rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.gun-bar {
+    position: relative;
+    height: 22rem;
+    border: 1px solid #69778a;
+    border-radius: 3rem;
+    overflow: hidden;
+}
+
+.gun-low {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 8rem;
+}
+
+.gun-tank {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+/* the styles of the digits */
+.styles { display: flex; margin-top: 8rem; }
+
+.style {
+    display: block;
+    margin-right: 12rem;
+    border: 2rem solid #262d39;
+    border-radius: 9rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.style-picture {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.style-name {
+    height: 22rem;
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.under { margin-top: 14rem; }
+.gun:last-child, .style:last-child { margin-right: 0; }
+.kind:hover, .gun:hover, .style:hover { background-color: #3a4555; border-color: #3a4555; }
+.kind-on, .kind-on:hover, .gun-on, .gun-on:hover, .style-on, .style-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+/* the tank's colours: the tank itself wears them */
+.colours {
+    display: flex;
+    margin-top: 8rem;
+}
+
+.colour {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6rem;
+    border: 2rem solid #262d39;
+    border-radius: 7rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.colour:last-child { margin-right: 0; }
+.colour:hover { background-color: #343e4d; border-color: #343e4d; }
+.colour-on, .colour-on:hover {
+    background-color: #1b222d;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.colour-tank {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+/* the marks' colours, each as the ring it is on the barrel, and the flags */
+.third { display: block; }
+.third-next { margin-left: 40rem; }
+.third-tight .label { display: block; height: 46rem; }
+.third-tight .value { text-align: left; }
+.paints { display: flex; margin-top: 7rem; }
+
+.paint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6rem;
+    border: 2rem solid #262d39;
+    border-radius: 7rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.paint-mark {
+    position: relative;
+    border: 1px solid #69778a;
+    border-radius: 4rem;
+    overflow: hidden;
+}
+
+.paint-low {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+}
+
+.flags { display: flex; margin-bottom: 8rem; }
+.flags:last-child { margin-bottom: 0; }
+
+.flag {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 8rem;
+    border: 2rem solid #262d39;
+    border-radius: 7rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.flag-picture {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.paint:last-child, .flag:last-child { margin-right: 0; }
+.paint:hover, .flag:hover { background-color: #4a586b; border-color: #4a586b; }
+.paint-on, .paint-on:hover, .flag-on, .flag-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.dim { opacity: 0.4; }
+
+/* the Christmas themes, each as the panel it makes */
+.themes { display: flex; justify-content: space-between; margin-bottom: 12rem; }
+
+.theme {
+    position: relative;
+    border: 2rem solid #262d39;
+    border-radius: 9rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.theme-scene { position: absolute; }
+
+.theme-name {
+    position: absolute;
+    left: 0;
+    bottom: 5rem;
+    width: 100%;
+    height: 22rem;
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.theme:hover { background-color: #3a4555; border-color: #3a4555; }
+.theme-on, .theme-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.theme-checks { display: flex; justify-content: space-between; margin-top: 4rem; }
+.theme-check { display: block; }
+
+/* the message to LocKDowN5K_ */
+.letter-next { margin-top: 22rem; }
+
+.field {
+    position: relative;
+    height: 44rem;
+    margin-top: 8rem;
+    border: 1px solid #56657a;
+    border-radius: 5rem;
+    background-color: #1b222d;
+    cursor: text;
+}
+
+.field:hover { border-color: #7d8b9d; }
+.field-on, .field-on:hover {
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.field-input, .field-text, .field-hint {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 42rem;
+    margin: 0;
+    padding: 9rem 14rem 9rem 14rem;
+    border-width: 0;
+    background-color: transparent;
+    color: #ffffff;
+    font-family: PFDINMax;
+    font-size: 17rem;
+    font-weight: 400;
+    line-height: 22rem;
+    text-align: left;
+    overflow: hidden;
+}
+
+.field-many .field-input, .field-many .field-text {
+    height: 100%;
+    overflow-y: scroll;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+.field-input { outline: none; resize: none; caret-color: #ffffff; }
+.field-text { display: none; white-space: pre-wrap; }
+.field-hint { pointer-events: none; color: #8f9cac; }
+
+.letter-about { margin-top: 2rem; padding-left: 32rem; }
+
+.letter-line {
+    display: flex;
+    margin-bottom: 3rem;
+    font-size: 14rem;
+    line-height: 18rem;
+}
+
+.letter-name { width: 150rem; color: #8f9cac; }
+.letter-value { max-height: 54rem; overflow: hidden; color: #ccd4de; word-wrap: break-word; }
+.letter-buttons { display: flex; margin-top: 16rem; }
+.letter-buttons .button { margin-right: 12rem; }
+
+.letter-note {
+    margin-top: 14rem;
+    color: #a3aebc;
+    font-size: 15rem;
+    line-height: 20rem;
+}
+
+.letter-loud { color: #ffffff; font-size: 17rem; line-height: 23rem; }
+
+/* the key */
+.key {
+    display: flex;
+    align-items: center;
+    height: 48rem;
+    margin-top: 10rem;
+    border: 1px solid #3a4555;
+    border-radius: 5rem;
+    background-color: #1b222d;
+    cursor: pointer;
+}
+
+.key:hover { border-color: #7d8b9d; }
+.key-listening, .key-listening:hover {
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.key-text {
+    display: block;
+    flex-grow: 1;
+    padding-left: 16rem;
+    color: #8f9cac;
+    white-space: nowrap;
+}
+
+.key-set { color: #ffffff; font-weight: 700; }
+
+.key-clear {
+    position: relative;
+    display: none;
+    width: 46rem;
+    height: 46rem;
+}
+
+.key-line {
+    position: absolute;
+    top: 22rem;
+    left: 16rem;
+    width: 14rem;
+    height: 2rem;
+    background-color: #a3aebc;
+}
+
+.key-clear:hover .key-line { background-color: #ffffff; }
+
+/* the small screen */
+.screen {
+    position: relative;
+    overflow: hidden;
+    border: 1rem solid #56657a;
+    border-radius: 6rem;
+    background-image: url("img://gui/maps/mods/lockdown_marks/stage.png");
+    background-size: cover;
+    background-position: 38% 50%;
+    background-repeat: no-repeat;
+    cursor: pointer;
+}
+
+.hud {
+    position: absolute;
+    background-color: rgba(11, 15, 22, 0.62);
+    border-radius: 2rem;
+}
+
+.hud-line {
+    position: absolute;
+    height: 5rem;
+    background-color: rgba(233, 238, 244, 0.34);
+}
+
+.hud-team { background-color: rgba(125, 208, 98, 0.62); }
+.hud-foe { background-color: rgba(238, 88, 80, 0.62); }
+
+.place {
+    position: absolute;
+    border: 2rem solid #55c9c1;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+    border-radius: 4rem;
+}
+
+.place-panel { position: absolute; }
+
+.help {
+    margin-top: 14rem;
+    color: #a3aebc;
+    line-height: 23rem;
+}
+
+/* the icons to choose from, and the game's mods list with the chosen one */
+.icon {
+    margin-bottom: 16rem;
+    border: 2rem solid #262d39;
+    border-radius: 9rem;
+    background-color: #262d39;
+    cursor: pointer;
+}
+
+.icon:last-child { margin-bottom: 0; }
+.icon:hover { background-color: #343e4d; border-color: #343e4d; }
+.icon-on, .icon-on:hover {
+    background-color: #1b222d;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.icon-picture {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.icon-name {
+    margin-top: 14rem;
+    height: 22rem;
+    text-align: center;
+    font-size: 18rem;
+    font-weight: 700;
+}
+
+.list {
+    border: 1rem solid #2b2a23;
+    background-color: #17160f;
+    overflow: hidden;
+}
+
+.list-title {
+    height: 48rem;
+    line-height: 48rem;
+    padding-left: 16rem;
+    color: #d6d3c6;
+    font-weight: 700;
+}
+
+.list-row {
+    display: flex;
+    align-items: center;
+    height: 75rem;
+    border-top: 1rem solid #2b2a23;
+}
+
+.list-icon {
+    width: 50rem;
+    height: 50rem;
+    margin-left: 14rem;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.list-name {
+    margin-left: 8rem;
+    color: #e9e6d9;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.list-blank {
+    width: 42rem;
+    height: 42rem;
+    margin-left: 18rem;
+    border-radius: 6rem;
+    background-color: #2b2a23;
+}
+
+.list-line {
+    width: 120rem;
+    height: 10rem;
+    margin-left: 12rem;
+    border-radius: 5rem;
+    background-color: #2b2a23;
+}
+
+/* buttons */
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 170rem;
+    height: 44rem;
+    border: 1px solid #56657a;
+    border-radius: 5rem;
+    background-color: #262d39;
+    color: #ffffff;
+    font-size: 18rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.button:hover { background-color: #3a4555; }
+.button-main {
+    background-color: var(--accent);
+    color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.button-main:hover { background-color: #ffffff; border-color: #ffffff; }
+.button-idle, .button-idle:hover { background-color: #1b222d; border-color: #2c3542; color: #69778a; cursor: default; }
+.button-reset { width: 222rem; margin-top: 24rem; }
+
+.buttons {
+    position: absolute;
+    top: 16rem;
+    height: 44rem;
+    display: flex;
+    justify-content: space-between;
+}
+
+.buttons-right { display: flex; }
+.buttons-right .button { margin-left: 12rem; }
+.button-plain { width: 222rem; background-color: transparent; border-width: 0; color: #a3aebc; justify-content: flex-start; }
+.button-plain:hover { background-color: transparent; color: #ffffff; }
+
+/* only when the settings do not fit */
+.bar {
+    position: absolute;
+    top: 97rem;
+    width: 8rem;
+    display: none;
+    border-radius: 4rem;
+    background-color: #1b222d;
+    cursor: pointer;
+}
+
+.bar-thumb {
+    position: absolute;
+    left: 0;
+    width: 8rem;
+    border-radius: 4rem;
+    background-color: #56657a;
+}
+
+.bar:hover .bar-thumb { background-color: #8f9cac; }

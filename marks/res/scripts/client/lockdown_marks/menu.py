@@ -1,0 +1,391 @@
+# -*- coding: utf-8 -*-
+"""The panel's own menu in the garage, opened from the mods list.
+
+The page only draws. The preview is worked out here by the same code that runs in battle, so it cannot look different
+there. Whatever the player changes goes into a draft; OK and Apply make it the panel's settings, everything else
+throws it away."""
+from __future__ import absolute_import
+import json
+
+import BigWorld
+from lockdown_marks import art, core, feedback, hotkey, lessons, panel, settings
+
+ID = 'lockdown5k.marks.menu'            # in the mods list
+OWN = 'gui/maps/mods/lockdown_marks/'   # the menu's own pictures
+ICONS = OWN + 'icon_'                   # and its name in the settings
+PICTURES = 'img://gui/maps/icons/lockdown_marks/'
+# percent, average and marks to show when the player's own tank cannot show something
+EXAMPLES = ((84.71, 3312, 1), (96.2, 3650, 3))
+MOODS = (('under', 'calm'), ('over', 'grin'), ('mark', 'star'), ('five', 'five'))
+SHOWN_BY = {'sunglasses': 'five', 'reactions': 'over'}      # these settings need a battle in which they matter
+FAR = 5000          # the damage slider reaches at least this far: room for everything the example tanks show
+TABS = ('tank', 'digits', 'marks', 'panel', 'christmas', 'garage', 'feedback')
+KEYS = ('BACKSPACE', 'DELETE', 'LEFTARROW', 'RIGHTARROW', 'HOME', 'END', 'RETURN', 'NUMPADENTER')       # what a text field does with them is up to the page
+WAIT = 0.2          # seconds for the mods list to close before the menu opens
+
+
+def damage_for(mood, tank, sunglasses):
+    """Damage in one battle that puts this tank in a mood, or None when no damage does."""
+    percent, average, marks = tank
+    start = core.build(percent, average, 0, marks)
+    if not start['ready']:
+        return None
+    need = start['need'] if start['need'] and start['need'] <= core.REACH * average else None
+    if mood == 'under':
+        damage = int(average * 0.6)
+    elif mood == 'over':
+        damage = min(int(average * 1.2), (average + min(n for n in (need, sunglasses, 10 ** 6) if n)) // 2)
+    elif mood == 'mark':
+        damage = need
+    else:
+        damage = sunglasses
+    if damage is None:
+        return None
+    face = core.words(core.build(percent, average, damage, marks), sunglasses=sunglasses)['face']
+    return damage if face == dict(MOODS)[mood] else None
+
+
+class Menu(object):
+
+    def __init__(self, marks):
+        self.marks = marks          # the mod: its settings, texts and tanks
+        self.page = None
+        self.list = None            # the mods list, once the menu is in it
+        self.listening = False      # for a new key
+        self.escape = False         # it closed the menu and is still held down
+
+    # opening and closing
+
+    def join_list(self):
+        """Adds the menu to the mods list (github.com/poliroid's modsListApi). False when there is no such list."""
+        try:
+            from gui.modsListApi import g_modsListApi
+        except ImportError:
+            return False
+        t = self.marks.texts
+        self.icon = self.marks.config['icon']
+        g_modsListApi.addModification(id=ID, name=t['entry'], description=t['entry_tip'], icon=ICONS + self.icon + '.png',
+                                      enabled=True, login=False, lobby=True, callback=self.clicked)
+        self.list = g_modsListApi
+        self.watch_keys()
+        return True
+
+    def show_icon(self):
+        """The player may have chosen another icon: the list changes it at once."""
+        if self.list and self.icon != self.marks.config['icon']:
+            self.icon = self.marks.config['icon']
+            self.list.updateModification(id=ID, icon=ICONS + self.icon + '.png')
+
+    def clicked(self):
+        BigWorld.callback(WAIT, lambda: self.marks.guard(self.open))
+
+    def open(self):
+        from lockdown_marks import game
+        if self.is_open() or game.in_battle():
+            return
+        try:
+            from lockdown_marks import window
+            number = window.layout()
+        except ImportError as e:            # a client from before such pages, or one that has moved them
+            self.marks.once('the menu needs a newer client: %s' % e)
+            number = None
+        if number is None:
+            game.notify(self.marks.texts['no_menu' if self.marks.page else 'no_menu_file'])
+            return
+        parent = window.garage()
+        if parent is None:
+            return
+        self.marks.guard(self.marks.read_file)
+        self.marks.kind = self.marks.guard(game.kind)
+        self.begin(game.tank(), game.screen())
+        self.page = window.Page(number, parent, json.dumps(self.start()), json.dumps(self.state()), lambda text: self.marks.guard(self.act, text))
+
+    def is_open(self):
+        return self.page is not None and self.page.open()
+
+    def close(self):
+        page, self.page, self.listening = self.page, None, False
+        if page:
+            page.close()
+
+    def begin(self, tank, screen):
+        """tank: (name, level, percent, average, marks) of the selected one, or None. screen: width, height and scale."""
+        self.draft = dict(self.marks.config)
+        self.screen = screen
+        self.name = tank[0] if tank else ''
+        self.fresh = bool(tank and tank[1] >= 5 and tank[3])       # it has played, but maybe too little
+        self.own = tank[2:] if tank and tank[1] >= 5 and core.build(tank[2], tank[3], 0, tank[4])['ready'] else None
+        self.done = 0               # the page's last order that is in the state
+        self.listening = False
+        self.tip = None             # the setting the player points at, for its explanation
+        self.tab = TABS[0]          # the one that is open
+        self.cards = None           # the panel in every Christmas theme, and the settings it was laid out with
+        self.typing = None          # the player is in a text field: 'ask' until the page knows whether it gets the letters itself, then 'page' or 'own'
+        self.typed = []             # the last keys, for a page that does not: [(number, a letter or one of KEYS)]
+        self.count = 0
+        self.tank_ = tank
+        if self.marks.post.step == 'sent':
+            self.marks.post.step = ''
+        self.look_at(mood='over')
+
+    # the keyboard: the game asks here first while the menu is open
+
+    def watch_keys(self):
+        import game as client           # the game's own, not lockdown_marks.game
+        before = client.handleKeyEvent
+
+        def handle(event):
+            if (self.page or self.escape) and self.marks.guard(self.on_key, event):
+                return True             # nobody else gets this key
+            return before(event)
+        client.handleKeyEvent = handle
+
+    def on_key(self, event):
+        import Keys
+        pressed, again = bool(event.isKeyDown()), getattr(event, 'isRepeatedEvent', None)
+        again = bool(again and again())     # the key is only held down
+        if self.escape and event.key == Keys.KEY_ESCAPE:
+            if again or not pressed:
+                self.escape = pressed
+                return True
+            self.escape = False         # it was let go somewhere else, this is a new press
+        if not self.is_open():
+            return False
+        if event.key == Keys.KEY_ESCAPE:
+            if again:
+                pass                # one press does one thing: leave the text field, stop listening, or close
+            elif pressed and self.typing:
+                self.typing = None
+                self.tell()
+            elif pressed and self.listening:
+                self.listening = False
+                self.tell()
+            elif pressed:
+                self.escape = True
+                self.close()
+            return True
+        if self.typing:
+            return self.type(event) if pressed else self.typing == 'own'
+        if not self.listening or not hotkey.usable(event.key):
+            return False
+        if pressed:
+            self.draft['key'] = hotkey.catch(event.key)
+        else:
+            self.listening = False
+        self.tell()
+        return True
+
+    def type(self, event):
+        """A key while the player is in a text field. The game may give the letters to the page or not, so the page hears of them here as well. True when nobody else
+        should get this key."""
+        import Keys
+        if self.typing == 'page':
+            return False
+        letter = feedback.plain(getattr(event, 'character', None) or u'')
+        name = next((k for k in KEYS if getattr(Keys, 'KEY_' + k, None) == event.key), None)
+        if name or letter and letter >= u' ' and letter != u'\x7f' and not hotkey.down([-2]):
+            self.count += 1
+            self.typed = self.typed[-40:] + [(self.count, name or letter)]
+            self.tell()
+        return self.typing == 'own'
+
+    # what the player does on the page
+
+    def act(self, text):
+        from lockdown_marks import game
+        if not self.is_open():
+            return
+        self.screen = game.screen()     # the player can resize the game's window while the menu is open
+        order = json.loads(text)
+        self.done = order['n']
+        what = order['do']
+        if what == 'set':
+            self.change(order['key'], order['value'])
+        elif what == 'damage':
+            self.look_at(damage=order['value'])
+        elif what == 'mood':
+            self.look_at(mood=order['value'])
+        elif what == 'tip':
+            self.tip = order['key'] if order['key'] in self.marks.texts['pictures'] else None
+        elif what == 'tab':
+            before, self.tab = self.tab, order['value'] if order['value'] in TABS else TABS[0]
+            self.typing = None
+            if 'marks' in (before, self.tab):
+                self.look_at(self.mood, self.damage)
+        elif what == 'typing':
+            self.typing = order['value'] if order['value'] in ('ask', 'page', 'own') else None
+            self.listening = False
+        elif what == 'write':
+            self.marks.post.write(order['key'], order['value'])
+        elif what == 'send':
+            self.marks.post.send(self.details(), lambda: self.marks.guard(self.tell))
+        elif what == 'copy':
+            self.marks.post.copy()
+        elif what == 'place':
+            self.put(order['left'], order['top'])
+        elif what == 'home':
+            self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
+        elif what == 'defaults':
+            self.draft = dict(settings.DEFAULTS)
+            self.look_at(self.mood, self.damage)
+        elif what in ('listen', 'quiet', 'no_key'):
+            self.listening = what == 'listen'
+            if what == 'no_key':
+                self.draft['key'] = []
+        elif what in ('apply', 'ok'):
+            self.apply()
+        if what in ('ok', 'cancel'):
+            self.close()
+        self.tell()
+
+    def change(self, key, value):
+        self.draft = settings.clean({key: value}, self.draft)
+        if key == 'mascot':
+            self.draft['mascot_auto'] = False       # a mascot the player picks is there to stay
+        elif key == 'gun' and self.draft['theme'] != settings.THEMES[0]:
+            self.draft['festive_gun'] = False       # the player wants to see it, and the theme's own gun would hide it
+        if key in SHOWN_BY:
+            self.look_at(mood=SHOWN_BY[key])
+        elif key == 'show_needed' and (self.model['next'] is None or self.words['new']):
+            self.look_at(mood='under', needs_next=True)
+        else:
+            self.look_at(self.mood, self.damage)
+
+    def apply(self):
+        x, y = self.placed()
+        self.marks.use(dict(self.draft, x=x, y=y))
+        self.draft = dict(self.marks.config)
+
+    # the preview
+
+    def look_at(self, mood=None, damage=None, needs_next=False):
+        """A battle with this much damage, or one that shows a mood: with the player's own tank when it can, or an example."""
+        glasses = self.draft['sunglasses']
+        tanks = [t for t in (self.own,) + EXAMPLES if t and not (needs_next and core.build(t[0], t[1], 0, t[2])['next'] is None)]
+        if self.tab == 'marks':         # a tank with all three marks shows their colours best
+            tanks.sort(key=lambda t: t[2] < 3)
+        self.mood, self.tank = mood, tanks[0]
+        if mood:
+            fits = [(t, damage_for(mood, t, glasses)) for t in tanks]
+            self.tank, self.damage = next((f for f in fits if f[1] is not None), (tanks[0], int(tanks[0][1] * 1.2)))
+        else:
+            self.damage = int(min(max(damage or 0, 0), self.most()))
+        percent, average, marks = self.tank
+        d = self.draft
+        self.model = core.build(percent, average, self.damage, marks)
+        self.words = core.words(self.model, d['show_change'], d['show_damage'], d['show_needed'], d['reactions'], d['sunglasses'])
+
+    def most(self):
+        """Where the damage slider ends."""
+        average = (self.own or EXAMPLES[0])[1]
+        return int(-(-max(FAR, average * core.REACH, self.draft['sunglasses'] * 1.05) // 500) * 500)
+
+    def placed(self):
+        """The panel's place, kept on the screen at the size it has now."""
+        return settings.inside(self.draft['x'], self.draft['y'], self.shape(), self.screen)
+
+    def shape(self):
+        return self.marks.panel(self.screen[2], self.draft)
+
+    def put(self, left, top):
+        """The player dragged the panel on the small screen: its left and top edge as parts of the screen."""
+        width, height, _ = self.screen
+        shape = self.shape()
+        x, y = left * width + shape.width / 2.0 - width / 2.0, top * height
+        self.draft['x'], self.draft['y'] = settings.inside(x, y, shape, self.screen)
+
+    # what the page gets
+
+    def start(self):
+        """Once, when it opens."""
+        t = self.marks.texts
+        return {'language': self.marks.language or 'en', 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
+                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': TABS, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS)], 'styles': art.STYLES,
+                'limits': settings.LIMITS, 'steps': settings.STEPS, 'defaults': settings.DEFAULTS, 'needed': settings.NEEDED, 'moods': [m for m, _ in MOODS],
+                'icons': settings.ICONS, 'backs': sorted(set(n for key in t['pictures'] for n in lessons.pictures(key) if n)),
+                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.FLAGS, 'own': 'img://' + OWN,
+                'labels': dict((k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'),
+                'texts': dict((k, t[k]) for k in ('colours', 'needed', 'reset') + settings.MENU_TEXTS)}
+
+    def state(self):
+        """After every change."""
+        shape = self.shape()
+        scene = shape.scene(self.model, self.words)
+        x, y = self.placed()
+        width, height, _ = self.screen
+        d = self.draft
+        return {'n': self.done, 'config': d, 'changed': d != self.marks.config, 'key': hotkey.name(d['key']), 'listening': self.listening,
+                'screen': self.screen, 'size': (shape.width, shape.height), 'rise': shape.rise, 'unit': shape.scale, 'plate': shape.plate / 100.0, 'mascot': shape.mascot,
+                'scene': dict((part, (shape.path(box[0]),) + box[1:]) for part, box in scene.iteritems()),
+                'acts': self.acts(shape), 'moves': self.moves(shape),
+                'cards': self.shelf() if self.tab == 'christmas' else None, 'letter': self.answers() if self.tab == 'feedback' else None,
+                'typing': self.typing, 'typed': self.typed,
+                'tip': lessons.answer(self.tip, self.marks.panel, d) if self.tip else None,
+                'place': ((width / 2.0 + x - shape.width / 2.0) / width, y / float(height)),
+                'mood': self.mood, 'damage': self.damage, 'most': self.most(), 'marks': self.lines(), 'tank': self.about()}
+
+    @staticmethod
+    def moves(shape):
+        """What moves in the theme: (part, its picture, its size, its way)."""
+        return [(name, shape.path(name)) + shape.spark(name)[3:] + (way,) for name, way in sorted(shape.ways().iteritems())]
+
+    def shelf(self):
+        """The player's own panel in every theme, for the cards: they show what the player would get."""
+        look = dict(self.draft, x=0, y=0, size=100, festive_motion=False)
+        if self.cards is None or self.cards[0] != (look, self.marks.kind):
+            more = dict((k, look[k]) for k in ('background', 'show_change', 'show_damage', 'show_needed', 'reactions', 'sunglasses'))
+            views = [lessons.View(self.marks.panel, look, lessons.USUAL, 200, theme=theme, **more) for theme in settings.THEMES]
+            shape = views[0].shape
+            self.cards = (look, self.marks.kind), {
+                'size': (shape.width, shape.height), 'rise': max(v.shape.rise for v in views), 'plate': shape.plate / 100.0,
+                'scenes': [dict((part, (v.shape.path(box[0]),) + tuple(round(n, 2) for n in box[1:])) for part, box in v.scene.iteritems()) for v in views]}
+        return self.cards[1]
+
+    def details(self):
+        return self.marks.post.details(self.tank_, self.screen)
+
+    def answers(self):
+        """What the Feedback tab has to know."""
+        post = self.marks.post
+        return {'step': post.step, 'busy': post.busy(), 'open': bool(feedback.CODE), 'details': [(number, value) for number, _, value in self.details()]}
+
+    def acts(self, shape):
+        """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""
+        out, boxes = {}, []
+        if shape.character and self.draft['reactions']:
+            for name in panel.ACTS:
+                out[name] = moments = []
+                for seconds, pose in shape.act(name, self.words['face']):
+                    here = {}
+                    for layer, box in pose.iteritems():
+                        box = (shape.path(box[0]),) + tuple(round(n, 2) for n in box[1:])
+                        if box not in boxes:
+                            boxes.append(box)
+                        here[layer] = boxes.index(box)
+                    moments.append((seconds, here))
+            out['boxes'] = boxes
+        return out
+
+    def lines(self):
+        """The damage numbers worth a line on the slider."""
+        average, need = self.model['average'], self.model['need']
+        return sorted(set(n for n in (average, need, self.draft['sunglasses'] if self.draft['reactions'] else None) if n and n <= self.most()))
+
+    def about(self):
+        """The tank in the preview: its name, and what the menu says about it."""
+        t = self.marks.texts
+        if self.tab == 'marks' and self.tank != self.own and self.tank[2] == 3:
+            return t['example'], t['three']
+        if not self.own:
+            return t['example'], t['too_soon'] % self.name if self.fresh else t['no_tank']
+        if self.tank != self.own:
+            return t['example'], t['cannot'] % self.name
+        now = t['now'] % (self.own[0], core.commas(self.own[1]))
+        if self.model['next'] is None:
+            return self.name, now + ' ' + t['all_marks']
+        far = self.model['need'] > core.REACH * self.own[1]
+        return self.name, now + ' ' + (t['far'] if far else t['next'] % core.commas(self.model['need']))
+
+    def tell(self):
+        if self.is_open():
+            self.page.tell(json.dumps(self.state()))
