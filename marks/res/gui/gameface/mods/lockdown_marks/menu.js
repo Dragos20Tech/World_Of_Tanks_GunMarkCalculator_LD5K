@@ -1253,8 +1253,10 @@ function build() {
         el('post-small', to, t.letter_to);
         el('post-name', to, 'LocKDowN5K_');
         el('post-line', to);
-        el('post-small post-home', to, 'twitch.tv/lockdown5k_');
-        el('post-line', to);
+        const twitch = el('twitch', to), word = el('twitch-word', twitch);
+        el('twitch-logo', twitch);
+        el('twitch-logo twitch-logo-on', twitch);
+        onClick(twitch, () => send('visit'));
         el('stamp-rays', pane);
         const face_ = el('stamp-face', pane), portrait = wearer(face_);
         el('stamp-frame', stamp);
@@ -1319,6 +1321,9 @@ function build() {
             const step = state.letter ? state.letter.step : '';
             turn(go, 'button-idle', !ready());
             turn(mark, 'postmark-on', step === 'sent');
+            const channel = state.letter ? state.letter.channel : ''; // '', or 'open' for a moment after a click, or 'failed'
+            turn(twitch, 'twitch-told', channel !== '');
+            word.textContent = t.letter_channel[channel === 'open' ? 1 : channel === 'failed' ? 2 : 0];
             copy.style.display = step === 'failed' ? 'flex' : 'none';
             size(note, page.inside - 170 - 16 - (step === 'failed' ? 182 : 0));
             const words = state.letter && !state.letter.open ? t.letter_nowhere : step ? t.letter_steps[step] : state.letter && state.letter.busy ? t.letter_wait : t.letter_note;

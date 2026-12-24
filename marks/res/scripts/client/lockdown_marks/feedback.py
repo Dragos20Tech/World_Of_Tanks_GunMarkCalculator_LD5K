@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """What a player writes to LocKDowN5K_ in the menu's Feedback tab, on its way to him.
 
-This is the only thing in the mod that goes online, and only when the player presses Send. The message goes to FormSubmit (formsubmit.co), which
+This is the only thing in the mod that goes online, and only when the player presses Send. (The postcard's Twitch icon opens his channel, but in the
+player's own browser.) The message goes to FormSubmit (formsubmit.co), which
 passes it on to his mailbox. CODE stands for his address there, so the address itself is not in the mod."""
 from __future__ import absolute_import
 import collections
@@ -13,12 +14,13 @@ from lockdown_marks import core, settings
 
 CODE = ''           # from FormSubmit's own mail, after the address was confirmed. Without it nothing can be sent, and the tab says so.
 URL = 'https://formsubmit.co/ajax/'
-HOME = 'https://www.twitch.tv/lockdown5k_'          # FormSubmit wants to know which page a message comes from
+HOME = 'https://www.twitch.tv/lockdown5k_'          # his channel. FormSubmit wants to know which page a message comes from, too
 HEADERS = {'Content-Type': 'application/json', 'Accept': 'application/json', 'Origin': 'https://www.twitch.tv', 'Referer': HOME}
 KINDS = ('Problem in the garage', 'Problem in battle', 'Idea', 'Message')
 LIMITS = {'text': 1000, 'contact': 100}
 PATIENCE, GIVE_UP = 30.0, 45        # seconds: what the game gives the connection, and when nothing at all came back
 PAUSE = 60                          # seconds between two messages
+OPENED = 5                          # seconds in which the tab says that the browser has the channel, and in which it is not opened again
 ERRORS, LONG = 3, 1500              # so many of the mod's last errors, and so many letters of each
 ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+$')
 
@@ -35,6 +37,7 @@ class Post(object):
         self.step = ''              # then 'sending', and 'sent' or 'failed'
         self.number = 0             # of the message on its way: an answer to an older one means nothing
         self.free = 0               # when the next one may go
+        self.channel = ''           # 'open' for a moment after a click on the Twitch icon, or 'failed'
 
     def write(self, key, value):
         """The player changed something in the tab."""
@@ -114,6 +117,23 @@ class Post(object):
         if not good:
             self.marks.once('the message was not sent: %s %s' % (code, plain(body)[:200].encode('ascii', 'replace')))
         return good
+
+    def visit(self, told):
+        """His Twitch channel, in the player's own browser. The page can only ask for it: the address is always this one."""
+        if self.channel == 'open':      # the second half of a double click
+            return
+        try:
+            BigWorld.wg_openWebBrowser(HOME)        # the game's own links open like this as well
+        except Exception:
+            self.channel = 'failed'     # the tab shows the address then
+            self.marks.guard(self.fail)
+            return
+
+        def over():
+            self.channel = ''
+            told()
+        self.channel = 'open'
+        BigWorld.callback(OPENED, over)
 
     def copy(self):
         """The text goes to the clipboard, so the player can send it another way."""

@@ -1,11 +1,11 @@
-LocKDowN5K_ marks of excellence panel, version 1.13.0
+LocKDowN5K_ marks of excellence panel, version 1.14.0
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the
    two do not overlap. Do this first: the installer can clear the mods folder.
-3. Copy  lockdown5k.marks_1.13.0.wotmod  into  World_of_Tanks\mods\<version>\
+3. Copy  lockdown5k.marks_1.14.0.wotmod  into  World_of_Tanks\mods\<version>\
    <version> is the folder with the highest number, for example 2.4.2.2
    If an older  lockdown5k.marks_...  file is there, delete it. Your settings are kept.
 4. The panel is drawn by GUIFlash, a free helper that many mods share. Look in the same folder (and the folders
@@ -91,6 +91,7 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details" adds what you see listed there: the versions of
   the panel and the game, the language, the screen, your tank, the settings you changed and the panel's last errors.
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
+  The Twitch icon on the postcard opens twitch.tv/lockdown5k_ in your browser.
 
 The menu needs the mods list (modsListApi), which comes with Aslain's modpack and many others, and game version 2.4.1 or
 newer. Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the

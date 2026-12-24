@@ -229,6 +229,8 @@ class Menu(object):
             self.marks.post.send(self.details(), lambda: self.marks.guard(self.tell))
         elif what == 'copy':
             self.marks.post.copy()
+        elif what == 'visit':
+            self.marks.post.visit(lambda: self.marks.guard(self.tell))
         elif what == 'place':
             self.put(order['left'], order['top'])
         elif what == 'random':          # one of the marks, or all three
@@ -371,7 +373,7 @@ class Menu(object):
     def answers(self):
         """What the Feedback tab has to know."""
         post = self.marks.post
-        return {'step': post.step, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
+        return {'step': post.step, 'channel': post.channel, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
 
     def acts(self, shape):
         """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""

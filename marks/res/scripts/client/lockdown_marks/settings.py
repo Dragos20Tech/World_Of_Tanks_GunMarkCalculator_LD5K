@@ -57,7 +57,7 @@ CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': 
 HEX = re.compile('#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$')        # a mark can have any other colour too: '#rrggbb', or '#rrggbbaa' when it is see-through
 NOT_ON_PAGE = ('x', 'y', 'flag')        # dragging changes the place, and the page has the three colours themselves
 MENU_TEXTS = ('menu', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'surprise', 'pick_help', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
-              'letter_about', 'letter_to', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
+              'letter_about', 'letter_to', 'letter_channel', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
 
 ENGLISH = {
@@ -150,6 +150,7 @@ ENGLISH = {
     'letter_hints': ('What did you click, and what happened then?', 'Which tank did you play, and what did the panel show?', 'What would you like the panel to do?', 'What is on your mind?'),
     'letter_text': 'Your message',
     'letter_to': 'To',
+    'letter_channel': ('Open the channel', 'Opened in your browser', 'twitch.tv/ lockdown5k_'),
     'letter_from': 'From',
     'letter_who': 'Your name or e-mail',
     'letter_contact': 'Only if you want an answer',
@@ -158,9 +159,9 @@ ENGLISH = {
     'letter_note': 'Your message goes to LocKDowN5K_ by e-mail, and only when you press Send. It travels through FormSubmit, which keeps a copy for 30 days.',
     'letter_send': 'Send',
     'letter_steps': {'sending': 'Sending...', 'sent': 'Sent. Thank you for helping to make the panel better!',
-                     'failed': 'It could not be sent, but your text is still here. Check your connection and try again, or copy it and send it on twitch.tv/lockdown5k_.'},
+                     'failed': 'It could not be sent, but your text is still here. Check your connection and try again, or copy it and send it on Twitch.'},
     'letter_wait': 'You can send the next message in a minute.',
-    'letter_nowhere': 'Messages cannot be sent from here yet. Until then, you can reach LocKDowN5K_ on twitch.tv/lockdown5k_.',
+    'letter_nowhere': 'Messages cannot be sent from here yet. Until then, click on the Twitch icon to reach LocKDowN5K_.',
     'letter_copy': 'Copy the text',
     'letter_copied': 'Copied',
     'letter_sent': 'Your message about the marks panel was sent. Thank you!',
@@ -305,6 +306,7 @@ ROMANIAN = {
     'letter_hints': ('Pe ce ai apăsat și ce s-a întâmplat apoi?', 'Cu ce tanc ai jucat și ce arăta panoul?', 'Ce ai vrea să facă panoul?', 'Ce ai vrea să-i spui?'),
     'letter_text': 'Mesajul tău',
     'letter_to': 'Către',
+    'letter_channel': ('Deschide canalul', 'Deschis în browser', 'twitch.tv/ lockdown5k_'),
     'letter_from': 'De la',
     'letter_who': 'Numele sau e-mailul tău',
     'letter_contact': 'Doar dacă vrei un răspuns',
@@ -313,9 +315,9 @@ ROMANIAN = {
     'letter_note': 'Mesajul ajunge la LocKDowN5K_ prin e-mail, și doar când apeși Trimite. Trece prin FormSubmit, care păstrează o copie timp de 30 de zile.',
     'letter_send': 'Trimite',
     'letter_steps': {'sending': 'Se trimite...', 'sent': 'Trimis. Mulțumesc că ajuți panoul să fie mai bun!',
-                     'failed': 'Nu a putut fi trimis, dar textul tău este tot aici. Verifică-ți conexiunea și încearcă din nou, sau copiază-l și trimite-l pe twitch.tv/lockdown5k_.'},
+                     'failed': 'Nu a putut fi trimis, dar textul tău este tot aici. Verifică-ți conexiunea și încearcă din nou, sau copiază-l și trimite-l pe Twitch.'},
     'letter_wait': 'Poți trimite următorul mesaj peste un minut.',
-    'letter_nowhere': 'De aici nu se pot trimite încă mesaje. Până atunci, îl găsești pe LocKDowN5K_ pe twitch.tv/lockdown5k_.',
+    'letter_nowhere': 'De aici nu se pot trimite încă mesaje. Până atunci, apasă pe iconița Twitch ca să ajungi la LocKDowN5K_.',
     'letter_copy': 'Copiază textul',
     'letter_copied': 'Copiat',
     'letter_sent': 'Mesajul tău despre panoul de semne a fost trimis. Mulțumesc!',
