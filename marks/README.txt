@@ -41,7 +41,7 @@ Christmas theme are the ones you chose for the panel.
 Point at the card for a moment and it says more. Hold Ctrl and drag it to move it (with Shift only sideways or only up and
 down), or hold Ctrl and turn the mouse wheel over it to resize it. It hides while you are in the tech tree, the depot or
 another page, and while you load shells or equipment. A tank with only a few battles shows "--" instead of the damage.
-The card needs openwg_gameface, a free helper that Aslain's modpack and many others bring along.
+The card needs OpenWG Gameface, a free helper that Aslain's modpack and many others bring along (see THE MENU).
 
 THE MENU
 In the garage, open the mods list and click "LocKDowN's MoE Calculator". It fills the whole screen:
@@ -131,8 +131,11 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
   The icons on the postcard open twitch.tv/lockdown5k_ and this project's page on GitHub in your browser.
 
-The menu needs the mods list (modsListApi), which comes with Aslain's modpack and many others, and game version 2.4.1 or
-newer. Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the
+The menu needs game version 2.4.1 or newer and two free helpers, which Aslain's modpack and many others bring along:
+  modsListApi, the mods list            https://github.com/wot-public-mods/mods-list/releases
+  OpenWG Gameface                       https://gitlab.com/openwg/wot.gameface/-/releases
+modsListApi itself needs OpenWG Gameface. If one of them is missing, copy its .wotmod file to the same place as this mod.
+Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the
 flags and the nations). Without either of them the panel still works, and the settings are in
 World_of_Tanks\mods\configs\lockdown_marks\config.json  (made the first time the game starts with the mod).
 Changes to that file are picked up the next time you are in the garage. A flag there is written as two letters, for example "flag": "ro",
