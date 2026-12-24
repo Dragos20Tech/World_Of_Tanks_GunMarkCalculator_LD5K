@@ -64,15 +64,28 @@ The patterns are drawn for this panel after the marks in the game; they are not 
 
 ## Install
 
+The ZIP has everything the mod needs, so it also works in a game without any other mods.
+
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the two do not overlap. Do this first, because the installer can clear the mods folder.
-3. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy `lockdown5k.marks_1.18.1.wotmod` from it into `World_of_Tanks\mods\<version>\`. That is the folder with the highest number, for example `2.4.2.2`. If an older `lockdown5k.marks_…` file is there, delete it; your settings are kept.
-4. Check that **GUIFlash** is there too: a file whose name starts with `gambiter.guiflash`, in the same folder or in one inside it. The panel is drawn by it. If it is missing, get it from [its releases page](https://github.com/CH4MPi/GUIFlash/releases) and copy it to the same place.
+3. If you have an older version of this mod, delete its `lockdown5k.marks_…` file from `World_of_Tanks\mods\2.4.2.2\`. Your settings are kept.
+4. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy the `mods` folder from it into your `World_of_Tanks` folder. Windows adds its files to the `mods` folder that is already there.
 5. Start the game and stay in the garage for a few seconds with your tank selected. Then play a random battle.
 
-After every game update or modpack reinstall, copy the file into the new version folder again.
+These four files are in `World_of_Tanks\mods\2.4.2.2\` then:
 
-The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs game version 2.4.1 or newer and two free helpers, which Aslain's modpack and many others bring along: [modsListApi](https://github.com/wot-public-mods/mods-list/releases) and [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases), which modsListApi itself needs. The card in the garage needs OpenWG Gameface too. If one of them is missing, copy its `.wotmod` file to the same place. Without them the panel in battle still works.
+| File | What it is for |
+| --- | --- |
+| `lockdown5k.marks_1.18.1.wotmod` | this mod |
+| `gambiter.guiflash_0.6.7.wotmod` | [GUIFlash](https://github.com/CH4MPi/GUIFlash/releases/tag/v0.6.7), which draws the panel in battle |
+| `me.poliroid.modslistapi_1.8.0.wotmod` | [modsListApi](https://gitlab.com/wot-public-mods/mods-list/-/releases/v1.8.0), the mods list that opens the settings menu |
+| `net.openwg.gameface_1.2.2.wotmod` | [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases/v1.2.2), for the mods list and the card in the garage |
+
+If your modpack brings some of the last three along, that is fine: the game uses the newest copy of each. Keep modsListApi and OpenWG Gameface together, because modsListApi closes the game when OpenWG Gameface is missing.
+
+After every game update or modpack reinstall, copy the four files into the folder of the new game version.
+
+The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs game version 2.4.1 or newer.
 
 ## In battle
 
@@ -96,6 +109,7 @@ The translations were not checked by native speakers yet. If a word sounds wrong
 
 ## If nothing shows up
 
+- **Nothing at all:** check that all four files are in the `mods` folder of your game version.
 - **No panel:** check that "Show the panel in battle" is ticked in the menu, and press your show-or-hide key if you chose one.
 - **It shows `--`:** select that tank in the garage once, so the panel can read its percentage.
 - **No card in the garage:** check that "Show the marks card in the garage" is ticked in the menu, and select a tank from tier 5 up.
@@ -157,12 +171,15 @@ npm run squeeze
 ## Thanks
 
 - **GUIFlash** by GambitER and CH4MPi, which draws the panel in battle.
-- **modsListApi** by poliroid, and **ModsSettingsApi** by izeberg, poliroid and Kurzdor.
+- **modsListApi** and **OpenWG Gameface** by Andrii Andruschyshyn (poliroid), which carry the menu and the card in the garage.
+- **ModsSettingsApi** by izeberg, poliroid and Kurzdor.
 - [**MoE Calculator**](https://github.com/drizzer14/moe-calculator) by 14th_ua and [**MoE Battle**](https://github.com/Wonder849/wot-moe-mod) by Wonder849, which showed where the game keeps these numbers.
 
 ## Licence
 
 The code and the pictures are under the [MIT License](LICENSE). You may use, change and share them, also in your own mods, as long as you keep the copyright line and the licence text with them.
+
+The ZIP also has GUIFlash, modsListApi and OpenWG Gameface, exactly as their authors released them. They are under the MIT License too, and their licence texts are in the `licences` folder of the ZIP.
 
 The Twitch and GitHub logos on the feedback postcard belong to Twitch and GitHub and are not part of this licence.
 

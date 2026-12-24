@@ -2,19 +2,23 @@ LocKDowN's MoE Calculator (marks of excellence), version 1.18.1
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
+Everything the mod needs is in this ZIP, so it also works in a game without any other mods.
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the
    two do not overlap. Do this first: the installer can clear the mods folder.
-3. Copy  lockdown5k.marks_1.18.1.wotmod  into  World_of_Tanks\mods\<version>\
-   <version> is the folder with the highest number, for example 2.4.2.2
-   If an older  lockdown5k.marks_...  file is there, delete it. Your settings are kept.
-4. The panel is drawn by GUIFlash, a free helper that many mods share. Look in the same folder (and the folders
-   inside it) for a file that starts with  gambiter.guiflash . If there is none, get it here and copy it to the
-   same place:  https://github.com/CH4MPi/GUIFlash/releases
+3. If you have an older version of this mod, delete its  lockdown5k.marks_...  file from  World_of_Tanks\mods\2.4.2.2\
+   Your settings are kept.
+4. Copy the  mods  folder from this ZIP into your  World_of_Tanks  folder. Windows adds its files to the mods folder that
+   is already there. These four are in  World_of_Tanks\mods\2.4.2.2\  then:
+     lockdown5k.marks_1.18.1.wotmod           this mod
+     gambiter.guiflash_0.6.7.wotmod           GUIFlash, which draws the panel in battle
+     me.poliroid.modslistapi_1.8.0.wotmod     modsListApi, the mods list that opens the settings menu
+     net.openwg.gameface_1.2.2.wotmod         OpenWG Gameface, for the mods list and the card in the garage
+   If your modpack brings some of the last three along, that is fine: the game uses the newest copy of each.
 5. Start the game and stay in the garage for a few seconds with your tank selected. The first time, a message says that
    the panel is installed. Then play a random battle.
 
-After every game update or modpack reinstall, copy the file into the new version folder again.
+After every game update or modpack reinstall, copy the four files into the folder of the new game version.
 
 LANGUAGES
 The menu, the messages and the guide in battle are in the language of your game, by themselves. There are 32 of them:
@@ -41,7 +45,7 @@ Christmas theme are the ones you chose for the panel.
 Point at the card for a moment and it says more. Hold Ctrl and drag it to move it (with Shift only sideways or only up and
 down), or hold Ctrl and turn the mouse wheel over it to resize it. It hides while you are in the tech tree, the depot or
 another page, and while you load shells or equipment. A tank with only a few battles shows "--" instead of the damage.
-The card needs OpenWG Gameface, a free helper that Aslain's modpack and many others bring along (see THE MENU).
+The card needs OpenWG Gameface, which is in the ZIP.
 
 THE MENU
 In the garage, open the mods list and click "LocKDowN's MoE Calculator". It fills the whole screen:
@@ -131,10 +135,8 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
   The icons on the postcard open twitch.tv/lockdown5k_ and this project's page on GitHub in your browser.
 
-The menu needs game version 2.4.1 or newer and two free helpers, which Aslain's modpack and many others bring along:
-  modsListApi, the mods list            https://github.com/wot-public-mods/mods-list/releases
-  OpenWG Gameface                       https://gitlab.com/openwg/wot.gameface/-/releases
-modsListApi itself needs OpenWG Gameface. If one of them is missing, copy its .wotmod file to the same place as this mod.
+The menu needs game version 2.4.1 or newer, modsListApi and OpenWG Gameface. Both are in the ZIP. Keep them together:
+modsListApi closes the game when OpenWG Gameface is missing.
 Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the
 flags and the nations). Without either of them the panel still works, and the settings are in
 World_of_Tanks\mods\configs\lockdown_marks\config.json  (made the first time the game starts with the mod).
@@ -165,6 +167,7 @@ The card in the garage works the damage for 65%, 85%, 95% and 100% out from your
 own percentage it is usually 1 to 3% off; far from it, and with less than about 40%, it can be 10% off.
 
 IF NOTHING SHOWS UP
+First check that all four files are in the mods folder of your game version (see INSTALL).
 The panel: check that "Show the panel in battle" is ticked in the menu, and press your show-or-hide key if you chose one.
 The card in the garage: tick "Show the marks card in the garage" in the menu, and select a tank from tier 5 up.
 The menu: restart the game once after you copied the file. Mods added while the game runs have no menu until then.
@@ -175,6 +178,7 @@ It only shows your own numbers and changes nothing in the game. It goes online f
 Feedback tab. That message goes to a small script in the Google account of LocKDowN5K_, which puts it into his mailbox.
 
 THANKS
-GUIFlash by GambitER and CH4MPi. modsListApi by poliroid. ModsSettingsApi (Mod configurator) by izeberg, poliroid and
+GUIFlash by GambitER and CH4MPi. modsListApi and OpenWG Gameface by Andrii Andruschyshyn (poliroid). All three are in the
+ZIP as their authors released them, under the MIT License; the texts are in its licences folder. ModsSettingsApi (Mod configurator) by izeberg, poliroid and
 Kurzdor. MoE Calculator by 14th_ua (github.com/drizzer14/moe-calculator) and MoE Battle by Wonder849
 (github.com/Wonder849/wot-moe-mod) showed where the game keeps these numbers.
