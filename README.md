@@ -6,7 +6,7 @@
 
 ### [⬇ Download the mod (ZIP, 28 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.15.1, made for game version 2.4.2.2, in 32 languages.
+Version 1.15.1, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks)
 
@@ -101,10 +101,10 @@ The entire project was built with **Claude Code** as the harness and **Claude Op
 | Model | Claude Opus 5.6 |
 | Effort | Extra High (`xhigh`) |
 | Built | 23 and 24 December 2026 |
-| Total API cost | **about US$191** |
+| Total API cost | **about US$192** |
 | Commits until launch | **9** |
 
-**About the cost.** It is what the work costs at the [API's list prices](https://platform.claude.com/docs/en/about-claude/pricing), worked out from the token counts that Claude Code recorded: US$182.37 for 996 requests with 268 million tokens, most of them the same conversation read again from the cache, plus an estimated US$8.43 for the automatic conversation summaries that the records leave out. It is not an invoice, so what was really billed can differ. Ten short web look-ups ran on Claude Haiku 5.5, for three cents in total. The total covers everything from the first request for this mod to its launch.
+**About the cost.** It is what the work costs at the [API's list prices](https://platform.claude.com/docs/en/about-claude/pricing), worked out from the token counts that Claude Code recorded: US$182.88 for 1,001 requests with 269 million tokens, most of them the same conversation read again from the cache, plus an estimated US$8.67 for the automatic conversation summaries that the records leave out. It is not an invoice, so what was really billed can differ. Ten short web look-ups ran on Claude Haiku 5.5, for three cents in total. The total covers everything from the first request for this mod to its launch.
 
 **About the commits.** The mod was built in one long Claude Code session before it had a repository. The first seven commits are the versions that were kept from it, 1.11.0 to 1.15.1, each exactly as it was packed. The other two add the drawing scripts and this page.
 
