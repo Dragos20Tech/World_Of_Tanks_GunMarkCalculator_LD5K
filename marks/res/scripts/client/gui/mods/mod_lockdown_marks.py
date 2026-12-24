@@ -12,7 +12,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, settings
 
-VERSION = '1.15.0'
+VERSION = '1.15.1'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -24,7 +24,6 @@ ENOUGH = 50         # different errors in game.log: after so many the next ones 
 
 def log(*args):
     print '[lockdown_marks]', ' '.join(str(a) for a in args)
-
 
 
 def write(path, text):
@@ -114,7 +113,10 @@ class Marks(object):
     def read_tanks(self):
         if os.path.isfile(TANKS):
             with open(TANKS) as f:
-                self.tanks = dict((int(k), v) for k, v in json.load(f).iteritems() if len(v) == 3)
+                saved = json.load(f)
+            # a damaged line costs only its own tank, and the garage knows that one soon
+            self.tanks = dict((int(k), v) for k, v in saved.iteritems()
+                              if k.isdigit() and isinstance(v, list) and len(v) == 3 and all(isinstance(n, (int, float)) for n in v))
 
     def read_config(self):
         """True when the file changed since the last time. It is read again in the garage, so no restart is needed."""
@@ -125,7 +127,8 @@ class Marks(object):
             with codecs.open(CONFIG, 'r', 'utf-8-sig') as f:
                 new = json.load(f)
             self.config = settings.clean(new, self.config)
-        except (ValueError, AttributeError):        # someone made a mistake in it: they may still be working on it, so it stays until the panel has to save
+        except (ValueError, AttributeError, OverflowError):
+            # someone made a mistake in it: they may still be working on it, so it stays until the panel has to save
             self.broken = True
             self.once(traceback.format_exc())
             return False

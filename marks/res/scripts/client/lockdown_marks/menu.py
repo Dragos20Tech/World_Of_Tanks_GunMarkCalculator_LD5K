@@ -212,7 +212,7 @@ class Menu(object):
         elif what == 'damage':
             self.look_at(damage=order['value'])
         elif what == 'mood':
-            self.look_at(mood=order['value'])
+            self.look_at(mood=order['value'] if order['value'] in [mood for mood, _ in MOODS] else 'over')
         elif what == 'tip':
             self.tip = order['key'] if order['key'] in self.marks.texts['pictures'] else None
         elif what == 'tab':

@@ -26,7 +26,15 @@ ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 
 def plain(text):
-    return text.decode('utf-8', 'replace') if isinstance(text, str) else text
+    """As unicode. Everything of the game is UTF-8, but Windows writes its own errors in the encoding of its language."""
+    if not isinstance(text, str):
+        return text
+    for encoding in ('utf-8', 'mbcs'):
+        try:
+            return text.decode(encoding)
+        except (UnicodeDecodeError, LookupError):
+            pass
+    return text.decode('utf-8', 'replace')
 
 
 class Post(object):
@@ -60,7 +68,7 @@ class Post(object):
         about = '%s, %.2f%%, %s, %d/3' % (tank[0], tank[2], core.commas(tank[3]), tank[4]) if tank else '-'
         return [(0, 'Panel', self.marks.version), (1, 'Game', self.marks.guard(version) or '-'), (2, 'Language', self.marks.language or '-'),
                 (3, 'Screen', '%d x %d, %g' % (round(screen[0] * screen[2]), round(screen[1] * screen[2]), screen[2])), (4, 'Tank', about), (5, 'Settings', changed or '-'),
-                (6, 'Errors', '%d: %s' % (len(errors), errors[-1].strip().split('\n')[-1][:120]) if errors else '-')]
+                (6, 'Errors', u'%d: %s' % (len(errors), plain(errors[-1]).strip().split('\n')[-1][:120]) if errors else '-')]
 
     def letter(self, details):
         """The message as FormSubmit takes it: names that start with _ are for FormSubmit, everything else becomes a row of the mail."""
