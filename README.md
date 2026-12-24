@@ -72,7 +72,7 @@ The patterns are drawn for this panel after the marks in the game; they are not 
 
 After every game update or modpack reinstall, copy the file into the new version folder again.
 
-The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs **modsListApi**, which comes with Aslain's modpack and many others, and game version 2.4.1 or newer. Without it the panel still works. The card in the garage needs **openwg_gameface**, a free helper that Aslain's modpack and many others bring along.
+The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs game version 2.4.1 or newer and two free helpers, which Aslain's modpack and many others bring along: [modsListApi](https://github.com/wot-public-mods/mods-list/releases) and [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases), which modsListApi itself needs. The card in the garage needs OpenWG Gameface too. If one of them is missing, copy its `.wotmod` file to the same place. Without them the panel in battle still works.
 
 ## In battle
 
