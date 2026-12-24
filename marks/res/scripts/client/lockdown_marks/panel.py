@@ -24,6 +24,7 @@ MIX = 'abcd'
 MARK_NUMBERS = range(1, len(core.MARKS) + 1)
 MIXED = tuple('%s%d%s' % (what, i, layer) for what in ('tint', 'mini') for i in MARK_NUMBERS for layer in MIX)
 BURSTS = tuple('burst%d' % i for i in MARK_NUMBERS)
+SIGNS = {'ring': 'sign', 'tint': 'sign', 'mini': 'minisign'}        # what the pictures of a mark and of a small one are called
 # What moves in a Christmas theme: 'spark0' is the first of them. Each theme has other ones.
 SPARKS = tuple('spark%d' % i for i in range(max(len(moves) for moves in art.MOVES.itervalues())))
 STATES = (('00', 'plate', ('plate', 'plate_low')), ('01', 'trim', ('trim',))) + tuple(('02', spark, (spark,)) for spark in SPARKS) + (
@@ -82,14 +83,16 @@ def dark(colour):
 class Panel(object):
 
     def __init__(self, size=100, screen=1.0, colour='teal', plate=100, low=False, keep=None, marks=art.MARK_COLOURS[:1] * 3,
-                 mascot='medium', gun='tank', digits=art.STYLES[0], big=100, small=100, theme=None, hat=True, wrapped=True, lively=True):
+                 mascot='medium', gun='tank', digits=art.STYLES[0], big=100, small=100, theme=None, hat=True, wrapped=True, lively=True, pattern='france'):
         """size: what the player chose. screen: the game's interface scale. plate: how solid the dark plate is, 0 to 100. low: no bottom row.
         keep: use this set of pictures, even when another one is sharper. marks: the colour of each mark, from art.MARK_COLOURS, or any other as '#rrggbb' or '#rrggbbaa'.
         mascot: from art.MASCOTS. gun: from art.GUNS, or 'tank' for the tank's own colour. digits: from art.STYLES.
         big, small: the size of the percentage and of the other numbers, as in art.LAYOUTS.
-        theme: from art.THEMES, or None. With one, hat: the mascot dresses up. wrapped: the gun is the theme's. lively: its lights and its snow move."""
+        theme: from art.THEMES, or None. With one, hat: the mascot dresses up. wrapped: the gun is the theme's. lively: its lights and its snow move.
+        pattern: the marks look like those of this nation in art.NATIONS."""
         self.size, self.screen, self.colour, self.plate, self.low, self.marks = size, screen, colour, plate, low, tuple(marks)
         self.mascot, self.gun, self.digits, self.big, self.small = mascot, colour if gun == 'tank' else gun, digits, big / 100.0, small / 100.0
+        self.sign = dict((nation, drawing) for nation, drawing, _ in art.NATIONS)[pattern]
         self.mixes = [mix(mark) if mark[0] == '#' else None for mark in self.marks]
         self.solid = dict((what + '%d' % i + layer, alpha) for i, mixed in enumerate(self.mixes, 1) if mixed for layer, (_, alpha) in zip(MIX, mixed) for what in ('tint', 'mini'))
         self.solid.update(dict.fromkeys(('plate', 'plate_low'), plate / 100.0))         # how solid a picture is, when it is not just as it was drawn
@@ -99,7 +102,7 @@ class Panel(object):
         self.scale = size / 100.0
         real = size * screen                                             # what ends up on the monitor
         self.set = keep or sharp(art.SIZES, real)
-        self.look = (size, screen, colour, plate, low, self.marks, mascot, self.gun, digits, big, small, self.set, self.theme, self.hat, self.wrapped, self.lively)
+        self.look = (size, screen, colour, plate, low, self.marks, mascot, self.gun, digits, big, small, self.set, self.theme, self.hat, self.wrapped, self.lively, self.sign)
         wide, high, self.top, foot, self.bar_w, plate_end, low_end, barrel_end = art.LAYOUTS[big, small]
         self.ends = {'plate': plate_end, 'plate_low': low_end, 'barrel': barrel_end}
         self.glyphs = art.GLYPHS[digits]
@@ -121,9 +124,11 @@ class Panel(object):
         if name in WORN:
             return 'tie' if not self.hat else 'topper_%s_%s' % (self.theme, self.mascot) if name == 'topper' else 'nose_' + self.mascot if self.theme == art.NOSY else 'tie'
         if name in BURSTS:
-            return name if self.mixes[int(name[5]) - 1] else 'tie'
-        if name in MIXED:
-            return 'tie' if not self.mixes[int(name[4]) - 1] else 'mini' + name[4] if name[:4] == 'mini' else 'ring%s_on' % name[4]
+            return 'signburst'
+        if name in MIXED and not self.mixes[int(name[4]) - 1]:
+            return 'tie'
+        if name[:4] in SIGNS:
+            return SIGNS[name[:4]]
         layer = LAYER.match(name)
         if layer:
             layer, number = layer.groups()
@@ -152,7 +157,10 @@ class Panel(object):
             w, h = [math.ceil(n * k - 1e-9) for n in self.letters[name[0] + name[name.rindex('_') + 1:]][2:]]
             x = y = 0
         else:
-            x, y, w, h = art.BOXES[self.set if zoom == 1 else self.source(name)][self.known(name)]
+            known = self.known(name)
+            x, y, w, h = art.BOXES[self.set if zoom == 1 else self.source(name)][known]
+            if known in ('sign', 'signburst'):          # it is where the first mark is
+                dx += (share(core.MARKS[int(name.lstrip('ringtburs')[0]) - 1]) - share(core.MARKS[0])) * art.BAR_W
         x, y = x + whole(dx / zoom * k), y + whole(dy / zoom * k)
         if width is not None:
             w = max(1, round(width * k))
@@ -172,17 +180,22 @@ class Panel(object):
         elif name in ('fill', 'goal'):
             colour = self.theme if self.wrapped and name == 'goal' else self.gun
         elif name in MIXED and self.known(name) != 'tie':
-            return '%s_tint_%s' % ('mini' if name[:4] == 'mini' else self.known(name), self.mixes[int(name[4]) - 1][MIX.index(name[5])][0])
+            return '%s_tint_%s' % (self.mark('mini' if name[:4] == 'mini' else 'ring%s_on' % name[4]), self.mixes[int(name[4]) - 1][MIX.index(name[5])][0])
         elif name[:4] in ('ring', 'mini') and name not in MIXED:
             number = int(name[4]) - 1
             colour, normal = self.marks[number], art.MARK_COLOURS[0]
             if self.mixes[number]:
                 colour = 'dim' if name[5:] == '_on' and dark(colour) else 'own' if name[5:] != '_new' else normal       # a new one is an earned one with sparks: this is not used
-            if name[:4] == 'mini':
-                name = 'mini'           # the same picture for all three
+            if name[5:] == '_new' and colour != normal:
+                name = name[:5] + '_on'                 # only white ones turn golden; what tells that a mark is new is the burst behind it
+            name = self.mark('mini' if name[:4] == 'mini' else name)        # the small ones have the same picture for all three
         else:
             return self.known(name) + ('_' + self.theme if self.theme and name in ('plate', 'plate_low') or self.wrapped and name == 'barrel' else '')
         return name if colour == normal else name + '_' + colour
+
+    def mark(self, name):
+        """What the picture of a mark is called, but for its colour: 'mini' or 'ring<number>_<state>'. All three have the same one."""
+        return 'minisign_' + self.sign if name == 'mini' else 'sign_%s_%s' % (self.sign, name[6:])
 
     def tinted(self, out, what, number, dx, dy):
         """The colour under a mark's outline, when it is one of the player's own."""
@@ -293,8 +306,9 @@ class Panel(object):
         for i, mark in enumerate(core.MARKS, 1):
             state = 'off' if i > m['now'] else 'new' if i > m['marks'] else 'on'
             right = share(mark) * (self.bar_w - art.BAR_W)
-            if self.mixes[i - 1] and state == 'new':
-                state, out['burst%d' % i] = 'on', self.box('burst%d' % i, right, top)
+            if state == 'new':
+                out['burst%d' % i] = self.box('burst%d' % i, right, top)
+                state = 'on' if self.mixes[i - 1] else state
             self.tinted(out, 'tint', i, right, top)
             out['ring%d' % i] = self.box('ring%d_%s' % (i, state), right, top)
         x = 72 + 13 * q
@@ -307,7 +321,7 @@ class Panel(object):
             room -= self.length(w['need'], 's') + 31 * q
             out['goal'] = self.box('goal', room, self.bottom - 5.9 * q)
             for i in range(m['next']):          # as many small marks on it as the tank would have
-                spot = room + (10 + (i - (m['next'] - 1) / 2.0) * 6.2) * q, self.bottom - 4.9 * q
+                spot = room + (10 + (i - (m['next'] - 1) / 2.0) * 7.2) * q, self.bottom - 4.9 * q
                 self.tinted(out, 'mini', i + 1, *spot)
                 out['mini%d' % (i + 1)] = self.box('mini%d' % (i + 1), *spot)
         if w['average'] and x + 2 * q + self.length('/' + w['average'], 's') < room + 2 * q:      # gives way when both numbers are huge
@@ -315,21 +329,73 @@ class Panel(object):
         return out
 
 
-class Hint(object):
-    """The keys that change the panel's size, shown beside it while Ctrl is held. It has its own size, the same share of every
-    monitor, so it can be read when the panel is small too."""
+class Beside(object):
+    """A picture that shows beside the panel. It has its own size, the same share of every monitor, so it can be read when the panel is small too."""
     GAP = 4
 
     def __init__(self, name, screen):
-        """name: its picture, which has the words in it. screen: (width, height, interface scale), as game.screen() gives it."""
+        """screen: (width, height, interface scale), as game.screen() gives it."""
         self.name, self.screen = name, screen
         real = max(100, screen[1] * screen[2] / 10.8)                    # what ends up on the monitor: 100 on a normal one
         self.set = sharp(art.SIZES, real)
-        r = real / screen[2] / self.set                                  # picture pixels -> screen units
-        self.width, self.height = [n * r for n in art.BOXES[self.set][name][2:]]
+        self.r = real / screen[2] / self.set                             # picture pixels -> screen units
+        self.width, self.height = [n * self.r for n in art.BOXES[self.set][name][2:]]
+
+    def beside(self, x, top, bottom):
+        """Under what is there from top to bottom, or over it when there is no room. x, like the panel's own, is from the middle of the screen."""
+        side = max(0, (self.screen[0] - self.width) / 2.0)
+        under = bottom + self.GAP
+        return round(min(max(x, -side), side)), round(under if under + self.height <= self.screen[1] else top - self.GAP - self.height)
+
+
+class Hint(Beside):
+    """The keys that change the panel's size, shown while Ctrl is held. name: its picture, which has the words in it."""
 
     def place(self, panel, x, y):
-        """Under the panel, or over it and its hat when there is no room. x, like the panel's own, is from the middle of the screen."""
-        side = max(0, (self.screen[0] - self.width) / 2.0)
-        under = y + panel.height + self.GAP
-        return round(min(max(x, -side), side)), round(under if under + self.height <= self.screen[1] else y - panel.rise - self.GAP - self.height)
+        """Beside the panel and its hat."""
+        return self.beside(x, y - panel.rise, y + panel.height)
+
+
+class Size(Beside):
+    """The panel's size in percent, shown while the player changes it: a plate, and on it the digits in the panel's own style. Like the states of the panel, every digit
+    it can need has a picture of its own, so nothing has to load while the wheel turns."""
+
+    def __init__(self, sizes, digits, screen):
+        """sizes: all that the wheel can stop at. digits: from art.STYLES."""
+        super(Size, self).__init__('size', screen)
+        self.sizes, self.digits = tuple(sizes), digits
+        self.look = (digits, screen)
+
+    def parts(self):
+        """Each picture it can need: (how far from the end it stands, its character), or None for the plate."""
+        return [None] + sorted(set(part for size in self.sizes for part in self.spread(size)))
+
+    @staticmethod
+    def spread(size):
+        text = '%d%%' % size
+        return [(len(text) - 1 - i, c) for i, c in enumerate(text)]
+
+    def scene(self, size):
+        """The parts that show this size -> (picture, x, y, width, height)."""
+        glyphs, k = art.GLYPHS[self.digits]['b'], self.set / 100.0       # k: panel units -> picture pixels
+        parts = self.spread(size)
+        x = (art.BOXES[100]['size'][2] - sum(glyphs[c][1] for _, c in parts)) / 2.0
+        middle = art.BOXES[100]['size'][3] / 2.0
+        out = {None: (self.file('size'), 0, 0, self.width, self.height)}
+        for part in parts:
+            pic, step, left, top, w, h = glyphs[part[1]]
+            across, down = whole((x - left) * k), whole((middle - HALF['b'] - top) * k)
+            out[part] = (self.file('b_white_' + pic + ('' if self.digits == art.STYLES[0] else '_' + self.digits)), round(across * self.r), round(down * self.r),
+                         math.ceil(w * k - 1e-9) * self.r, math.ceil(h * k - 1e-9) * self.r)
+            x += step
+        return out
+
+    def file(self, name):
+        return '%d/%s' % (self.set, name)
+
+    def place(self, panel, x, y, hint=None):
+        """Beside the panel, and beside the keys too. hint: their (y, height), or None without them."""
+        top, bottom = y - panel.rise, y + panel.height
+        if hint:
+            top, bottom = min(top, hint[0]), max(bottom, hint[0] + hint[1])
+        return self.beside(x, top, bottom)

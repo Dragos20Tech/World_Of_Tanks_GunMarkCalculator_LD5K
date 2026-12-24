@@ -18,6 +18,9 @@ ICONS = ('gauge', 'medal')     # in the game's mods list: gui/maps/mods/lockdown
 DEFAULTS = {'enabled': True, 'size': 100, 'colour': art.COLOURS[0], 'background': 100, 'x': -430, 'y': 44, 'locked': False, 'key': [],
             'only_random_battles': True, 'show_change': True, 'show_damage': True, 'show_needed': NEEDED[0], 'reactions': True, 'sunglasses': 5000,
             'icon': ICONS[0]}
+# guide: the keys show beside the panel while Ctrl is held. After GUIDE_BATTLES battles it goes off by itself, and guide_battles is how many of them there were.
+GUIDE_BATTLES = 2
+DEFAULTS.update(guide=True, guide_battles=0)
 # One click in the menu gives the three marks a country's colours, from the first to the third. The pictures are gui/maps/mods/lockdown_marks/flag_<country>.png.
 # Where a flag has two colours one over the other, so does each mark.
 FLAGS = (('classic', ('white', 'white', 'white')), ('ro', ('blue', 'yellow', 'red')), ('de', ('black', 'red', 'yellow')), ('at', ('red', 'white', 'red')),
@@ -41,24 +44,34 @@ FIRST = 6
 WORLD = ('us', 'ca', 'br', 'ar', 'jp', 'au')
 MARKS = ('mark1', 'mark2', 'mark3')
 DEFAULTS.update(dict.fromkeys(MARKS, art.MARK_COLOURS[0]), flag=FLAGS[0][0])      # flag: the one the player clicked, or '' for colours of their own
-# mascot: a class of tank or a character, or with mascot_auto the class of the player's own tank. gun: 'tank' is the mascot's colour. big and small: the size of the percentage and
+# pattern: the nation in the game whose marks these are, for they look different on the tanks of each. Every pattern can have every colour. The normal one is France's wide stripe.
+PATTERNS = tuple(nation for nation, _, _ in art.NATIONS)
+DEFAULTS.update(pattern='france')
+# mascot: a class of tank or a character, or with mascot_auto the class of the player's own tank. gun: 'tank' is the mascot's colour, and a nation's name the paint of its tanks. big and small: the size of the percentage and
 # of the other numbers.
 GUNS = ('tank',) + art.GUNS
 DEFAULTS.update(mascot='medium', mascot_auto=False, gun=GUNS[0], digits=art.STYLES[0], big=100, small=100)
+# The card in the garage. garage_place: [] is its normal one, over the row of tanks; otherwise how far to the right and down it is, in ten thousandths of the room there is.
+# garage_mark1 to 4: the colours of 65, 85, 95 and 100%. They are not the ones of the marks in battle.
+GARAGE_MARKS = ('garage_mark1', 'garage_mark2', 'garage_mark3', 'garage_mark4')
+GARAGE_COLOURS = ('#60ff00', '#02c4cc', '#d042f3', '#e08a1e')
+DEFAULTS.update(zip(GARAGE_MARKS, GARAGE_COLOURS), garage=True, garage_size=100, garage_background=100, garage_mascot=True, garage_locked=False, garage_place=[])
+SAME = {'garage_size': 'size', 'garage_background': 'background', 'garage_mascot': 'mascot', 'garage_locked': 'locked', 'garage_mark1': 'mark1', 'garage_mark2': 'mark2', 'garage_mark3': 'mark3'}     # called like these
+ROOM = 10000
 # theme: a Christmas theme from art.THEMES, or 'none'. With one, festive_hat: the mascot dresses up; festive_gun: the gun is the theme's; festive_motion: snow, lights and more move.
 THEMES = ('none',) + art.THEMES
 DEFAULTS.update(theme=THEMES[0], festive_hat=True, festive_gun=True, festive_motion=True)
 # They are there on these days (month, day), the first and the last included, every year. On all others the panel has the player's own look, which a theme never changes.
 CHRISTMAS = ((12, 20), (12, 26))
 FESTIVE = ('theme', 'festive_hat', 'festive_gun', 'festive_motion')
-LIMITS = {'big': (80, 150), 'small': (80, 150), 'size': (50, 200), 'background': (0, 100), 'sunglasses': (1000, 10000)}
-STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'sunglasses': 250}
-CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS,
+LIMITS = {'big': (80, 150), 'small': (80, 150), 'size': (50, 200), 'background': (0, 100), 'garage_size': (50, 200), 'garage_background': (0, 100), 'sunglasses': (1000, 10000)}
+STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'garage_size': 5, 'garage_background': 10, 'sunglasses': 250}
+CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS, 'pattern': PATTERNS,
            'flag': tuple(name for name, _ in FLAGS) + ('',)}
 HEX = re.compile('#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$')        # a mark can have any other colour too: '#rrggbb', or '#rrggbbaa' when it is see-through
-NOT_ON_PAGE = ('x', 'y', 'flag')        # dragging changes the place, and the page has the three colours themselves
-MENU_TEXTS = ('menu', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'surprise', 'pick_help', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
-              'letter_about', 'letter_to', 'letter_channel', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'entry', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
+NOT_ON_PAGE = ('x', 'y', 'flag', 'guide_battles', 'garage_place') + tuple(SAME) + GARAGE_MARKS[3:]        # dragging changes the place, the page has the three colours themselves, and the panel counts the battles; of the card it only has whether it is there
+MENU_TEXTS = ('name', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'patterns', 'nations', 'card_nations', 'surprise', 'pick_help', 'pick_done', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'card_garage', 'garage_help', 'garage_note', 'garage_colours', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
+              'letter_about', 'letter_to', 'letter_channel', 'letter_project', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
 
 
@@ -117,16 +130,26 @@ def clean(new, old):
                 out[key] = CHOICES[key][CHOICES[key].index(value)]
             elif key in MARKS and own(value):
                 out[key] = own(value)
+        elif key in GARAGE_MARKS:
+            out[key] = own(value) or out[key]
         elif isinstance(default, list):
-            if isinstance(value, list) and all(isinstance(v, int) for v in value):
-                out[key] = value
+            if isinstance(value, list) and all(isinstance(v, int) for v in value) and (key != 'garage_place' or len(value) in (0, 2)):
+                out[key] = [min(max(v, 0), ROOM) for v in value] if key == 'garage_place' else value
         elif isinstance(value, (int, float)) and value - value == 0:        # true and false count as numbers here, NaN and Infinity do not
             out[key] = bool(value) if isinstance(default, bool) else int(round(value))
             if key in LIMITS:
                 out[key] = min(max(out[key], LIMITS[key][0]), LIMITS[key][1])
             if key in ('big', 'small'):             # the plates are drawn for these sizes
                 out[key] = int(round(out[key] / float(STEPS[key]))) * STEPS[key]
+    if not out['guide']:
+        out['guide_battles'] = 0        # when the player ticks it again, it stays for as many battles as the first time
     return paint(out, old)
+
+
+def fought(config):
+    """The settings after one more battle with the panel. The guide goes off when it has been there for long enough."""
+    battles = config['guide_battles'] + 1
+    return clean({'guide': battles < GUIDE_BATTLES, 'guide_battles': battles}, config) if config['guide'] else config
 
 
 def flags(order):
@@ -146,10 +169,33 @@ def paint(new, old):
     return new
 
 
+def painted(pattern):
+    """The colours the three marks have in the game."""
+    return dict.fromkeys(MARKS, dict((nation, colour) for nation, _, colour in art.NATIONS)[pattern])
+
+
+def dress(config, pattern):
+    """config with another pattern. It brings the colours it has in the game, unless the player chose others; the same pattern once more brings them too."""
+    out, before = clean({'pattern': pattern}, config), config['pattern']
+    if pattern == before or all(config[mark] == colour for mark, colour in painted(before).iteritems()):
+        out = clean(painted(out['pattern']), out)
+    return out
+
+
+def uniform(config, nation):
+    """config with everything the tanks of a nation have in the game: the paint for the gun, and the marks with their colour."""
+    return clean(dict(painted(nation), gun=nation, pattern=nation), config) if nation in PATTERNS else config
+
+
 def step(key, value, more):
     """The next value up or down, where the menu's slider would also stop."""
     size, (low, high) = STEPS[key], LIMITS[key]
     return min(max((value // size + 1 if more else -(-value // size) - 1) * size, low), high)
+
+
+def stops(key):
+    """Every value where the slider stops."""
+    return range(LIMITS[key][0], LIMITS[key][1] + 1, STEPS[key])
 
 
 def inside(x, y, shape, screen):
@@ -192,11 +238,11 @@ def template(t, themes=True):
     def menu(key, names):
         return part('Dropdown', key, options=[{'label': n} for n in names], width=220)
 
-    return {'modDisplayName': t['title'], 'enabled': start['enabled'],
-            'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours']), menu('gun', t['guns'])]
-                       + [menu(mark, t['paints'] + (t['own_colour'],)) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25})],
+    return {'modDisplayName': t['name'], 'enabled': start['enabled'],
+            'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours']), menu('gun', t['guns'] + t['nations'])]
+                       + [menu('pattern', t['patterns'])] + [menu(mark, t['paints'] + (t['own_colour'],)) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25}), part('CheckBox', 'guide')],
             'column2': [menu('digits', t['styles']), slider('big', '%'), slider('small', '%'), part('CheckBox', 'only_random_battles'), part('CheckBox', 'show_change'), part('CheckBox', 'show_damage'),
-                        menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons'])]}
+                        menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons']), part('CheckBox', 'garage')]}
 
 
 def open_page(config, words, changed, pressed, themes):

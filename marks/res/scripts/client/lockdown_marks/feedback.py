@@ -1,28 +1,29 @@
 # -*- coding: utf-8 -*-
 """What a player writes to LocKDowN5K_ in the menu's Feedback tab, on its way to him.
 
-This is the only thing in the mod that goes online, and only when the player presses Send. (The postcard's Twitch icon opens his channel, but in the
-player's own browser.) The message goes to FormSubmit (formsubmit.co), which
-passes it on to his mailbox. CODE stands for his address there, so the address itself is not in the mod."""
+This is the only thing in the mod that goes online, and only when the player presses Send. (The postcard's icons open his channel and this
+project on GitHub, but in the player's own browser.) The message goes to a small script in his Google account, which puts it into his mailbox (source/feedback-mail in the project).
+CODE is the script's public name, so his address is not in the mod."""
 from __future__ import absolute_import
 import collections
 import json
-import re
 
 import BigWorld
 from lockdown_marks import core, settings
 
-CODE = ''           # from FormSubmit's own mail, after the address was confirmed. Without it nothing can be sent, and the tab says so.
-URL = 'https://formsubmit.co/ajax/'
-HOME = 'https://www.twitch.tv/lockdown5k_'          # his channel. FormSubmit wants to know which page a message comes from, too
-HEADERS = {'Content-Type': 'application/json', 'Accept': 'application/json', 'Origin': 'https://www.twitch.tv', 'Referer': HOME}
+# The name of the web app that Google made from the script. Without it nothing can be sent, and the tab says so.
+CODE = 'AKfycbzdVgISXzXEUiWJZx1HZKkMNBCx-7TitFnKVsYgOGxfLbdR7bz3H28hHJhzYMAB-ypg'
+URL = 'https://script.google.com/macros/s/%s/exec'
+# what the postcard's icons open, and how the tab writes it
+PLACES = {'twitch': ('https://www.twitch.tv/lockdown5k_', 'twitch.tv/lockdown5k_'),
+          'github': ('https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K', 'github.com/Dragos20Tech')}
+HEADERS = {'Content-Type': 'application/json', 'Accept': 'application/json'}
 KINDS = ('Problem in the garage', 'Problem in battle', 'Idea', 'Message')
 LIMITS = {'text': 1000, 'contact': 100}
-PATIENCE, GIVE_UP = 30.0, 45        # seconds: what the game gives the connection, and when nothing at all came back
+PATIENCE, GIVE_UP = 90.0, 100       # seconds: what the game gives the connection, and when nothing at all came back. Google wakes the script up first, which takes a while
 PAUSE = 60                          # seconds between two messages
-OPENED = 5                          # seconds in which the tab says that the browser has the channel, and in which it is not opened again
+OPENED = 5                          # seconds in which the tab says that the browser has the page, and in which it is not opened again
 ERRORS, LONG = 3, 1500              # so many of the mod's last errors, and so many letters of each
-ADDRESS = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+$')
 
 
 def plain(text):
@@ -45,7 +46,7 @@ class Post(object):
         self.step = ''              # then 'sending', and 'sent' or 'failed'
         self.number = 0             # of the message on its way: an answer to an older one means nothing
         self.free = 0               # when the next one may go
-        self.channel = ''           # 'open' for a moment after a click on the Twitch icon, or 'failed'
+        self.places = dict.fromkeys(PLACES, '')     # 'open' for a moment after a click on its icon, or 'failed'
 
     def write(self, key, value):
         """The player changed something in the tab."""
@@ -71,15 +72,13 @@ class Post(object):
                 (6, 'Errors', u'%d: %s' % (len(errors), plain(errors[-1]).strip().split('\n')[-1][:120]) if errors else '-')]
 
     def letter(self, details):
-        """The message as FormSubmit takes it: names that start with _ are for FormSubmit, everything else becomes a row of the mail."""
+        """The message as the script takes it. It writes the mail."""
         d = self.draft
-        contact = d['contact'].strip()
-        out = collections.OrderedDict((('_subject', u'Marks panel: ' + KINDS[d['kind']]), ('_template', 'table'), ('_captcha', 'false'), ('About', KINDS[d['kind']]),
-                                       ('Message', d['text'].strip())))
-        if contact:
-            out['email' if ADDRESS.match(contact) else 'From'] = contact        # with 'email' he can simply answer the mail
+        out = collections.OrderedDict((('About', KINDS[d['kind']]), ('Message', d['text'].strip())))
+        if d['contact'].strip():
+            out['From'] = d['contact'].strip()
         if d['details']:
-            out.update((name, plain(value)) for _, name, value in details)
+            out.update((name, plain(value)) for _, name, value in details if value != '-')
             if self.marks.errors:
                 out['Errors'] = u'\n\n'.join(plain(e)[-LONG:] for e in self.marks.errors[-ERRORS:])
         return out
@@ -106,7 +105,7 @@ class Post(object):
             told()
         BigWorld.callback(GIVE_UP, answered)
         try:
-            BigWorld.fetchURL(URL + CODE, answered, HEADERS, PATIENCE, 'POST', json.dumps(self.letter(details)))
+            BigWorld.fetchURL(URL % CODE, answered, HEADERS, PATIENCE, 'POST', json.dumps(self.letter(details)))
         except Exception:
             self.marks.guard(self.fail)
             answered()
@@ -116,31 +115,41 @@ class Post(object):
         raise
 
     def arrived(self, response):
-        """True when FormSubmit says that it has the message."""
+        """True when the script has the message. Google keeps the script's answer at a second address. If the game does not go there by itself, the way there
+        (302) is what comes back, and if it goes there with the message once more, that is refused (405). Either happens only after the script has done its
+        work: when something goes wrong in it, Google shows an error page instead."""
         code, body = getattr(response, 'responseCode', 0), getattr(response, 'body', '') or ''
         try:
-            good = 200 <= code < 300 and str(json.loads(body)['success']).lower() == 'true'
+            good = code == 405 or code == 302 and 'accounts.google' not in self.way(response) or 200 <= code < 300 and str(json.loads(body)['success']).lower() == 'true'
         except (ValueError, KeyError, TypeError):
             good = False
         if not good:
             self.marks.once('the message was not sent: %s %s' % (code, plain(body)[:200].encode('ascii', 'replace')))
         return good
 
-    def visit(self, told):
-        """His Twitch channel, in the player's own browser. The page can only ask for it: the address is always this one."""
-        if self.channel == 'open':      # the second half of a double click
+    @staticmethod
+    def way(response):
+        """Where the answer sends us. To Google's sign-in, when the script is not open to everyone."""
+        try:
+            return repr(response.headers())
+        except Exception:       # not every answer has them
+            return ''
+
+    def visit(self, place, told):
+        """His Twitch channel or the project on GitHub, in the player's own browser. The page can only name one: the addresses are always these."""
+        if self.places.get(place, 'open') == 'open':        # the second half of a double click
             return
         try:
-            BigWorld.wg_openWebBrowser(HOME)        # the game's own links open like this as well
+            BigWorld.wg_openWebBrowser(PLACES[place][0])    # the game's own links open like this as well
         except Exception:
-            self.channel = 'failed'     # the tab shows the address then
+            self.places[place] = 'failed'       # the tab shows the address then
             self.marks.guard(self.fail)
             return
 
         def over():
-            self.channel = ''
+            self.places[place] = ''
             told()
-        self.channel = 'open'
+        self.places[place] = 'open'
         BigWorld.callback(OPENED, over)
 
     def copy(self):

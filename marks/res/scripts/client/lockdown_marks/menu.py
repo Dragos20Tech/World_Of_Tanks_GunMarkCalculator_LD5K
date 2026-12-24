@@ -8,7 +8,7 @@ from __future__ import absolute_import
 import json
 
 import BigWorld
-from lockdown_marks import art, core, feedback, hotkey, lessons, panel, settings
+from lockdown_marks import art, card, core, feedback, hotkey, lessons, panel, settings
 
 ID = 'lockdown5k.marks.menu'            # in the mods list
 OWN = 'gui/maps/mods/lockdown_marks/'   # the menu's own pictures
@@ -65,7 +65,9 @@ class Menu(object):
             return False
         t = self.marks.texts
         self.icon = self.marks.config['icon']
-        g_modsListApi.addModification(id=ID, name=t['entry'], description=t['entry_tip'], icon=ICONS + self.icon + '.png',
+        # A row of the list has room for one line, which the name just about fills. With hard spaces a name that is too wide loses its last letters, and not a whole
+        # word that goes to a second line nobody sees. The hint has all of it.
+        g_modsListApi.addModification(id=ID, name=t['name'].replace(' ', '\xc2\xa0'), description='{HEADER}%s{/HEADER}{BODY}%s{/BODY}' % (t['name'], t['entry_tip']), icon=ICONS + self.icon + '.png',
                                       enabled=True, login=False, lobby=True, callback=self.clicked)
         self.list = g_modsListApi
         self.watch_keys()
@@ -98,7 +100,7 @@ class Menu(object):
             return
         self.marks.guard(self.marks.read_file)
         self.marks.kind = self.marks.guard(game.kind)
-        self.begin(game.tank(), game.screen())
+        self.begin(game.tank(), game.screen(), game.garage())
         self.page = window.Page(number, parent, json.dumps(self.start()), json.dumps(self.state()), lambda text: self.marks.guard(self.act, text))
 
     def is_open(self):
@@ -109,11 +111,12 @@ class Menu(object):
         if page:
             page.close()
 
-    def begin(self, tank, screen):
-        """tank: (name, level, percent, average, marks) of the selected one, or None. screen: width, height and scale."""
+    def begin(self, tank, screen, found=None):
+        """tank: (name, level, percent, average, marks) of the selected one, or None. screen: width, height and scale. found: game.garage()"""
         self.draft = dict(self.marks.config)
         self.screen = screen
         self.name = tank[0] if tank else ''
+        self.number = found[0] if found else None
         self.fresh = bool(tank and tank[1] >= 5 and tank[3])       # it has played, but maybe too little
         self.own = tank[2:] if tank and tank[1] >= 5 and core.build(tank[2], tank[3], 0, tank[4])['ready'] else None
         self.done = 0               # the page's last order that is in the state
@@ -230,7 +233,7 @@ class Menu(object):
         elif what == 'copy':
             self.marks.post.copy()
         elif what == 'visit':
-            self.marks.post.visit(lambda: self.marks.guard(self.tell))
+            self.marks.post.visit(order['value'], lambda: self.marks.guard(self.tell))
         elif what == 'place':
             self.put(order['left'], order['top'])
         elif what == 'random':          # one of the marks, or all three
@@ -243,6 +246,10 @@ class Menu(object):
             self.look_at(self.mood, self.damage)
         elif what == 'home':
             self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
+        elif what == 'garage_home':
+            self.draft['garage_place'] = []
+        elif what == 'garage_colours':
+            self.draft.update(zip(settings.GARAGE_MARKS, settings.GARAGE_COLOURS))
         elif what == 'defaults':
             unseen = {} if self.marks.christmas else dict((k, self.draft[k]) for k in settings.FESTIVE)      # they are for next Christmas
             self.listening, self.draft = False, dict(settings.DEFAULTS, **unseen)
@@ -260,10 +267,10 @@ class Menu(object):
         self.tell()
 
     def change(self, key, value):
-        self.draft = settings.clean({key: value}, self.draft)
+        self.draft = {'pattern': settings.dress, 'nation': settings.uniform}.get(key, lambda draft, value: settings.clean({key: value}, draft))(self.draft, value)
         if key == 'mascot':
             self.draft['mascot_auto'] = False       # a mascot the player picks is there to stay
-        elif key == 'gun' and self.marks.christmas and self.draft['theme'] != settings.THEMES[0]:
+        elif key in ('gun', 'nation') and self.marks.christmas and self.draft['theme'] != settings.THEMES[0]:
             self.draft['festive_gun'] = False       # the player wants to see it, and the theme's own gun would hide it
         if key in SHOWN_BY:
             self.look_at(mood=SHOWN_BY[key])
@@ -320,11 +327,12 @@ class Menu(object):
         """Once, when it opens."""
         t = self.marks.texts
         return {'language': self.marks.speaks, 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
-                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': self.tabs, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS)], 'styles': art.STYLES,
+                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': self.tabs, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'places': dict((place, shown) for place, (_, shown) in feedback.PLACES.items()), 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS) if name not in settings.PATTERNS], 'styles': art.STYLES,
                 'limits': settings.LIMITS, 'steps': settings.STEPS, 'defaults': settings.DEFAULTS, 'needed': settings.NEEDED, 'moods': [m for m, _ in MOODS],
                 'icons': settings.ICONS, 'backs': sorted(set(n for key in t['pictures'] for n in lessons.pictures(key) if n)),
-                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'flags': settings.flags(t['order']), 'own': 'img://' + OWN,
-                'labels': dict((k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'),
+                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'patterns': settings.PATTERNS, 'painted': [settings.painted(nation)[settings.MARKS[0]] for nation in settings.PATTERNS], 'flags': settings.flags(t['order']), 'own': 'img://' + OWN,
+                'card': card.PARTS, 'goals': settings.GARAGE_MARKS, 'originals': settings.GARAGE_COLOURS,
+                'labels': dict([(k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'] + [(k, (t[same][0], '')) for k, same in settings.SAME.iteritems()]),
                 'texts': dict((k, t[k]) for k in ('colours', 'needed', 'reset') + settings.MENU_TEXTS)}
 
     def state(self):
@@ -338,9 +346,9 @@ class Menu(object):
                 'screen': self.screen, 'size': (shape.width, shape.height), 'rise': shape.rise, 'unit': shape.scale, 'plate': shape.plate / 100.0, 'mascot': shape.mascot,
                 'scene': self.drawn(shape, scene),
                 'acts': self.acts(shape), 'moves': self.moves(shape),
-                'cards': self.shelf() if self.tab == 'christmas' else None, 'letter': self.answers() if self.tab == 'feedback' else None,
+                'cards': self.shelf() if self.tab == 'christmas' else None, 'letter': self.answers() if self.tab == 'feedback' else None, 'card': self.card() if self.tab == 'garage' else None,
                 'typing': self.typing, 'typed': self.typed,
-                'tip': lessons.answer(self.tip, self.marks.panel, d) if self.tip else None,
+                'tip': lessons.answer(self.tip, self.marks.panel, d, self.marks.texts['hint']) if self.tip else None,
                 'place': ((width / 2.0 + x - shape.width / 2.0) / width, y / float(height)),
                 'mood': self.mood, 'damage': self.damage, 'most': self.most(), 'marks': self.lines(), 'tank': self.about()}
 
@@ -354,6 +362,11 @@ class Menu(object):
     def moves(shape):
         """What moves in the theme: (part, its picture, its size, its way)."""
         return [(name, shape.path(name)) + shape.spark(name)[3:] + (way,) for name, way in sorted(shape.ways().iteritems())]
+
+    def card(self):
+        """The card in the garage, as the draft makes it: with the player's own tank, or an example."""
+        tank = self.own or EXAMPLES[0]
+        return self.marks.card_scene(self.screen[2], self.draft, self.number if self.own else None, *tank)[0]
 
     def shelf(self):
         """The player's own panel in every theme, for the cards: they show what the player would get."""
@@ -373,7 +386,7 @@ class Menu(object):
     def answers(self):
         """What the Feedback tab has to know."""
         post = self.marks.post
-        return {'step': post.step, 'channel': post.channel, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
+        return {'step': post.step, 'places': post.places, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
 
     def acts(self, shape):
         """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""
@@ -406,11 +419,21 @@ class Menu(object):
             return t['example'], t['too_soon'] % self.name if self.fresh else t['no_tank']
         if self.tank != self.own:
             return t['example'], t['cannot'] % self.name
-        now = t['now'] % (self.own[0], core.commas(self.own[1]))
-        if self.model['next'] is None:
-            return self.name, now + ' ' + t['all_marks']
-        far = self.model['need'] > core.REACH * self.own[1]
-        return self.name, now + ' ' + (t['far'] if far else t['next'] % core.commas(self.model['need']))
+        return self.name, ' '.join(self.words_for(self.name, self.own, model=self.model))
+
+    def words_for(self, name, numbers, table=None, model=None, sure=True):
+        """[where a tank is now, what its next mark takes]. numbers: its percentage, average and marks. table: Wargaming's numbers, when they are there. sure: it has
+        played enough for the second one."""
+        t, (percent, average, marks) = self.marks.texts, numbers
+        model = model or core.build(percent, average, 0, marks, table)
+        if not model['ready']:
+            return [t['too_soon'] % name]
+        now = t['now'] % (percent, core.commas(average))
+        if model['next'] is None:
+            return [now, t['all_marks']]
+        if not sure:
+            return [now, t['too_soon'] % name]
+        return [now, t['far'] if model['need'] > core.REACH * average else t['next'] % core.commas(model['need'])]
 
     def tell(self):
         if self.is_open():

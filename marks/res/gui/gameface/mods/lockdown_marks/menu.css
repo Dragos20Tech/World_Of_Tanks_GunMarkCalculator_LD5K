@@ -756,6 +756,7 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 .third { display: block; }
 .third-next { margin-left: 40rem; }
 .third-tight .label { display: block; height: 46rem; }
+.ruler { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; visibility: hidden; pointer-events: none; }
 .third-tight .value { text-align: left; }
 .paints { display: flex; margin-top: 7rem; }
 
@@ -968,47 +969,47 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 .post-name { height: 30rem; margin-top: 2rem; font-size: 24rem; font-weight: 700; line-height: 30rem; white-space: nowrap; }
 .post-line { height: 1px; margin-top: 5rem; background-color: #a9b8c6; }
 
-/* opens the channel. Pointing at it turns the logo's colours round and says what it does, next to it */
-.twitch {
+/* they open his channel and the project. Pointing at one turns its logo's colours round, and a small label under it says what it does */
+.links { position: relative; display: flex; margin-top: 12rem; }
+.link {
     position: relative;
     width: 58rem;
     height: 58rem;
-    margin-top: 12rem;
+    margin-right: 10rem;
     border: 1px solid #a9b8c6;
     border-radius: 10rem;
     background-color: #ffffff;
     cursor: pointer;
 }
 
-.twitch-logo {
-    position: absolute;
-    top: 9rem;
-    left: 12rem;
-    width: 34rem;
-    height: 39.7rem;
-    background-image: url("img://gui/maps/mods/lockdown_marks/letter_twitch.png");
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
-}
+.link-logo { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; }
+.link-logo-on { opacity: 0; }
+.link:hover .link-logo-on { opacity: 1; }
+.link-twitch .link-logo { top: 9rem; left: 12rem; width: 34rem; height: 39.7rem; background-image: url("img://gui/maps/mods/lockdown_marks/letter_twitch.png"); }
+.link-twitch .link-logo-on { background-image: url("img://gui/maps/mods/lockdown_marks/letter_twitch_on.png"); }
+.link-twitch:hover { border-top-color: #9146ff; border-right-color: #9146ff; border-bottom-color: #9146ff; border-left-color: #9146ff; background-color: #9146ff; }
+.link-github .link-logo { top: 9rem; left: 9rem; width: 39rem; height: 39rem; background-image: url("img://gui/maps/mods/lockdown_marks/letter_github.png"); }
+.link-github .link-logo-on { background-image: url("img://gui/maps/mods/lockdown_marks/letter_github_on.png"); }
+.link-github:hover { border-top-color: #1f2328; border-right-color: #1f2328; border-bottom-color: #1f2328; border-left-color: #1f2328; background-color: #1f2328; }
 
-.twitch-logo-on { background-image: url("img://gui/maps/mods/lockdown_marks/letter_twitch_on.png"); opacity: 0; }
-.twitch:hover { border-top-color: #9146ff; border-right-color: #9146ff; border-bottom-color: #9146ff; border-left-color: #9146ff; background-color: #9146ff; }
-.twitch:hover .twitch-logo-on { opacity: 1; }
-
-.twitch-word {
+.links-word {
     position: absolute;
-    top: 9rem;
-    left: 68rem;
-    width: 106rem;
-    height: 40rem;
-    color: #53657a;
+    top: 64rem;
+    left: 0;
+    z-index: 2;
+    height: 26rem;
+    padding: 0 9rem 0 9rem;
+    border-radius: 6rem;
+    background-color: #0d1420;
+    color: #ffffff;
     font-size: 15rem;
-    line-height: 20rem;
+    line-height: 26rem;
+    white-space: nowrap;
     opacity: 0;
     pointer-events: none;
 }
 
-.twitch:hover .twitch-word, .twitch-told .twitch-word { opacity: 1; }
+.links-told .links-word { opacity: 1; }
 .post-from { position: absolute; left: 20rem; bottom: 0; }
 .post-why { margin-top: 4rem; }
 
@@ -1042,71 +1043,37 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 .field-wrong, .field-wrong:hover { border-top-color: #ee3b43; border-right-color: #ee3b43; border-bottom-color: #ee3b43; border-left-color: #ee3b43; }
 .field-chosen { color: #55c9c1; color: var(--accent); }
 
-.flags { display: flex; }
+/* the patterns of the marks, and the nations: rows of buttons that look like those of the flags */
+.patterns { display: flex; margin-top: 7rem; margin-bottom: 14rem; }
 
-.flag {
+.nations { margin-top: 0; }
+
+.pattern, .nation {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 8rem;
+    margin-right: 6rem;
     border: 2rem solid #262d39;
     border-radius: 7rem;
     background-color: #262d39;
     cursor: pointer;
 }
 
-.flag-picture {
+.pattern:last-child, .nation:last-child { margin-right: 0; }
+.pattern:hover, .nation:hover { background-color: #4a586b; border-color: #4a586b; }
+
+.pattern-on, .pattern-on:hover, .nation-on, .nation-on:hover {
+    background-color: #0d1420;
+    border-top-color: var(--accent);
+    border-right-color: var(--accent);
+    border-bottom-color: var(--accent);
+    border-left-color: var(--accent);
+}
+
+.pattern-picture, .nation-picture {
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
-
-.paint:last-child, .flag:last-child { margin-right: 0; }
-.paint:hover, .flag:hover { background-color: #4a586b; border-color: #4a586b; }
-.paint-on, .paint-on:hover, .flag-on, .flag-on:hover {
-    background-color: #0d1420;
-    border-top-color: var(--accent);
-    border-right-color: var(--accent);
-    border-bottom-color: var(--accent);
-    border-left-color: var(--accent);
-}
-
-.dim { opacity: 0.4; }
-
-/* the Christmas themes, each as the panel it makes */
-.themes { display: flex; justify-content: space-between; margin-bottom: 12rem; }
-
-.theme {
-    position: relative;
-    border: 2rem solid #262d39;
-    border-radius: 9rem;
-    background-color: #262d39;
-    cursor: pointer;
-}
-
-.theme-scene { position: absolute; }
-
-.theme-name {
-    position: absolute;
-    left: 0;
-    bottom: 5rem;
-    width: 100%;
-    height: 22rem;
-    text-align: center;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.theme:hover { background-color: #3a4555; border-color: #3a4555; }
-.theme-on, .theme-on:hover {
-    background-color: #0d1420;
-    border-top-color: var(--accent);
-    border-right-color: var(--accent);
-    border-bottom-color: var(--accent);
-    border-left-color: var(--accent);
-}
-
-.theme-checks { display: flex; justify-content: space-between; margin-top: 4rem; }
-.theme-check { display: block; }
 
 /* the message to LocKDowN5K_ */
 .letter-next { margin-top: 22rem; }
@@ -1290,16 +1257,39 @@ html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint
     line-height: 23rem;
 }
 
+/* the garage with the card in it, */
+.hall { position: relative; border-radius: 6rem; overflow: hidden; }
+.hall-picture { position: absolute; background-image: url("img://gui/maps/mods/lockdown_marks/hangar.png"); background-size: 100% 100%; background-repeat: no-repeat; }
+.hall-card { position: absolute; }
+.hall-help { position: absolute; left: 0; bottom: 0; width: 100%; padding: 5rem 16rem 5rem 16rem; background-color: rgba(11, 15, 22, 0.84); color: #ccd4de; font-size: 15rem; line-height: 19rem; text-align: center; }
+
+/* its four colours, each with its mark's strokes and its code, */
+.goals { display: flex; margin-top: 12rem; }
+.goal { height: 46rem; margin-right: 8rem; justify-content: flex-start; }
+.goal .any-chip { background-image: url("img://gui/maps/mods/lockdown_marks/pick_squares.png"); }
+.goal-words { display: block; margin-left: 9rem; }
+.goal-top { display: flex; align-items: center; height: 20rem; }
+.goal-stroke { width: 4rem; height: 13rem; margin-right: 3rem; border-radius: 1rem; background-color: #ffffff; transform: rotate(-14deg); }
+.goal-name { display: block; margin-left: 3rem; color: #ffffff; font-size: 16rem; font-weight: 700; line-height: 20rem; white-space: nowrap; }
+.goal-name:first-child { margin-left: 0; }
+.goal-code { display: block; height: 18rem; color: #a3aebc; font-size: 14rem; line-height: 18rem; white-space: nowrap; }
+.goal-tight .any-chip { width: 20rem; height: 20rem; margin-left: 4rem; }
+.goal-tight .goal-words { margin-left: 6rem; }
+.goal-tight .goal-code { font-size: 13rem; letter-spacing: 0; }
+.goals .goal-back { height: 46rem; margin: 0; padding: 0 8rem 0 8rem; font-size: 15rem; line-height: 17rem; text-align: center; white-space: normal; }
+
 /* the icons to choose from, and the game's mods list with the chosen one */
+.icons { display: flex; }
+
 .icon {
-    margin-bottom: 16rem;
+    margin-right: 12rem;
     border: 2rem solid #262d39;
     border-radius: 9rem;
     background-color: #262d39;
     cursor: pointer;
 }
 
-.icon:last-child { margin-bottom: 0; }
+.icon:last-child { margin-right: 0; }
 .icon:hover { background-color: #343e4d; border-color: #343e4d; }
 .icon-on, .icon-on:hover {
     background-color: #1b222d;
@@ -1315,7 +1305,7 @@ html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint
 }
 
 .icon-name {
-    margin-top: 14rem;
+    margin-top: 6rem;
     height: 22rem;
     text-align: center;
     font-size: 18rem;
@@ -1404,6 +1394,7 @@ html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint
 .button-main:hover { background-color: #ffffff; border-color: #ffffff; }
 .button-idle, .button-idle:hover { background-color: #1b222d; border-color: #2c3542; color: #69778a; cursor: default; }
 .button-reset { width: 222rem; margin-top: 24rem; }
+.button-home { height: 42rem; margin-top: 16rem; }
 
 .buttons {
     position: absolute;

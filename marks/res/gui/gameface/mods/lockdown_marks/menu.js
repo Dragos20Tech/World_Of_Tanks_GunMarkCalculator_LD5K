@@ -1,9 +1,11 @@
 // The menu of LocKDowN5K_'s marks of excellence panel. It draws what lockdown_marks/menu.py sends and reports every
 // click; the preview's pictures and places are worked out there, by the code that also draws the panel in battle.
 // engine, viewEnv and window.model belong to the game. The rules its page engine has are at the top of menu.css.
+import { cardView, cardPictures } from './card.js';
 
 const ACCENTS = { teal: '#55c9c1', green: '#98cc60', sand: '#ecc87c', blue: '#8aa8f0', orange: '#f7a55c', grey: '#b6c2cc', white: '#f4f7f6',
     black: '#9aa9be', red: '#ff7a78', gold: '#ffc938', lime: '#a6e03a', navy: '#8b9cf0', purple: '#b98bf5', pink: '#ff8fc3' };
+const SHARES = ['65%', '85%', '95%', '100%']; // what the three marks take, and the best there is
 const PATIENCE = 250; // milliseconds the preview waits for new pictures before it changes anyway
 
 let start, state, text; // what Python sent: once, last, and the last as text
@@ -625,7 +627,7 @@ const HUES = [0, 22, 40, 54, 82, 128, 164, 188, 210, 236, 274, 326], TONES = [[0
 const CHART = [HUES.map((_, i) => ({ h: 0, s: 0, v: 1 - i / 11 }))].concat(TONES.map(([s, v]) => HUES.map((h) => ({ h, s, v }))));
 
 /* explanations: a picture of what the setting does, a caption under each of its scenes, and the text */
-const SCENES = 456, BETWEEN = 8, TICKED = ['locked', 'show_change', 'show_damage', 'festive_hat', 'festive_gun', 'festive_motion']; // rem; and the pictures that show a setting ticked and unticked
+const SCENES = 456, BETWEEN = 8, TICKED = ['locked', 'guide', 'show_change', 'show_damage', 'festive_hat', 'festive_gun', 'festive_motion']; // rem; and the pictures that show a setting ticked and unticked
 let tipBox, tipBack, tipScenes, tipFront, tipCaptions, tipText, pointed = null; // pointed: the i the box belongs to, its setting, and what Python said about it
 
 const across = (count) => (SCENES - BETWEEN * (count - 1)) / count;
@@ -733,7 +735,7 @@ function build() {
     store = el('store', document.body);
 
     const top = el('top', menu), brand = el('brand', top), head = el('brand-tank', brand), mascot = wearer(head);
-    const title = el('brand-name', brand, t.menu);
+    const title = el('brand-name', brand, t.name);
     const cross = el('close', top);
     el('close-line close-a', cross);
     el('close-line close-b', cross);
@@ -882,6 +884,7 @@ function build() {
         controls.gun = (v) => barrels.forEach((box, i) => {
             turn(box, 'gun-on', start.guns[i][0] === v);
             if (start.guns[i][0] === v) gun.textContent = t.guns[i];
+            else if (start.patterns.indexOf(v) >= 0) gun.textContent = t.nations[start.patterns.indexOf(v)]; // the paint of a nation, which comes with a click in the tab of the marks
         });
 
         const last = section(sheet, t.card_moods);
@@ -974,13 +977,27 @@ function build() {
         return button;
     }
 
-    // a colour for each of the three marks: a ready one, any other one or a random one. And flags that set all of them
+    // what the marks look like, and a colour for each of the three: a ready one, any other one or a random one. Then what sets more at once: nations for the gun and the
+    // marks, and flags for the colours of the marks
+    const NATIONS = 53; // rem: the title of their row and the room under it, and the edges of the buttons
     function marks(sheet) {
-        const box = section(sheet), head = el('head', box), sides = el('sides', box), thirds = [], paints = [], owns = [], flags = [], lines = [];
+        const box = section(sheet), head = el('head', box), kind = el('value', label(box, start.labels.pattern[0], 'pattern')), kinds = el('patterns', box), sides = el('sides', box), thirds = [], paints = [], owns = [], flags = [], lines = [];
         let picked = -1; // the mark that is in the picker, which then takes the place of the flags
         info(head, el('section-title', head, t.marks[0]), 'marks');
         for (let i = 1; i < 7; i++) want(start.own + 'dice_' + i + '.png');
         dice(el('head-right', head), null, t.surprise);
+        const patterns = start.patterns.map((name, i) => {
+            const button = el('pattern', kinds), picture = el('pattern-picture', button);
+            picture.style.backgroundImage = `url("${start.own}pattern_${name}.png")`;
+            button.addEventListener('mouseover', () => { kind.textContent = t.patterns[i]; });
+            button.addEventListener('mouseout', () => controls.pattern(config.pattern));
+            onClick(button, () => set('pattern', name)); // Python knows which colours come with it
+            return [button, picture];
+        });
+        controls.pattern = (v) => {
+            patterns.forEach(([button], i) => turn(button, 'pattern-on', start.patterns[i] === v));
+            kind.textContent = t.patterns[start.patterns.indexOf(v)];
+        };
         const own = (v) => v[0] === '#';
         start.marks.forEach((key, k) => {
             const column = el(k ? 'third third-next' : 'third', sides), value = el('value', label(column, start.labels[key][0]));
@@ -1011,7 +1028,22 @@ function build() {
             };
         });
 
-        const last = section(sheet), title = el('head', last), chosen = (el('section-title', title, t.card_flags), el('value', title));
+        const last = section(sheet), over = el('head', last), whose = (el('section-title', over, t.card_nations), el('value', over)), army = el('patterns nations', last);
+        const nations = start.patterns.map((name, i) => {
+            const button = el('nation', army), picture = el('nation-picture', button);
+            picture.style.backgroundImage = `url("${start.own}nation_${name}.png")`;
+            button.addEventListener('mouseover', () => { whose.textContent = t.nations[i]; });
+            button.addEventListener('mouseout', () => controls.nation());
+            onClick(button, () => send('set', { key: 'nation', value: name }, 'set nation')); // Python knows what comes with it, and tells
+            return [button, picture];
+        });
+        controls.nation = () => {
+            const now = start.patterns.findIndex((name, i) => config.gun === name && config.pattern === name && start.marks.every((key) => config[key] === start.painted[i]));
+            nations.forEach(([button], i) => turn(button, 'nation-on', i === now));
+            whose.textContent = now < 0 ? '' : t.nations[now];
+        };
+
+        const title = el('head', last), chosen = (el('section-title', title, t.card_flags), el('value', title));
         const all = start.flags.map(([name, colours], i) => {
             const button = el('flag'), picture = el('flag-picture', button);
             picture.style.backgroundImage = `url("${start.own}flag_${name}.png")`;
@@ -1031,7 +1063,7 @@ function build() {
         // a colour of the player's own takes the flag away at once; Python says the same a moment later
         function flag(still) { if (!still) { config.flag = ''; controls.flag(''); } }
 
-        const card = section(sheet), picker = palette(card, (colour) => { set(start.marks[picked], colour); flag(); }, (colour) => { start.marks.forEach((key) => set(key, colour)); flag(); }, () => pickFor(-1));
+        const card = section(sheet), picker = palette(card, (colour) => { set(start.marks[picked], colour); flag(); }, (colour) => { start.marks.forEach((key) => set(key, colour)); flag(); }, () => pickFor(-1), t.pick_back);
         last.style.marginBottom = '0';
         card.style.display = 'none';
         function pickFor(k) {
@@ -1045,17 +1077,35 @@ function build() {
             twoFrames(layBar);
         }
 
-        let row = 0; // flags in one, so far
+        // a colour's name goes under the mark's when the longest ones don't fit beside each other. They are measured out of sight, as only the open tab has sizes
+        const ruler = el('ruler', menu), names = start.marks.map((key) => el('label-text', ruler, start.labels[key][0])), longest = t.paints.concat('#DDDDDDDD').map((name) => el('value', ruler, name));
+        let row = 0, need = 0; // flags in one, so far; what the names need
+        const measure = () => twoFrames(() => {
+            const widest = (boxes) => Math.max(...boxes.map((box) => box.getBoundingClientRect().width)) / (scale * zoom), now = Math.ceil(widest(names) + widest(longest)) + 8;
+            if (now === need) return;
+            need = now;
+            lay();
+            twoFrames(layBar);
+        });
         const lay = () => {
             const third = each(page.inside, 3, GUTTER), paint = each(third, 6, 6);
-            // as many flags in a row as make them biggest without a page that scrolls
-            const above = page.tight ? 143 : 121; // with the names of the colours under those of the marks
-            const room = page.high - 16 - above - 4 * 40 - 7 - 76, high = (count) => Math.min(each(page.inside, count, 8) * 0.72, 80);
-            let count = 8;
-            while (count < 20 && Math.ceil(flags.length / count) * (high(count) + 8) - 8 > room) count++;
+            // as many flags in a row as make them biggest without a page that scrolls. On a low screen the six rows of buttons over them are lower too, or the flags would get tiny
+            const under = page.tight || need > third, above = (under ? 143 : 121) + 45; // with the names of the colours under those of the marks; and the pattern's name, with the room around its buttons
+            const high = (count) => Math.min(each(page.inside, count, 8) * 0.72, 80), fits = (count) => Math.ceil(flags.length / count) * (high(count) + 8) - 8 <= room;
+            let count, room, least = 42;
+            do {
+                least -= 2;
+                room = page.high - 16 - above - 6 * least - 7 - 76 - NATIONS;
+                count = 8;
+                while (count < 20 && !fits(count)) count++;
+            } while (least > 32 && (high(count) * scale * zoom < 30 || !fits(count))); // 30 pixels on the screen
             const rows = Math.ceil(flags.length / count), wide = each(page.inside, count, 8);
-            const spare = pick((room - rows * (high(count) + 8) + 8) / (rows + 4), 0, 14), tall = 40 + spare, flat = high(count) + spare;
-            thirds.forEach((box) => { size(box, third); turn(box, 'third-tight', page.tight); });
+            const spare = pick((room - rows * (high(count) + 8) + 8) / (rows + 6), 0, 14), tall = least + spare, flat = high(count) + spare;
+            thirds.forEach((box) => { size(box, third); turn(box, 'third-tight', under); });
+            const place = each(page.inside, patterns.length, 6), bit = Math.min(place - 12, (tall - 10) * 46 / 32);
+            patterns.forEach(([button, picture]) => { size(button, place, tall); size(picture, bit, bit * 32 / 46); });
+            const gun = Math.min(place - 8, (tall - 10) * 2);
+            nations.forEach(([button, picture]) => { size(button, place, tall); size(picture, gun, gun / 2); });
             paints.forEach(([button, mark]) => { size(button, paint, tall); size(mark, paint - 12, tall - 10); });
             owns.forEach(({ any, words, lucky }) => { size(any, third - 6 - 52, tall); size(words, third - 6 - 52 - 52); size(lucky, 52, tall); });
             while (lines.length < rows) lines.push(el('flags', last));
@@ -1071,17 +1121,18 @@ function build() {
                 size(picture, w, w / 1.5);
             });
             row = count;
-            const over = above + 4 * tall + 7 + 16;
-            finish(last, over, 76 + rows * (flat + 8) - 8);
-            picker.lay(Math.max(page.high - over - 76, 290));
-            finish(card, over, 76 + 290);
+            const higher = above + 5 * tall + 7 + 16;
+            finish(last, higher, 76 + NATIONS + tall + rows * (flat + 8) - 8);
+            picker.lay(Math.max(page.high - higher - 76, 214));
+            finish(card, higher, 76 + 214);
         };
-        layouts.push(lay);
+        layouts.push(lay, measure);
     }
 
     // Any colour at all: a field and two bars to drag in, ready ones to click on, and its codes to read or to write. picked(colour) while the player changes it.
-    function palette(card, picked, forAll, close) {
-        const head = el('head', card), title = el('section-title', head), note = el('value pick-note', head), back = el('button pick-back', head, t.pick_back), body = el('sides', card);
+    // forAll(colour): for the button that gives it to all of them, which is only there with this
+    function palette(card, picked, forAll, close, words) {
+        const head = el('head', card), title = el('section-title', head), note = el('value pick-note', head), back = el('button pick-back', head, words), body = el('sides', card);
         const [left, middle, right] = ['side', 'side pick-next', 'side pick-next'].map((name) => el(name, body));
         let now = { h: 0, s: 0, v: 1, a: 1 };
         const change = (c) => { now = Object.assign({}, now, c); draw(); picked(toHex(now)); };
@@ -1101,8 +1152,8 @@ function build() {
         draggable(field, (x, y) => { const [s, v] = where(field, x, y); change({ s, v: 1 - v }); });
 
         const chart = el('pick-chart', middle), cells = CHART.map((colours) => { const line = el('pick-line', chart); return colours.map((c) => { const cell = el('pick-cell', line); cell.style.backgroundColor = toHex(Object.assign({ a: 1 }, c)); onClick(cell, () => change(c)); return cell; }); });
-        const every = el('button pick-all', middle, t.pick_all);
-        onClick(every, () => forAll(toHex(now)));
+        const every = forAll && el('button pick-all', middle, t.pick_all);
+        if (every) onClick(every, () => forAll(toHex(now)));
         onClick(back, close);
 
         const wrong = (on) => { note.textContent = on ? t.pick_wrong : t.pick_help; turn(note, 'pick-wrong', on); };
@@ -1129,7 +1180,7 @@ function build() {
             codes.forEach(({ field, show }) => { if (writing !== field) field.set(show(now)); });
         };
         return {
-            open(words, v) { title.textContent = words; wrong(false); this.follow(v); draw(); codes.forEach(({ field }) => field.show()); ready(); },
+            open(words, v) { title.textContent = words; wrong(false); this.follow(v); draw(); codes.forEach(({ field }) => field.show()); if (every) ready(); },
             // the mark has another colour: its own one is what the picker sent a moment ago, and a ready one shows its light part
             follow(v) {
                 const hex = v[0] === '#' ? v : start.paints.find((c) => c[0] === v)[1].toLowerCase();
@@ -1140,10 +1191,10 @@ function build() {
                 [left, middle, right].forEach((side, i) => { size(side, [a, b, c][i]); side.style.marginLeft = i ? between + 'rem' : '0'; });
                 size(field, a, down(high - 2 * (22 + 14)));
                 bars.forEach(({ bar }) => size(bar, a, 22));
-                const cell = down(b / 12), tall = down((high - 40 - 14) / CHART.length);
+                const cell = down(b / 12), tall = down((high - (every ? 40 + 14 : 0)) / CHART.length);
                 size(chart, cell * 12, tall * CHART.length);
                 cells.forEach((line) => line.forEach((box) => size(box, cell, tall)));
-                size(every, cell * 12, 40);
+                if (every) size(every, cell * 12, 40);
                 const step = high / codes.length, box = Math.min(down(step - 6), 44);
                 turn(right, 'pick-tight', page.tight);
                 turn(note, 'pick-note-tight', page.tight);
@@ -1154,9 +1205,9 @@ function build() {
 
     // every picture a mixed colour can need, so that the preview follows the pointer at once
     function ready() {
-        const folder = state.scene.ring1[0].split('/')[0];
-        'krgbcmyw'.split('').forEach((c) => { [1, 2, 3].forEach((i) => want(panelPicture(`${folder}/ring${i}_on_tint_${c}`))); want(panelPicture(`${folder}/mini_tint_${c}`)); });
-        ['on_own', 'on_dim', 'off_own'].forEach((name) => [1, 2, 3].forEach((i) => want(panelPicture(`${folder}/ring${i}_${name}`))));
+        const [, folder, sign] = /^(\d+)\/(sign_[a-z]+)/.exec(state.scene.ring1[0]); // all three marks have the same pictures
+        'krgbcmyw'.split('').forEach((c) => { want(panelPicture(`${folder}/${sign}_on_tint_${c}`)); want(panelPicture(`${folder}/mini${sign}_tint_${c}`)); });
+        ['on_own', 'on_dim', 'off_own'].forEach((end) => want(panelPicture(`${folder}/${sign}_${end}`)));
     }
 
     // when the panel shows, how big it is and where
@@ -1175,11 +1226,12 @@ function build() {
             const beside = Math.max(312, page.inside * 0.3), ratio = state.screen[0] / state.screen[1];
             mini = Math.floor(pick((page.high - 158 - 16 - 76 - 64) * ratio, 300, page.inside - GUTTER - beside));
         });
-        layouts.push(() => finish(last, 158 + 16, 76 + Math.max(mini / state.screen[0] * state.screen[1] + 64, 250)));
+        layouts.push(() => finish(last, 158 + 16, 76 + Math.max(mini / state.screen[0] * state.screen[1] + 64, 290))); // 290: the settings beside it
         el('help', left, t.place_help);
         slide(right, 'size', '%');
         slide(right, 'background', '%');
-        check(right, 'locked', true);
+        check(right, 'locked');
+        check(right, 'guide', true);
         onClick(el('button button-reset', right, t.reset), () => send('home'));
         const more = fill;
         fill = () => {
@@ -1255,10 +1307,25 @@ function build() {
         el('post-small', to, t.letter_to);
         el('post-name', to, 'LocKDowN5K_');
         el('post-line', to);
-        const twitch = el('twitch', to), word = el('twitch-word', twitch);
-        el('twitch-logo', twitch);
-        el('twitch-logo twitch-logo-on', twitch);
-        onClick(twitch, () => send('visit'));
+        // his channel and this project. The one the mouse is on, or the one just clicked, says under it what it is
+        const links = el('links', to), word = el('links-word', links);
+        let over = null;
+        const icons = [['twitch', t.letter_channel[0]], ['github', t.letter_project]].map(([place, about]) => {
+            const box = el('link link-' + place, links), icon = { box, says: () => { const step = state.letter ? state.letter.places[place] : ''; return [step, step === 'open' ? t.letter_channel[1] : step === 'failed' ? start.places[place] : about]; } };
+            el('link-logo', box);
+            el('link-logo link-logo-on', box);
+            onClick(box, () => send('visit', { value: place }));
+            box.addEventListener('mouseover', () => { over = icon; tell_(); });
+            box.addEventListener('mouseout', () => { over = null; tell_(); });
+            return icon;
+        });
+        const tell_ = () => {
+            const k = over ? icons.indexOf(over) : icons.findIndex((icon) => icon.says()[0] !== '');
+            turn(links, 'links-told', k >= 0);
+            if (k < 0) return;
+            word.textContent = icons[k].says()[1];
+            word.style.left = k * 68 + 'rem';
+        };
         el('stamp-rays', pane);
         const face_ = el('stamp-face', pane), portrait = wearer(face_);
         el('stamp-frame', stamp);
@@ -1323,9 +1390,7 @@ function build() {
             const step = state.letter ? state.letter.step : '';
             turn(go, 'button-idle', !ready());
             turn(mark, 'postmark-on', step === 'sent');
-            const channel = state.letter ? state.letter.channel : ''; // '', or 'open' for a moment after a click, or 'failed'
-            turn(twitch, 'twitch-told', channel !== '');
-            word.textContent = t.letter_channel[channel === 'open' ? 1 : channel === 'failed' ? 2 : 0];
+            tell_();
             copy.style.display = step === 'failed' ? 'flex' : 'none';
             size(note, page.inside - 170 - 16 - (step === 'failed' ? 182 : 0));
             const words = state.letter && !state.letter.open ? t.letter_nowhere : step ? t.letter_steps[step] : state.letter && state.letter.busy ? t.letter_wait : t.letter_note;
@@ -1358,43 +1423,133 @@ function build() {
         };
     }
 
-    // the icon the mod has in the game's mods list, and that list with it
+    // the card in the garage, as it will look there, and what the player can change about it. And the icon the mod has in the game's mods list
     function inGarage(sheet) {
-        const last = section(sheet, start.labels.icon[0]), [left, right] = columns(last), picture = (name, size) => `url("${start.own}icon_${name}${size}.png")`;
+        const first = section(sheet), head = el('head', first);
+        el('section-title', head, t.card_garage);
+        check(el('head-right', head), 'garage', true);
+        const hall = el('hall', first), back = el('hall-picture', hall), holder = el('hall-card', hall), view = cardView(holder, start.card), help = el('hall-help', hall, t.garage_help);
+        let low = 0; // how high the help is
+        holder.addEventListener('mouseenter', () => view.hover(true));
+        holder.addEventListener('mouseleave', () => view.hover(false));
+
+        const line = el('goals', first);
+        let picked = -1; // the mark that is in the picker, which then takes the place of what is under it
+        const goals = start.goals.map((key, i) => {
+            const box = el('paint goal', line), chip = el('any-chip', box), paint = el('any-paint', chip), words = el('goal-words', box), top = el('goal-top', words);
+            for (let k = 0; i < 3 && k <= i; k++) el('goal-stroke', top);
+            el('goal-name', top, SHARES[i]);
+            const code = el('goal-code', words);
+            onClick(box, () => pickFor(picked === i ? -1 : i));
+            controls[key] = (v) => {
+                paint.style.backgroundColor = v.slice(0, 7);
+                paint.style.opacity = String(fromHex(v).a);
+                code.textContent = v.toUpperCase();
+                turn(again, 'button-idle', start.goals.every((name, n) => config[name] === start.originals[n]));
+                if (picked === i) picker.follow(v);
+            };
+            return box;
+        });
+        const again = el('button goal-back', line, t.garage_colours);
+        onClick(again, () => { start.goals.forEach((key, i) => { config[key] = start.originals[i]; }); start.goals.forEach((key) => controls[key](config[key])); send('garage_colours'); });
+
+        const middle = section(sheet), [left, right] = columns(middle);
+        slide(left, 'garage_size', '%');
+        slide(left, 'garage_background', '%', true);
+        check(right, 'garage_mascot');
+        check(right, 'garage_locked', true);
+        const home = el('button button-reset button-home', right, t.reset);
+        onClick(home, () => send('garage_home'));
+        const shown = controls.garage;
+        controls.garage = (v) => { shown(v); turn(holder, 'dim', !v); };
+
+        const last = section(sheet, start.labels.icon[0]), [tiles, beside] = columns(last), pair = el('icons', tiles), picture = (name, size) => `url("${start.own}icon_${name}${size}.png")`;
         const all = start.icons.map((name, i) => {
-            const box = el('icon', left), big = el('icon-picture', box);
+            const box = el('icon', pair), big = el('icon-picture', box);
             big.style.backgroundImage = picture(name, '_big');
             el('icon-name', box, t.icons[i]);
             onClick(box, () => set('icon', name));
             return { box, big };
         });
-        const list = el('list', right);
+        const list = el('list', beside);
         el('list-title', list, t.list);
         const rows = [], other = () => { const row = el('list-row', list); el('list-blank', row); el('list-line', row); rows.push(row); };
         other();
-        other();
-        other();
         const row = el('list-row', list), icon = el('list-icon', row);
         rows.push(row);
-        el('list-name', row, t.entry);
-        for (let i = 0; i < 8; i++) other(); // as many as there is room for
-        layouts.push(() => {
-            const room = page.high - 76, high = pick((room - 16) / 2, 180, 380), side = Math.min(high - 80, page.half - 60, 240);
-            all.forEach(({ box, big }) => {
-                size(box, page.half, high);
-                size(big, side, side);
-                big.style.marginLeft = (page.half - 4 - side) / 2 + 'rem';
-                big.style.marginTop = (high - 40 - side) / 2 + 'rem';
-            });
-            // whole rows only
-            const tall = high * 2 + 16, count = Math.min(Math.floor((tall - 50) / 75), rows.length);
-            size(list, page.half, tall);
-            rows.forEach((one, i) => { one.style.display = i < count ? 'flex' : 'none'; size(one, null, (tall - 50) / count); });
-            finish(last, 0, 76 + high * 2 + 16);
-        });
+        const called = el('list-name', row, t.name);
+        for (let i = 0; i < 4; i++) other(); // as many as there is room for
         controls.icon = (v) => {
             all.forEach(({ box }, i) => turn(box, 'icon-on', start.icons[i] === v));
             icon.style.backgroundImage = picture(v, '');
+        };
+
+        const card = section(sheet), picker = palette(card, (colour) => set(start.goals[picked], colour), null, () => pickFor(-1), t.pick_done);
+        last.style.marginBottom = '0';
+        card.style.display = 'none';
+        function pickFor(k) {
+            leave();
+            picked = k;
+            goals.forEach((box, i) => turn(box, 'any-open', i === k));
+            [middle, last].forEach((box) => { box.style.display = k < 0 ? 'block' : 'none'; });
+            card.style.display = k < 0 ? 'none' : 'block';
+            if (k >= 0) picker.open((start.labels[start.goals[k]] || [SHARES[k]])[0], config[start.goals[k]]);
+            lay();
+            twoFrames(layBar);
+        }
+
+        let high = 0; // of the garage
+        // the card is as big as in the garage, unless there is no room for that; it stands between the top and the help
+        const stand = () => {
+            const card = state.card;
+            if (!card) return;
+            const over = card.rise / card.size[1], wide = card.size[0], tall = card.size[1] + card.rise, room = high - low, f = Math.min(1 / zoom, (page.inside - 40) / wide, (room - 16) / tall);
+            whenThere('card', cardPictures(card.scene), () => {
+                size(holder, wide * f, card.size[1] * f);
+                holder.style.left = (page.inside - wide * f) / 2 + 'rem';
+                holder.style.top = (room - tall * f) / 2 + over * card.size[1] * f + 'rem';
+                view.paint(card.scene, f);
+            });
+        };
+        const lay = () => {
+            const spare = page.high - 716, under = 2 * 16 + 38 + 124; // the part in the middle, and the room between the three
+            high = 150 + pick(spare * 0.6, 0, 130);
+            const over = 38 + 38 + high + 12 + 46, tall = pick(page.high - over - under - 76, 146, 260), wide = Math.max(page.inside, high * 1040 / 280);
+            size(hall, page.inside, high);
+            size(back, wide, wide * 280 / 1040);
+            back.style.left = (page.inside - wide) / 2 + 'rem';
+            back.style.top = (high - wide * 280 / 1040) * 0.72 + 'rem';
+            const goal = each(page.inside, 5, 8);
+            goals.forEach((box) => { size(box, goal); turn(box, 'goal-tight', goal < 150); });
+            size(again, goal);
+            const tile = each(page.half, 2, 12), side = Math.min(tall - 46, tile - 20);
+            all.forEach(({ box, big }) => {
+                size(box, tile, tall);
+                size(big, side, side);
+                big.style.marginLeft = (tile - 4 - side) / 2 + 'rem';
+                big.style.marginTop = (tall - 32 - side) / 2 + 'rem';
+            });
+            // whole rows only, and the mod's own is always one of them
+            const count = Math.max(Math.min(Math.floor((tall - 50) / 60), rows.length), 1);
+            size(list, page.half, tall);
+            called.style.fontSize = Math.min(17, (page.half - 84) / 14) + 'rem'; // it is 14 times as wide as it is high, and beside the icon
+            rows.forEach((one, i) => { one.style.display = (count === 1 ? one === row : i < count) ? 'flex' : 'none'; size(one, null, (tall - 50) / count); });
+            finish(last, over + under, 76 + tall);
+            picker.lay(Math.max(page.high - over - 16 - 76, 290));
+            finish(card, over + 16, 76 + 290);
+            stand();
+        };
+        layouts.push(lay);
+        const more = fill;
+        let shape = '';
+        fill = () => {
+            more();
+            turn(home, 'button-idle', !config.garage_place.length);
+            const now = JSON.stringify(state.card), tall = help.getBoundingClientRect().height / (scale * zoom); // nothing while another tab is open
+            if (!state.card || now === shape && Math.abs(tall - low) < 1) return;
+            shape = now;
+            low = tall || low;
+            stand();
         };
     }
 }

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Packs marks/ into the .wotmod the game loads. Run with Python 2.7: python build-marks.py [folder for the result]
 The game reads only Python 2.7 bytecode, and only packages that are not compressed.
-After the pictures were drawn anew, run node source/squeeze-pictures.js marks/res/gui/maps first: it makes the package 15% smaller."""
+After the pictures were drawn anew, run node source/squeeze-pictures.js marks/res/gui first: it makes the package 15% smaller."""
 import marshal, os, re, struct, sys, zipfile
 assert sys.version_info[:2] == (2, 7)
 import imp

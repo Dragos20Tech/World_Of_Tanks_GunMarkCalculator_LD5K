@@ -6,7 +6,7 @@ BATTLES = json.loads(sys.argv[1])       # [[percent, average, damage, marks alre
 size, screen = float(sys.argv[2]), float(sys.argv[3]); out = []
 for b in BATTLES:
     more = b.pop() if isinstance(b[-1], dict) else {}; c = settings.clean(more, dict(settings.DEFAULTS, size=size))
-    p = panel.Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', None, [c[k] for k in settings.MARKS], c['mascot'], c['gun'], c['digits'], c['big'], c['small'], c['theme'], c['festive_hat'], c['festive_gun'], c['festive_motion'])
+    p = panel.Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', None, [c[k] for k in settings.MARKS], c['mascot'], c['gun'], c['digits'], c['big'], c['small'], c['theme'], c['festive_hat'], c['festive_gun'], c['festive_motion'], c['pattern'])
     m = core.build(*b); w = core.words(m, c['show_change'], c['show_damage'], c['show_needed'], c['reactions'], c['sunglasses'])
     scene, act = p.scene(m, w), p.act(more['act'], w['face']) if 'act' in more else []
     if act:
@@ -18,6 +18,6 @@ for b in BATTLES:
                 if now[0] and t <= now[0]:
                     x, y, alpha = [a + (b - a) * t / now[0] for a, b in zip(before[1:], now[1:])]; scene[name] = (box[0], x, y) + tuple(box[3:]) + (alpha,); break
                 t -= now[0]
-    out.append({'moments': [seconds for seconds, _ in act], 'm': m, 'w': w, 'width': p.width, 'height': p.height, 'plate': p.plate / 100.0, 'parts': dict((k, (p.path(v[0]),) + tuple(v[1:])) for k, v in scene.items())})
+    out.append({'moments': [seconds for seconds, _ in act], 'm': m, 'w': w, 'width': p.width, 'height': p.height, 'plate': p.plate / 100.0, 'parts': dict((k, (p.path(v[0]),) + tuple(v[1:]) + ((p.solid[v[0]],) if v[0] in panel.MIXED else ())) for k, v in scene.items())})
 p = panel.Panel(size, screen)
 print json.dumps({'set': p.set, 'width': p.width, 'height': p.height, 'scenes': out})

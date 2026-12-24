@@ -1,6 +1,6 @@
 // The picture that explains the panel: node source/marks-guide.js out.png   (PY27 = python 2.7)
 const fs = require('fs'), { Resvg } = require('@resvg/resvg-js'), { art } = require('./marks-art'), V = require('./marks-preview');
-const LAYER = ['plate', 'barrel', 'fill', 'tip', 'ring1', 'ring2', 'ring3', 'collar', 'tie', 'back', 'face', 'hat', 'prop', 'fx', 'arrow', 'shell', 'goal', 'mini1', 'mini2', 'mini3'], at = (n) => LAYER.indexOf(n) + 1 || 99;
+const LAYER = ['plate', 'barrel', 'fill', 'tip', 'burst1', 'burst2', 'burst3', 'ring1', 'ring2', 'ring3', 'collar', 'tie', 'back', 'face', 'hat', 'prop', 'fx', 'arrow', 'shell', 'goal', 'mini1', 'mini2', 'mini3'], at = (n) => LAYER.indexOf(n) + 1 || 99;
 const big = (s, skip = []) => Object.entries(s.parts).sort((a, b) => at(a[0]) - at(b[0])).map(([, [n, x, y, w, h]]) => { const a = art[n.split('/')[1]], X = Math.floor(a.x), Y = Math.floor(a.y), W = Math.ceil(a.x + a.w) - X, H = Math.ceil(a.y + a.h) - Y; return `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${X} ${Y} ${W} ${H}" preserveAspectRatio="none">${a.svg}</svg>`; }).join('');
 const d = V.states([[84.93, 4217, 3120], [84.93, 4217, 2450], [78.4, 3480, 4120], [91.6, 4630, 6250], [84.93, 4217, 4960]], 100), W = 1600, H = 1130, K = 3.6, X0 = 270, Y0 = 215;
 const t = (x, y, s, size = 27, c = '#eaf3f6', a = 'start', w = 400) => s.split('\n').map((l, i) => `<text x="${x}" y="${y + i * size * 1.32}" font-family="Segoe UI" font-size="${size}" font-weight="${w}" fill="${c}" text-anchor="${a}">${l}</text>`).join('');

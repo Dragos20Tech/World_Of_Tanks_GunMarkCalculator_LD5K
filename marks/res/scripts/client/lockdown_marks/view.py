@@ -10,6 +10,7 @@ from lockdown_marks.panel import ACTS, STATES
 
 NAME = 'lockdown_marks'
 HINT = NAME + '_hint'      # not a part of the panel: GUIFlash's frame goes around everything in it, even what is hidden
+SIZE = NAME + '_size'      # neither is this
 FOLDER = 'maps/icons/lockdown_marks'
 SEE_THROUGH = ('plate', 'plate_low') + panel.MIXED
 SWAP = 0.15         # seconds a new digit gets to load, out of sight, before it replaces the old one
@@ -26,8 +27,8 @@ LOOK_AGAIN = 0.5    # seconds between two looks whether GUIFlash's page is there
 class View(object):
     """Every picture of the panel exists twice: one copy shows, and the other one loads what comes next, out of sight."""
 
-    def __init__(self, first, hint, x, y, drag, moved):
-        """first: a panel.Panel(). hint: a panel.Hint(). drag: the player may move it. Every part starts with a real picture and size, even while it is hidden."""
+    def __init__(self, first, hint, size, x, y, drag, moved):
+        """first: a panel.Panel(). hint: a panel.Hint(). size: a panel.Size(). drag: the player may move it. Every part starts with a real picture and size, even while it is hidden."""
         self.moved = moved
         self.panel = first
         self.set = first.set    # of the pictures that show: the panel may already have another one, whose pictures are loading
@@ -58,6 +59,11 @@ class View(object):
                 self.pair(self.slot('%s%d' % (key, i)), first.box('b_white_0' if key == 'pct' else 's_white_0'))
         self.create(HINT, COMPONENT_TYPE.IMAGE, dict(self.files('%d/%s' % (hint.set, hint.name)), x=0, y=0, width=hint.width, height=hint.height,
                                                      alignX='center', alignY='top', limit=False, visible=False))
+        self.create(SIZE, COMPONENT_TYPE.PANEL, {'x': 0, 'y': 0, 'width': size.width, 'height': size.height, 'alignX': 'center', 'alignY': 'top', 'limit': False, 'visible': False})
+        boxes = self.everywhere(size)
+        for part in size.parts():
+            self.create(self.piece(part), COMPONENT_TYPE.IMAGE, dict(self.placed(boxes[part]), limit=False, visible=False))
+        self.sized = None       # what the parts of the size show: its look and the number
         COMPONENT_EVENT.UPDATED += self.on_moved
 
     def slot(self, part, box=None):
@@ -163,6 +169,7 @@ class View(object):
             self.stop()
             self.rest()
             self.tell(HINT, {'visible': False})
+            self.tell(SIZE, {'visible': False})
             if self.shown:
                 self.shown = False
                 self.tell(NAME, {'visible': False})
@@ -340,3 +347,32 @@ class View(object):
         """A panel.Hint(), beside the panel. It gets its picture and place while it is hidden too, so it is there at once when Ctrl goes down."""
         x, y = hint.place(self.panel, self.sent[NAME]['x'], self.sent[NAME]['y'])
         self.tell(HINT, dict(self.files('%d/%s' % (hint.set, hint.name)), x=x, y=y, width=hint.width, height=hint.height, visible=on))
+
+    @staticmethod
+    def piece(part):
+        """The name of a part of the size. The plate is under the digits: GUIFlash stacks them in the order of their names."""
+        return '%s.%s' % (SIZE, '0_plate' if part is None else '1_%d_%s' % (part[0], 'pct' if part[1] == '%' else part[1]))
+
+    def placed(self, box):
+        name, x, y, w, h = box
+        return dict(self.files(name), x=x, y=y, width=w, height=h)
+
+    @staticmethod
+    def everywhere(size):
+        """Each part of a panel.Size() -> a box where it can be."""
+        out = {}
+        for number in size.sizes:
+            out.update(size.scene(number))
+        return out
+
+    def size(self, size, number, keys):
+        """A panel.Size() with this number, beside the panel, or None instead of the number to hide it. Its pictures load while it is hidden. keys: it leaves room for them,
+        also when they have just gone, so that it does not jump while someone reads it."""
+        if self.sized is None or self.sized[0] != size.look or number not in (None, self.sized[1]):
+            boxes, scene = self.everywhere(size), size.scene(number) if number else {}
+            for part in size.parts():
+                self.tell(self.piece(part), dict(self.placed(scene.get(part, boxes[part])), visible=part in scene))
+            self.sized = size.look, number
+        hint = self.sent[HINT]
+        x, y = size.place(self.panel, self.sent[NAME]['x'], self.sent[NAME]['y'], (hint['y'], hint['height']) if keys else None)
+        self.tell(SIZE, {'x': x, 'y': y, 'width': size.width, 'height': size.height, 'visible': bool(number)})

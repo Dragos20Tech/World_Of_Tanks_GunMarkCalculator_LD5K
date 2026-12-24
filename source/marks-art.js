@@ -1,10 +1,11 @@
 // The marks of excellence panel for World of Tanks: every picture the mod shows, in five sizes, and where each one goes: nine mascots in fourteen colours,
 // guns and marks in more, six styles of digits, and a plate for every size of the digits. Four of the mascots are characters, with pictures for their acts (characters.js).
 // Five Christmas themes have plates, guns and more of their own (themes.js).
+// The marks look like the ones on the guns of a nation in the game (patterns.js).
 //   node source/marks-art.js            writes marks/res/gui/maps/icons/lockdown_marks/<size>/*.png and lockdown_marks/art.py
 //   node source/marks-art.js <pattern>  draws only the pictures whose names fit, for a quick look
 //   node source/marks-art.js --places   writes only art.py
-const fs = require('fs'), path = require('path'), M = require('./mascot'), Q = require('./raster2'), D = require('./digits'), { heads, CLASSES, MOODS } = require('./mascots'), { cast, NAMES, LAYERS, FACES } = require('./characters'), { ctrl, mouse, move } = require('./keys'), T = require('./themes');
+const fs = require('fs'), path = require('path'), M = require('./mascot'), Q = require('./raster2'), D = require('./digits'), { heads, CLASSES, MOODS } = require('./mascots'), { cast, NAMES, LAYERS, FACES } = require('./characters'), { ctrl, mouse, move } = require('./keys'), T = require('./themes'), { PATTERNS, NATIONS, PAINTS } = require('./patterns');
 const { C, G, L, P, rp, id, burst } = M, SIZES = [75, 100, 125, 150, 200], DIGIT_SIZES = [...SIZES, 300], INK = '#0d1420';
 const W = 288, H = 92, BAR = { x: 96, y: 41, w: 164, h: 15 }, STOPS = [[0, 0], [65, .4], [85, .64], [95, .88], [100, 1]]; // the barrel gives the marks more room than the easy part
 const art = {}; // name -> { x, y, w, h: its place on the panel; svg }
@@ -54,31 +55,28 @@ const MARKS = {
   white_red: ['#ffffff', '#e3262f', '#ffffff', 0, '#ff8087'],
   blue_yellow: ['#2463d6', '#ffd321', '#86b0ff', 0, '#ffe571']
 };
-// two parts, over and under a line: the light and the shade of a colour, or its two colours
-const halves = (d, line, a, b, more = '') => P(d, a) + clip(d, `<path d="M0 ${line}H${W}V${H}H0Z" fill="${b}"/>` + more);
-[65, 85, 95].forEach((p, i) => { const x = BAR.x + at(p) * BAR.w, k = i + 1, solid = box(x - 4.5, BAR.y - 1, 9, BAR.h + 2, 2.5), open = box(x - 3.5, BAR.y + .5, 7, BAR.h - 1, 2), dashes = (c) => `<path d="${open}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`;
-  const burnt = P(rp(burst(x, by, 10, 15.5, 10.5, .1), 1.5), '#fff3b0', 0, `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`), ring = (a, b, edge, line = BAR.y + 10) => P(solid, INK, 0, `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + halves(solid, line, a, b, edge ? `<path d="${solid}" fill="none" stroke="${edge}" stroke-width="2.200"/>` : '');
-  for (const [name, [a, b, pale, edge, pale2]] of Object.entries(MARKS)) {
-    const white = name === 'white', two = Boolean(pale2), end = white ? '' : '_' + name, tint = (c) => `<path d="${open}" fill="${c}" fill-opacity=".6"/>`, half = (y0, y1, c) => clip(`M0 ${y0}H${W}V${y1}H0Z`, dashes(c));
-    put(`ring${k}_off${end}`, x - 9, BAR.y - 5, 18, BAR.h + 10, white ? `<path d="${open}" fill="${INK}" fill-opacity=".45" stroke="${pale}" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`
-      : `<path d="${open}" fill="${INK}" fill-opacity=".45"/>${two ? clip(`M0 0H${W}V${by}H0Z`, tint(a)) + clip(`M0 ${by}H${W}V${H}H0Z`, tint(b)) : tint(a)}` + (two ? half(0, by, pale) + half(by, H, pale2) : dashes(pale)));
-    put(`ring${k}_on${end}`, x - 9, BAR.y - 5, 18, BAR.h + 10, ring(a, b, edge, two ? by : undefined));
-    put(`ring${k}_new${end}`, x - 16, BAR.y - 12, 32, BAR.h + 24, burnt + (white ? ring(C.gold, C.orange) : ring(a, b, edge, two ? by : undefined))); // a new white mark is golden
-  } });
 /* A mark in any other colour is put together in battle, for the game cannot paint a picture. A colour is a mix of at most four of the eight purest ones, the corners of
    the cube of red, green and blue: they lie over each other, each as see-through as its share says (panel.py). So there is the mark in these eight, darker at its foot,
    and what goes over it: the outline, for a dark colour with a light edge, and for a mark that is still to be earned a veil and dashes. The sparks of a new one are behind it. */
 const CORNERS = { k: '#000000', r: '#ff0000', g: '#00ff00', b: '#0000ff', c: '#00ffff', m: '#ff00ff', y: '#ffff00', w: '#ffffff' }, foot = (c) => c.replace(/ff/g, 'b8');
-const outside = (d, w) => { const c = id(); return `<mask id="${c}"><path d="M-50 -50H${W + 50}V${H + 50}H-50Z" fill="#fff"/><path d="${d}" fill="#000"/></mask><g mask="url(#${c})"><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/></g>`; };
-[65, 85, 95].forEach((p, i) => { const x = BAR.x + at(p) * BAR.w, k = i + 1, solid = box(x - 4.5, BAR.y - 1, 9, BAR.h + 2, 2.5), inner = box(x - 3.75, BAR.y - .25, 7.5, BAR.h + .5, 2), place = [x - 9, BAR.y - 5, 18, BAR.h + 10];
-  put(`burst${k}`, x - 16, BAR.y - 12, 32, BAR.h + 24, P(rp(burst(x, by, 10, 15.5, 10.5, .1), 1.5), '#fff3b0', 0, `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`));
-  for (const [c, light] of Object.entries(CORNERS)) put(`ring${k}_on_tint_${c}`, ...place, P(solid, light) + clip(solid, `<path d="M0 ${BAR.y + 10}H${W}V${H}H0Z" fill="${foot(light)}"/>`));
-  put(`ring${k}_on_own`, ...place, outside(solid, 4));
-  put(`ring${k}_on_dim`, ...place, outside(solid, 4) + clip(solid, `<path d="${solid}" fill="none" stroke="#8796a6" stroke-width="2.200"/>`));
-  put(`ring${k}_off_own`, ...place, P(solid, '#1c2738', 0, 'fill-opacity=".42"') + `<path d="${inner}" fill="none" stroke="#ffffff" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`); });
-{ const d = box(1.8, 1.8, 3.4, 10.4, 1); for (const [c, light] of Object.entries(CORNERS)) put('mini_tint_' + c, 0, 0, 7, 14, P(d, light)); put('mini_own', 0, 0, 7, 14, outside(d, 1.5)); }
-// and the small ones on the gun beside the damage that the next mark needs
-for (const [name, [a, b, , , two]] of Object.entries(MARKS)) { const d = box(1.8, 1.8, 3.4, 10.4, 1); put('mini' + (name === 'white' ? '' : '_' + name), 0, 0, 7, 14, P(d, INK, 0, `stroke="${INK}" stroke-width="1.5"`) + (two ? halves(d, 7, a, b) : P(d, a))); }
+/* The marks, in the patterns of the game's nations: sign_<pattern>_<state>_<colour>, and minisign_<pattern>_<colour> for the small gun. A mark is still to be earned, earned, or new.
+   All three have the same picture, drawn where the first one is: the mod moves it along the barrel. The sparks behind a new one are signburst. */
+const SIGN = 14, SMALL = 4.5, signAt = `translate(${BAR.x + at(65) * BAR.w} ${by})`, low = (d, line, b, more = '') => { const c = id(); return `<clipPath id="${c}"><path d="${d}"/></clipPath><g clip-path="url(#${c})"><path d="M-20 ${line}H20V20H-20Z" fill="${b}"/>${more}</g>`; };
+put('signburst', BAR.x + at(65) * BAR.w - 20, by - 20, 40, 40, G(P(rp(burst(0, 0, 12, 18.2, 13, .1), 1.5), '#fff3b0', 0, `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`), signAt));
+for (const [pattern, { shape, small, edge, lines, middle, plain: striped }] of Object.entries(PATTERNS)) {
+  const sign = (name, svg) => put(`sign_${pattern}_${name}`, BAR.x + at(65) * BAR.w - SIGN, by - SIGN, 2 * SIGN, 2 * SIGN, G(svg, signAt)), mini = (name, svg) => put(`minisign_${pattern}${name}`, 3.5 - SMALL, 0, 2 * SMALL, 14, G(svg, 'translate(3.5 7)'));
+  const stroke = (c, w, more = '') => `<path d="${shape}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" ${more}/>`, rim = edge ? 2.6 : 0, detail = lines ? `<path d="${lines}" fill="none" stroke="${INK}" stroke-width=".9"/>` : '';
+  const around = stroke(INK, 4 + rim) + (edge ? stroke(edge, rim) : ''), solid = (a, b, light, line = 2.5) => around + P(shape, a) + low(shape, line, b, (light ? stroke(light, 2.2) : '') + detail);
+  // hole(): the same without the mark itself, for a colour that is put together
+  const hole = (svg) => { const c = id(); return `<mask id="${c}" maskUnits="userSpaceOnUse" x="-20" y="-20" width="40" height="40"><path d="M-20 -20H20V20H-20Z" fill="#fff"/><path d="${shape}" fill="#000"/></mask><g mask="url(#${c})">${svg}</g>`; }, inside = `translate(0 0) scale(${striped ? '.94 .92' : '.9'})`, dashes = (c, more = '') => (middle ? `<path d="${middle}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2.6 1.7" ${more}/>` : G(stroke(c, striped ? 1.2 : 1.4, 'stroke-dasharray="2.6 1.7" ' + more), inside));
+  for (const [name, [a, b, pale, light, pale2]] of Object.entries(MARKS)) { const white = name === 'white', two = Boolean(pale2), end = white ? '' : '_' + name;
+    sign('on' + end, solid(a, b, !edge && light, two ? 0 : undefined)); if (white) sign('new', solid(C.gold, C.orange));
+    sign('off' + end, G(P(shape, INK, 0, 'fill-opacity=".45"') + (white ? '' : `<g opacity=".6">${P(shape, a)}${two ? low(shape, 0, b) : ''}</g>`), inside) + dashes(pale) + (two ? `<g>${low('M-20 0H20V20H-20Z', 30, b, dashes(pale2))}</g>` : ''));
+    mini(end, `<path d="${small}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>` + P(small, a) + (two ? low(small, 0, b) : '')); }
+  for (const [c, light] of Object.entries(CORNERS)) { sign('on_tint_' + c, P(shape, light) + low(shape, 2.5, foot(light))); mini('_tint_' + c, P(small, light)); }
+  sign('on_own', hole(around) + low(shape, 30, INK, detail)); sign('on_dim', hole(around) + low(shape, 30, INK, (edge ? '' : stroke('#8796a6', 2.2)) + detail)); sign('off_own', P(shape, '#1c2738', 0, 'fill-opacity=".42"') + dashes('#ffffff', 'stroke-opacity=".72"'));
+  { const c = id(); mini('_own', `<mask id="${c}" maskUnits="userSpaceOnUse" x="-9" y="-9" width="18" height="18"><path d="M-9 -9H9V9H-9Z" fill="#fff"/><path d="${small}" fill="#000"/></mask><g mask="url(#${c})"><path d="${small}" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/></g>`); }
+}
 
 /* the collar the gun comes out of, and the red tie */
 const collar = `M80 34H93Q97 34 97 38V59Q97 63 93 63H80Z`;
@@ -113,8 +111,8 @@ const COLOURS = { teal: {}, green: { body: '#7dab4c', hi: '#badd84', sh: '#53792
   orange: { body: '#f0964a', hi: '#ffd0a0', sh: '#c56c24', deep: '#7c3f10' }, grey: { body: '#98a4ae', hi: '#d3dce3', sh: '#6a7782', deep: '#3b454e' }, white: { body: '#f4f7f6', hi: '#ffffff', sh: '#bccbd6', deep: '#7b8c99', steel: '#46566f', steelHi: '#71839f', steelDk: '#2a364d' },
   black: { body: '#434d5c', hi: '#8593a8', sh: '#29313d', deep: '#141920' }, red: { body: '#e0323a', hi: '#ff8a86', sh: '#a01722', deep: '#5c0a14' }, gold: { body: '#ffc938', hi: '#fff0a0', sh: '#e08a14', deep: '#8a4d06' }, lime: { body: '#a6e03a', hi: '#e2ff9c', sh: '#6ba81c', deep: '#3b620c' },
   navy: { body: '#3448a8', hi: '#8193e6', sh: '#1f2d74', deep: '#111a48' }, purple: { body: '#9450e0', hi: '#cfa6ff', sh: '#6329a6', deep: '#381263' }, pink: { body: '#ff7db8', hi: '#ffc4df', sh: '#d14a87', deep: '#7d2350' } };
-// the gun can have any of those too, and this
-const GUNS = { brown: { hi: '#c89a70', body: '#90603a', sh: '#5f3c1e' } };
+// the gun can have any of those too, and these: the last ones are the paint of the nations' tanks (patterns.js)
+const GUNS = { brown: { hi: '#c89a70', body: '#90603a', sh: '#5f3c1e' }, ...PAINTS };
 const PAINTED = ['collar'], own = { ...C };
 // the characters: their pictures are cut to size, so nothing empty is drawn in battle. A head is the whole of one, for the menu's buttons
 const cut = (svgs, w = 220) => { const X = -60, Y = -70, h = 190, k = 2, b = [w * k, h * k, 0, 0]; for (const svg of svgs) { const p = Q.px(svg, [X, Y, w, h], w * k, h * k); for (let i = 3; i < p.length; i += 4) if (p[i] > 6) { const n = (i - 3) / 4, x = n % (w * k), y = Math.floor(n / (w * k)); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1); } }
@@ -151,12 +149,16 @@ for (const m of [...CLASSES, ...NAMES]) { const svg = T.place(T.NOSES[m], T.NOSE
 for (const [name, moving] of Object.entries(T.MOVING)) put('spark_' + name, ...moving);
 put('cover', BAR.x - 26, BAR.y, 8, BAR.h, `<path d="M0 ${BAR.y + 1}H${W}V${BAR.y + BAR.h - 1}H0Z" fill="#0b1424" fill-opacity=".74"/>`);
 
+/* the plate of the panel's size in percent, which shows beside the panel in battle while the mouse wheel changes it. It looks like the one of the keys, and the mod puts the digits on it */
+const SW = 104, SH = 40, tag = box(2, 2, SW - 4, SH - 4, 8);
+put('size', 0, 0, SW, SH, `<path d="${tag}" fill="#142033" fill-opacity=".9" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` + clip(tag, `<path d="M0 2H${SW}V6H0Z" fill="#5d7ea3" opacity=".55"/>`));
+
 // a picture's own name, without the colour of the tank or of a mark, and without a theme
 const without = (nm, names, base) => { for (const c of names) if (nm.endsWith('_' + c) && base.test(nm.slice(0, -c.length - 1))) return nm.slice(0, -c.length - 1); return nm; };
-const plain = (nm) => without(without(without(without(nm, [...Object.keys(MARKS).slice(1), 'own', 'dim', ...Object.keys(CORNERS).map((c) => 'tint_' + c)], /^(ring\d_(off|on|new)|mini)$/), Object.keys(COLOURS).slice(1), new RegExp(`^(${PAINTED.join('|')})$`)), [...Object.keys(COLOURS), ...Object.keys(GUNS)].slice(1), /^(fill|goal)$/), T.NAMES, /^(plate|barrel|goal)/);
+const plain = (nm) => without(without(without(without(nm, [...Object.keys(MARKS).slice(1), 'own', 'dim', ...Object.keys(CORNERS).map((c) => 'tint_' + c)], /^(sign_[a-z]+_(off|on|new)|minisign_[a-z]+)$/), Object.keys(COLOURS).slice(1), new RegExp(`^(${PAINTED.join('|')})$`)), [...Object.keys(COLOURS), ...Object.keys(GUNS)].slice(1), /^(fill|goal)$/), T.NAMES, /^(plate|barrel|goal)/);
 const letter = (nm) => /^[bs]_/.test(nm), made = (nm, z) => (letter(nm) ? true : /^head_/.test(nm) ? z === HEAD_SIZE : z < 300); // which sizes a picture has
 
-module.exports = { made, HEAD_SIZE, art, W, H, BAR, at, metric, SIZES, DIGIT_SIZES, COLOURS, GUNS, PAINTED, MARKS, LAYOUTS, plain, letter };
+module.exports = { made, HEAD_SIZE, art, W, H, BAR, at, metric, SIZES, DIGIT_SIZES, COLOURS, GUNS, PAINTED, MARKS, PATTERNS, LAYOUTS, plain, letter };
 // where a picture is, in whole pixels of a size
 const room = (a, k) => { const x = Math.floor(a.x * k + 1e-9), y = Math.floor(a.y * k + 1e-9); return [x, y, Math.ceil((a.x + a.w) * k - 1e-9) - x, Math.ceil((a.y + a.h) * k - 1e-9) - y]; };
 // a share of the pictures of one size: { n, bytes }. The largest size is only for digits.
@@ -176,7 +178,7 @@ else if (require.main === module) (async () => { // several of them at the same 
   const jobs = only === '--places' ? [] : DIGIT_SIZES.flatMap((z) => { const k = { 75: 2, 100: 3, 125: 4, 150: 5, 200: 8, 300: 2 }[z]; return Array.from({ length: k }, (_, i) => [z, out, i, k, only]); }), one = (job) => new Promise((done, failed) => { let answer; fork(__filename, ['--share', JSON.stringify(job)], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error(`share ${job} ended with ${code}`)))); });
   const take = async () => { for (let job; (job = jobs.pop());) { const a = await one(job); n += a.n; bytes += a.bytes; most = Math.max(most, a.most); } }; await Promise.all(Array.from({ length: 9 }, take));
   if (only && only !== '--places') return console.log(n, 'pictures');
-  for (const z of SIZES) { const b = boxes[z] = {}; for (const [nm, a] of Object.entries(art)) if (plain(nm) === nm && !letter(nm) && !/^head_/.test(nm)) b[nm] = room(a, z / 100); [1, 2, 3].forEach((k) => { b['mini' + k] = b.mini; }); delete b.mini; }
+  for (const z of SIZES) { const b = boxes[z] = {}; for (const [nm, a] of Object.entries(art)) if (plain(nm) === nm && !letter(nm) && !/^(head|sign|minisign)_/.test(nm)) b[nm] = room(a, z / 100); b.sign = room(art.sign_ussr_on, z / 100); b.minisign = room(art.minisign_ussr, z / 100); }
   const pd = (o) => (Array.isArray(o) ? `(${o.map(pd).join(', ')}${o.length === 1 ? ',' : ''})` : o && typeof o === 'object' ? `{${Object.entries(o).map(([k, v]) => `'${k}': ${pd(v)}`).join(', ')}}` : typeof o === 'string' ? `'${o}'` : String(o)), py = (o, i) => JSON.stringify(o).replace(/"/g, "'").replace(/\[/g, '(').replace(/\]/g, ')'), rows = (o) => Object.entries(o).map(([k, v]) => `'${k}': ${py(v)}`).join(', ').replace(/(.{100,130}?\)), /g, '$1,\n    ');
   fs.writeFileSync(path.join(root, 'scripts', 'client', 'lockdown_marks', 'art.py'), `# -*- coding: utf-8 -*-
 """Written by source/marks-art.js: the size and place of every picture. Do not edit."""
@@ -195,14 +197,17 @@ LAYERS = ${py(LAYERS)}
 OTHER_FACES = ${py(FACES.filter((f) => /2$/.test(f)))}
 HEAD_SIZE = ${HEAD_SIZE}      # the folder with head_calm_<character> and head_grin_<character>, for the menu's buttons
 CHARACTERS = {${NAMES.map((n) => `\n  '${n}': {'layers': ${pd(Object.fromEntries(LAYERS.filter((l) => cast[n][l]).map((l) => [l, Object.keys(cast[n][l])])))},\n    'rest': ${pd(cast[n].rest)}, 'best': ${pd(cast[n].best)},\n    'acts': {${Object.entries(cast[n].acts).map(([a, f]) => `\n      '${a}': (${f.map((t) => pd(t)).join(',\n        ')})`).join(',')}}}`).join(',')}}
-GUNS = ${py([...Object.keys(COLOURS), ...Object.keys(GUNS)])}      # the gun's colours, in fill_<colour> and goal_<colour>; the first has no name
+GUNS = ${py([...Object.keys(COLOURS), ...Object.keys(GUNS)])}      # the gun's colours, in fill_<colour> and goal_<colour>; the first has no name, and the last are those of the nations' tanks
 STYLES = ${py(Object.keys(D.STYLES))}      # of the digits, at the end of their names; the first has no name
 COLOURS = ${py(Object.keys(COLOURS))}      # the tank's; the first is the normal one
 PAINTED = ${py(PAINTED).replace(/(.{60,80}?), /, '$1,\n           ')}      # pictures that exist once more for each other colour, as <name>_<colour>
-MARK_COLOURS = ${py(Object.keys(MARKS)).replace(/(.{100,130}?), /, '$1,\n                ')}      # a mark's, as ring<n>_<state>_<colour> and mini_<colour>; the first has no name
+MARK_COLOURS = ${py(Object.keys(MARKS)).replace(/(.{100,130}?), /, '$1,\n                ')}      # a mark's, as sign_<drawing>_<state>_<colour> and minisign_<drawing>_<colour>; the first has no name
 # the light and the shaded part of each, for the menu
 GUN_PAINTS = ${py([...Object.values(COLOURS).map((v) => ({ ...C, ...v })), ...Object.values(GUNS)].map((g) => [g.body, g.sh])).replace(/(.{100,130}?\)), ?/g, '$1,\n              ')}
 MARK_PAINTS = ${py(Object.values(MARKS).map((m) => m.slice(0, 2))).replace(/(.{100,130}?\)), ?/g, '$1,\n               ')}
+# The marks on the guns of the game's nations (source/patterns.js): (nation, the drawing it has, the colour it has in the game). sign_<drawing>_<state>_<colour> is a mark, and
+# minisign_<drawing>_<colour> a small one. Each nation also has a colour in GUNS. All of them are as big as each other, and are where the first mark is; so are the sparks behind a new one, signburst.
+NATIONS = (${Object.entries(NATIONS).map(([n, p]) => `('${n}', '${p}', '${PATTERNS[p].colour}')`).join(', ')})
 # size -> picture -> (left, top, width, height) in that size's own pixels
 BOXES = {${SIZES.map((z) => `\n  ${z}: {\n    ${rows(boxes[z])}}`).join(',')}}
 # the size of the percentage and of the other numbers -> (width, height, how much lower the barrel is, how much higher the bottom row,

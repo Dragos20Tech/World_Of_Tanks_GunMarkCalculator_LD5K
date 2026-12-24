@@ -30,9 +30,13 @@ def down(keys):
     return bool(keys) and all(any(BigWorld.isKeyDown(k) for k in either.get(key, (key,))) for key in tidy(keys))
 
 
+def dragging():
+    return any(BigWorld.isKeyDown(k) for k in numbers(('KEY_LEFTMOUSE',)))
+
+
 def resizing():
     """Ctrl is held, and the player is not dragging anything."""
-    return down([-2]) and not any(BigWorld.isKeyDown(k) for k in numbers(('KEY_LEFTMOUSE',)))
+    return down([-2]) and not dragging()
 
 
 def usable(key):

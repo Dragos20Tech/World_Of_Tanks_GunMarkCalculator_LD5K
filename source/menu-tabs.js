@@ -26,9 +26,9 @@ const TABS = {
     const [g, u] = grad([[0, '#ffffff'], [.5, '#f4f9ff'], [.54, '#c3d6ea'], [1, '#a9c1da']], 0, 0, 0, 100), w = (2 * W9 + gap) * k, all = [nine, five].map((d, n) => [d, `translate(${f(25 - w / 2 + 1.6 + n * (W9 + gap) * k)} 11.9) scale(${k}) skewX(${slant})`]);
     return all.map(([d, t]) => `<path transform="${t}" d="${d}" fill="${INK}" fill-rule="evenodd" stroke="${INK}" stroke-width="19" stroke-linejoin="round"/>`).join('') + g + all.map(([d, t]) => `<path transform="${t}" d="${d}" fill="${u}" fill-rule="evenodd"/>`).join('');
   } },
-  marks: { own: true, svg: (c) => { // three rings on the gun
-    const tube = box(-28, -7.4, 45, 14.8, 1.4), end = box(16, -10.4, 11.5, 20.8, 2.6), ring = (x) => { const e = box(x, -8.8, 5, 17.6, 1.5); return p(e, INK, 2.5) + clip(e, p('M-40 -20H40V20H-40Z', '#ffffff') + p('M-40 3H40V20H-40Z', '#b9cbd9')); };
-    return G(solid(tube, c, -3.8, 3) + [-22, -9.6, 2.8].map(ring).join('') + p(end, INK, O) + clip(end, p('M0 -20H40V20H0Z', '#7f90a3') + p('M0 -20H40V-5.4H0Z', '#c6d3de') + p('M0 4.4H40V20H0Z', '#4b5a6c')) + p(box(19.4, -5, 4.6, 10, 1.4), INK), 'translate(25 25) rotate(-36)');
+  marks: { own: true, svg: (c) => { // three wide stripes on the gun
+    const tube = box(-28, -7.4, 45, 14.8, 1.4), end = box(16, -10.4, 11.5, 20.8, 2.6), ring = (x) => { const e = box(x, -8.8, 8.4, 17.6, 2); return p(e, INK, 2.5) + clip(e, p('M-40 -20H40V20H-40Z', '#ffffff') + p('M-40 3H40V20H-40Z', '#b9cbd9')); };
+    return G(solid(tube, c, -3.8, 3) + [-24.6, -12, .6].map(ring).join('') + p(end, INK, O) + clip(end, p('M0 -20H40V20H0Z', '#7f90a3') + p('M0 -20H40V-5.4H0Z', '#c6d3de') + p('M0 4.4H40V20H0Z', '#4b5a6c')) + p(box(19.4, -5, 4.6, 10, 1.4), INK), 'translate(25 25) rotate(-36)');
   } },
   panel: { own: true, svg: (c) => { // the panel itself: the tank, the percentage, the gun that fills
     const plate = rp([[8, 10], [47, 10], [47, 33.5], [40.5, 40], [8, 40]], [3, 3.4, 2, 2, 3]), [g, u] = grad([[0, '#2d4263'], [1, '#16233a']], 0, 10, 0, 40), h = 'M2.600 32.500C1.800 23 6 17.600 13.800 17.600C21.600 17.600 25.600 23 25 32.500C24.600 35.600 22.600 36.600 20 36.600H7.600C5 36.600 3 35.600 2.600 32.500Z', bar = box(24, 23.6, 19.5, 5.4, 1.6);

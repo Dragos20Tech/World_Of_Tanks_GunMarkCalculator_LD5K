@@ -1,14 +1,14 @@
-# LocKDowN5K_ marks of excellence panel
+# LocKDowN's MoE Calculator
 
-**A gun mark calculator for World of Tanks (PC).** While you play, it shows what your marks of excellence percentage would be if the battle ended now, and how much damage you still need for the next mark.
+**A gun mark calculator for World of Tanks (PC).** While you play, it shows what your marks of excellence percentage would be if the battle ended now, and how much damage you still need for the next mark. In the garage, a card shows the average damage that every mark takes.
 
 ![Four of the mascots in battle: the pirate, the viking, the sniper and the warrior](docs/images/four-characters-moving.gif)
 
-### [⬇ Download the mod (ZIP, 28 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
+### [⬇ Download the mod (ZIP, 30 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.15.1, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.18.0, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
-**On this page:** [How to read it](#how-to-read-it) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
+**On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
 ## How to read it
 
@@ -18,6 +18,16 @@ The percentage is a forecast. The game gives your real percentage and average on
 
 A battle always starts a little in the red and turns green when you pass your average. Tanks below tier 5 have no marks, so they have no panel.
 
+## In the garage
+
+A card at the bottom right shows the marks of the tank you selected, from tier 5 up: your percentage, your average damage, and the average that 65%, 85%, 95% and 100% take.
+
+![The Garage tab of the menu: the card as it looks in the garage, its colours and its size](docs/images/menu-garage.png)
+
+On the gun barrel, a mark you have is solid and one you still need is only an outline. The damage for each mark is worked out from your own percentage and average. Close to your own percentage it is usually 1 to 3% off; far from it, or below about 40%, it can be 10% off.
+
+Hold <kbd>Ctrl</kbd> and drag the card to move it, or turn the mouse wheel over it to resize it. The **Garage** tab of the menu changes its colours, size and background, or turns it off.
+
 ## Make it yours
 
 The mod has a menu of its own in the garage. The preview on the left is the real panel, and it changes with everything you touch.
@@ -25,13 +35,19 @@ The mod has a menu of its own in the garage. The preview on the left is the real
 ![The Tank tab of the menu: nine mascots, their colours and the gun's colours](docs/images/menu-tank.png)
 
 - **Nine mascots:** one for each class of tank, plus a pirate, a viking, a sniper and a warrior with moves of their own.
-- **14 colours** for the mascot, and 16 choices for its gun.
+- **14 colours** for the mascot, and 16 choices for its gun, or the paint of a nation's tanks.
 - **Six styles of digits**, with sizes you choose.
+- **The marks of all 11 nations:** each one's pattern as its tanks wear it in the game, like the red star of the USSR, the axe of Japan or the tank of Italy. A new panel has the wide white stripe of France.
+- **A nation in one click:** the gun in the paint of its tanks, and the marks in its pattern and colour.
 - **Any colour for each of the three marks:** ready ones, the flags of 57 countries, a colour picker (HEX, RGB, HSL and more), or a roll of the dice.
 - **Five Christmas themes**, every year from 20 to 26 December. Afterwards your panel gets its old look back by itself.
 - **Every setting explained** with a picture when you point at the round **i** beside it.
 
-![The Marks tab of the menu: a colour for each mark, and the flags of 57 countries](docs/images/menu-marks.png)
+![The Marks tab of the menu: the pattern of the marks, a colour for each mark, the nations, and the flags of 57 countries](docs/images/menu-marks.png)
+
+![The panel with the gun and the marks of each nation: USSR star, Germany three stripes, USA star, China star, France and United Kingdom wide stripe, Japan axe, Czechoslovakia two stripes, Sweden narrow stripe, Poland crossed maces, Italy tank](docs/images/mark-patterns.png)
+
+The patterns are drawn for this panel after the marks in the game; they are not the game's own pictures. The paint has the hue that ten tanks of each nation have in the game's [Tankopedia](https://worldoftanks.eu/en/tankopedia/), but stronger and lighter, so that the gun stands out on the dark panel.
 
 <details>
 <summary><b>More pictures:</b> the Christmas themes, the languages, all mascots and digits</summary>
@@ -50,13 +66,13 @@ The mod has a menu of its own in the garage. The preview on the left is the real
 
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the two do not overlap. Do this first, because the installer can clear the mods folder.
-3. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy `lockdown5k.marks_1.15.1.wotmod` from it into `World_of_Tanks\mods\<version>\`. That is the folder with the highest number, for example `2.4.2.2`. If an older `lockdown5k.marks_…` file is there, delete it; your settings are kept.
+3. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy `lockdown5k.marks_1.18.0.wotmod` from it into `World_of_Tanks\mods\<version>\`. That is the folder with the highest number, for example `2.4.2.2`. If an older `lockdown5k.marks_…` file is there, delete it; your settings are kept.
 4. Check that **GUIFlash** is there too: a file whose name starts with `gambiter.guiflash`, in the same folder or in one inside it. The panel is drawn by it. If it is missing, get it from [its releases page](https://github.com/CH4MPi/GUIFlash/releases) and copy it to the same place.
 5. Start the game and stay in the garage for a few seconds with your tank selected. Then play a random battle.
 
 After every game update or modpack reinstall, copy the file into the new version folder again.
 
-The menu opens from the mods list in the garage. It needs **modsListApi**, which comes with Aslain's modpack and many others, and game version 2.4.1 or newer. Without it the panel still works.
+The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs **modsListApi**, which comes with Aslain's modpack and many others, and game version 2.4.1 or newer. Without it the panel still works. The card in the garage needs **openwg_gameface**, a free helper that Aslain's modpack and many others bring along.
 
 ## In battle
 
@@ -68,7 +84,9 @@ Hold <kbd>Ctrl</kbd> so the mouse pointer shows, and point at the panel:
 | Turn the mouse wheel | make it bigger or smaller, from 50% to 200% |
 | Press a key you chose in the menu | show or hide it |
 
-Its place and size are kept for the next battles.
+The size in percent shows beside the panel while you turn the wheel. Its place and size are kept for the next battles.
+
+In your first two battles, holding <kbd>Ctrl</kbd> also shows a small guide with these keys. It goes away by itself after that. **Show the shortcut guide** in the menu turns it off sooner, or brings it back for two more battles.
 
 ## Languages
 
@@ -80,6 +98,7 @@ The translations were not checked by native speakers yet. If a word sounds wrong
 
 - **No panel:** check that "Show the panel in battle" is ticked in the menu, and press your show-or-hide key if you chose one.
 - **It shows `--`:** select that tank in the garage once, so the panel can read its percentage.
+- **No card in the garage:** check that "Show the marks card in the garage" is ticked in the menu, and select a tank from tier 5 up.
 - **No menu:** restart the game once after you copied the file.
 - **Still nothing:** [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues) and add the lines with `[lockdown_marks]` and `GUIFlash` from the game's log (`game.log` or `python.log` in the `World_of_Tanks` folder).
 
@@ -89,7 +108,7 @@ The [full guide](marks/README.txt) explains every setting. It is also in the ZIP
 
 The panel shows only your own numbers and changes nothing in the game. It sends nothing by itself.
 
-The menu has a Feedback tab for messages to LocKDowN5K_. **It is not connected yet in version 1.15.1**, so nothing leaves your computer from there; please open an issue instead. Once it is connected, a message is sent only when you press Send. It travels through [FormSubmit](https://formsubmit.co), which passes it on by e-mail and keeps a copy for 30 days.
+The menu has a Feedback tab for messages to LocKDowN5K_. A message is sent only when you press Send, and technical details go with it only while that box is ticked. It goes to [a small script](source/feedback-mail) in the Google account of LocKDowN5K_, which puts it into the mailbox there.
 
 ## How it was built
 
@@ -112,12 +131,12 @@ The entire project was built with **Claude Code** as the harness and **Claude Op
 
 ```
 marks/      the mod: Python 2.7 for the game, the menu's page, the pictures and the players' guide
-source/     the scripts that draw the pictures and pack the mod
+source/     the scripts that draw the pictures and pack the mod, and the one that receives the feedback
 download/   the finished ZIP
 docs/       the pictures on this page
 ```
 
-**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.15.1.wotmod` into the folder you name:
+**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.0.wotmod` into the folder you name:
 
 ```
 python source/build-marks.py .
@@ -128,11 +147,12 @@ python source/build-marks.py .
 ```
 npm install
 npm run draw:panel
+npm run draw:garage
 npm run draw:menu
 npm run squeeze
 ```
 
-`draw:panel` replaces all pictures of the panel, more than 11,000 of them. `squeeze` then makes the package about 15% smaller without a visible difference.
+`draw:panel` replaces all pictures of the panel, almost 14,000 of them, and `draw:garage` those of the card. `squeeze` then makes the package about 15% smaller without a visible difference.
 
 ## Thanks
 
@@ -144,7 +164,7 @@ npm run squeeze
 
 The code and the pictures are under the [MIT License](LICENSE). You may use, change and share them, also in your own mods, as long as you keep the copyright line and the licence text with them.
 
-The Twitch logo on the feedback postcard belongs to Twitch and is not part of this licence.
+The Twitch and GitHub logos on the feedback postcard belong to Twitch and GitHub and are not part of this licence.
 
 ---
 

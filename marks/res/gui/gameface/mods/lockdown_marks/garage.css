@@ -1,0 +1,64 @@
+/* The card with the gun marks, in the game's own garage page: so every name here begins with the mod's. garage.js works out the sizes and the places.
+   For what the page engine can do, see the top of menu.css. */
+.lockdown-marks-card {
+    position: fixed;
+    display: none;
+    z-index: 9001;
+    pointer-events: auto;
+}
+
+.lockdown-marks-live .lockdown-marks-slides {
+    transition: left 0.35s ease-out, width 0.35s ease-out;
+}
+
+.lockdown-marks-tip {
+    position: fixed;
+    display: none;
+    box-sizing: border-box;
+    width: 380rem;
+    padding: 12rem 16rem 14rem 16rem;
+    z-index: 9002;
+    pointer-events: none;
+    background-color: rgba(16, 24, 37, 0.97);
+    border: 1px solid #40536d;
+    color: #d3dce6;
+    font-family: PFDINMax;
+    font-size: 15rem;
+    font-weight: 400;
+    line-height: 20rem;
+    letter-spacing: 0.02em;
+    text-align: left;
+}
+
+/* the languages that need the game's other font */
+.lockdown-marks-tip-other {
+    font-family: Warhelios;
+    letter-spacing: 0;
+}
+
+.lockdown-marks-tip-name {
+    color: #ffffff;
+    font-size: 18rem;
+    font-weight: 700;
+    line-height: 24rem;
+}
+
+.lockdown-marks-tip-line {
+    margin-top: 6rem;
+}
+
+/* out of sight: pictures that are loading, and what a rem is measured with */
+.lockdown-marks-store, .lockdown-marks-ruler {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.lockdown-marks-ruler {
+    width: 100rem;
+}

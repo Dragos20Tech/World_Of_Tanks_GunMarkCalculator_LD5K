@@ -22,7 +22,7 @@ const crown = (x, y, k, c, gem = '') => at(x, y, k, `<path d="M-7 5L-8.600 -2.60
 
 const FLAGS = {
   // the marks as they are in the game
-  classic: rect(0, 0, W, H, '#18202d') + rect(0, 14.500, W, 11, '#33415a') + [14, 30, 46].map((x) => `<path d="M${x - 4} 11.500h8v17h-8Z" fill="#fff" stroke="#0d1420" stroke-width="2.400" stroke-linejoin="round" paint-order="stroke"/>` + rect(x - 4, 22, 8, 6.500, '#b9cbd9')).join(''),
+  classic: rect(0, 0, W, H, '#18202d') + rect(0, 14.500, W, 11, '#33415a') + [13, 30, 47].map((x) => `<path d="M${x - 5} 11.500h10v17h-10Z" fill="#fff" stroke="#0d1420" stroke-width="2.400" stroke-linejoin="round" paint-order="stroke"/>` + rect(x - 5, 22, 10, 6.500, '#b9cbd9')).join(''),
   ro: along('#002b7f', '#fcd116', '#ce1126'),
   de: across('#000000', '#dd0000', '#ffce00'),
   at: across('#c8102e', '#ffffff', '#c8102e'),

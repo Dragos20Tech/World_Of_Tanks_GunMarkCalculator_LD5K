@@ -1,24 +1,28 @@
 # -*- coding: utf-8 -*-
 """LocKDowN5K_'s marks of excellence panel for World of Tanks.
 
-In the garage it remembers the selected tank's percentage and average (the game does not give them in battle).
-In battle it works out, twice a second, where this battle would take them. It only shows your own numbers,
-changes nothing in the game, and goes online only to send a message that you write in its Feedback tab."""
+In the garage it shows a card with the selected tank's percentage and average and the damage its marks take, and
+remembers those numbers (the game does not give them in battle). In battle it works out, twice a second, where this
+battle would take them. It only shows your own numbers, changes nothing in the game, and goes online only to send a
+message that you write in its Feedback tab."""
 import codecs
 import json
 import os
 import traceback
 
 import BigWorld
-from lockdown_marks import feedback, hotkey, menu, settings
+from lockdown_marks import feedback, hotkey, menu, official, settings
 
-VERSION = '1.15.1'
+VERSION = '1.18.0'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
+NUMBERS = os.path.join(FOLDER, 'official.json')        # only there with an ID in official.py
 BROKEN = os.path.join(FOLDER, 'config_with_a_mistake.json')
 NEW = '.new'         # a file that is being written
 REST = 0.4          # seconds after the last turn of the mouse wheel before a new size is final
+READ = 1.5          # and before its number goes away
+FIRST = 5           # the lowest tier with marks
 ENOUGH = 50         # different errors in game.log: after so many the next ones say nothing new
 
 
@@ -51,6 +55,10 @@ class Marks(object):
         self.tanks = {}             # tank -> [percent, average, marks]
         self.unsaved = False        # there is something new in it
         self.view = None
+        self.card = None            # in the garage,
+        self.waiting = False        # until the client knows the page it needs
+        self.official = official.Official(self.guard, lambda: self.guard(self.new_numbers))
+        self.saving = None          # the call that saves what the player did on the card
         self.page = None            # Mod configurator, when it is installed
         self.menu = menu.Menu(self)
         self.post = feedback.Post(self)         # to LocKDowN5K_
@@ -65,6 +73,8 @@ class Marks(object):
         self.ctrl = False           # held in battle
         self.grip = None            # while the wheel turns: where the pointer is, and on which part of the panel
         self.resting = None         # the call that makes the new size final
+        self.reading = None         # and the one that hides its number
+        self.fought = False         # the panel showed in this battle, which still has to be counted
         self.errors = []            # the first one first
         self.christmas = self.themes = self.guard(settings.christmas)      # the days of the Christmas themes; themes: Mod configurator's page was made on one of them
         self.language = self.guard(self.find_language)
@@ -77,6 +87,7 @@ class Marks(object):
         if self.news and (self.listed or self.page):
             self.news.append('where_menu' if self.listed else 'where')
         self.guard(self.open_view)
+        self.guard(self.open_card)
         self.tick()
 
     def guard(self, job, *args):
@@ -103,6 +114,7 @@ class Marks(object):
         for path in (CONFIG, TANKS):
             self.guard(finish, path)
         self.guard(self.read_tanks)     # on its own: a damaged list must not cost the player the settings
+        self.guard(self.read_numbers)
         if not os.path.isfile(CONFIG):
             self.save_config()
             self.news.append('installed')
@@ -117,6 +129,17 @@ class Marks(object):
             # a damaged line costs only its own tank, and the garage knows that one soon
             self.tanks = dict((int(k), v) for k, v in saved.iteritems()
                               if k.isdigit() and isinstance(v, list) and len(v) == 3 and all(isinstance(n, (int, float)) for n in v))
+
+    def read_numbers(self):
+        if official.ID and os.path.isfile(NUMBERS):
+            with open(NUMBERS) as f:
+                self.official.take(json.load(f))
+
+    def new_numbers(self):
+        """Wargaming's own ones for a tank have come."""
+        write(NUMBERS, json.dumps(self.official.keep()))
+        if self.card:
+            self.card.tell()
 
     def read_config(self):
         """True when the file changed since the last time. It is read again in the garage, so no restart is needed."""
@@ -202,6 +225,9 @@ class Marks(object):
         if mod != settings.LINKAGE:
             return
         config = settings.clean(settings.from_page(new), self.config)
+        if config['pattern'] != self.config['pattern'] and all(config[mark] == self.config[mark] for mark in settings.MARKS):
+            config = settings.dress(dict(config, pattern=self.config['pattern']), config['pattern'])
+            BigWorld.callback(0, lambda: self.guard(self.fill_page))        # the colours the pattern brings
         if config != self.config:
             self.config = config
             self.restyle()
@@ -240,7 +266,7 @@ class Marks(object):
             self.news = ['no_guiflash']
             log(self.texts['no_guiflash'], 'https://github.com/CH4MPi/GUIFlash/releases')
             return
-        self.view = View(self.panel(1.0), self.keys((1920.0, 1080.0, 1.0)), self.config['x'], self.config['y'], not self.config['locked'], lambda x, y: self.guard(self.moved, x, y))
+        self.view = View(self.panel(1.0), self.keys((1920.0, 1080.0, 1.0)), self.number((1920.0, 1080.0, 1.0)), self.config['x'], self.config['y'], not self.config['locked'], lambda x, y: self.guard(self.moved, x, y))
         log(VERSION, 'loaded,', 'with' if self.listed else 'without', 'the mods list,', 'with' if self.page else 'without', 'Mod configurator')
 
     def panel(self, screen, config=None, keep=None):
@@ -248,11 +274,15 @@ class Marks(object):
         c = config or self.config
         mascot = self.kind if c['mascot_auto'] and self.kind else c['mascot']
         return Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', keep, [c[mark] for mark in settings.MARKS],
-                     mascot, c['gun'], c['digits'], c['big'], c['small'], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'], c['festive_motion'])
+                     mascot, c['gun'], c['digits'], c['big'], c['small'], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'], c['festive_motion'], c['pattern'])
 
     def keys(self, screen):
         from lockdown_marks.panel import Hint
         return Hint(self.texts['hint'], screen)
+
+    def number(self, screen):
+        from lockdown_marks.panel import Size
+        return Size(settings.stops('size'), self.config['digits'], screen)
 
     def fit(self, screen):
         """Another size, look or interface scale."""
@@ -264,6 +294,8 @@ class Marks(object):
     def restyle(self):
         """The settings changed. In the garage this prepares the panel for the next battle."""
         self.guard(self.menu.show_icon)
+        if self.card:
+            self.card.soon()
         self.last = None
         if not self.config['key']:
             self.hidden = self.held = False     # no key could bring the panel back
@@ -299,11 +331,14 @@ class Marks(object):
         return bool(self.view and self.view.shown and hotkey.resizing() and game.in_battle()) and not self.config['locked']
 
     def hint(self):
-        """While that is so, the keys show beside the panel."""
+        """While that is so, the keys show beside the panel, until the player knows them. After a turn of the wheel its size shows too."""
         from lockdown_marks import game
         if self.view and game.in_battle():
             self.ctrl = hotkey.down([-2])
-            self.view.hint(self.keys(game.screen()), self.ready(game) and not game.typing())
+            screen, guide = game.screen(), self.config['guide']
+            self.view.hint(self.keys(screen), guide and self.ready(game) and not game.typing())
+            reads = self.reading is not None and self.view.shown and not (self.ctrl and hotkey.dragging())
+            self.view.size(self.number(screen), self.config['size'] if reads else None, guide)
 
     def wheel(self, turn):
         """Ctrl and the mouse wheel over the panel, in battle: it grows or shrinks around the pointer. True when it did."""
@@ -320,6 +355,9 @@ class Marks(object):
                 return False
             self.grip = at, across, down        # kept while the pointer stays, so back at the old size it is back in the old place
         _, across, down = self.grip
+        if self.reading is not None:
+            BigWorld.cancelCallback(self.reading)
+        self.reading = BigWorld.callback(READ, self.read)
         size = settings.step('size', self.config['size'], turn > 0)
         if size != self.config['size']:
             shape = self.panel(screen[2], dict(self.config, size=size))
@@ -330,6 +368,8 @@ class Marks(object):
                 BigWorld.cancelCallback(self.resting)
             self.resting = BigWorld.callback(REST, self.rested)
             self.battle(game)
+        else:
+            self.hint()         # it cannot get any bigger or smaller: the number says so
         return True
 
     def rested(self):
@@ -337,6 +377,80 @@ class Marks(object):
         self.grip = self.resting = None
         for job in (self.step, self.save_config, self.fill_page):
             self.guard(job)
+
+    def read(self):
+        """The player has seen the new size."""
+        self.reading = None
+        self.guard(self.hint)
+
+    # the card in the garage
+
+    def open_card(self):
+        """It needs openwg_gameface and a client whose garage page takes parts from mods. Without them there is no card."""
+        waited, self.waiting = self.waiting, False
+        try:
+            from lockdown_marks import garage, window
+        except ImportError as e:
+            log('no card in the garage:', e)
+            return
+        number = window.layout()
+        if number is None:
+            self.waiting = True             # maybe the client only learns them a moment later: step() tries again until the player is in
+            if not waited:
+                log('no card in the garage yet: the client does not know the pages of the panel')
+            return
+        self.card = garage.Garage(self.guard, self.card_state, self.card_action)
+        self.card.join(number)
+
+    def card_shape(self, screen, config=None):
+        from lockdown_marks.card import Card
+        c = config or self.config
+        return Card(c['garage_size'], screen, c['colour'], c['garage_background'], c['garage_mascot'], self.kind if c['mascot_auto'] and self.kind else c['mascot'], c['gun'], c['digits'],
+                    [c[k] for k in settings.GARAGE_MARKS], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'])
+
+    def card_scene(self, screen, config, tank, percent, average, marks):
+        """The card for the page: in the garage, and in the menu while the player changes it. tank: its number, or None for an example."""
+        from lockdown_marks import card, core
+        shape, table = self.card_shape(screen, config), self.official.numbers(tank) if tank else None
+        guess = core.estimate(percent, average) if percent >= card.SURE else {}
+        scene = shape.scene(percent, average, marks, table or guess, table is not None)
+        near = lambda box: [round(n, 4 if i == 5 else 2) if isinstance(n, float) else n for i, n in enumerate(box)]
+        return {'scene': dict((part, near(box)) for part, box in scene.iteritems()), 'size': (shape.width, shape.height), 'rise': shape.rise}, table, guess
+
+    def card_state(self):
+        """What the page in the garage has to know now."""
+        from lockdown_marks import card, game, garage
+        c, tank = self.config, game.tank()
+        if not c['garage'] or not tank or tank[1] < FIRST or not garage.plain():
+            return {'shown': False}
+        self.kind = self.guard(game.kind)
+        state, table, guess = self.card_scene(game.screen()[2], c, game.garage()[0], *tank[2:])
+        about = [tank[0]] + self.menu.words_for(tank[0], tank[2:], table, sure=bool(table or guess))
+        if guess and table is None:
+            about.append(self.texts['garage_note'])
+        if not c['garage_locked']:
+            about.append(self.texts['garage_help'])
+        return dict(state, shown=True, parts=card.PARTS, about=about, language=self.speaks, place=c['garage_place'], locked=c['garage_locked'], rows=self.guard(garage.rows) or 1)
+
+    def card_action(self, order):
+        """The player moved the card, or made it bigger or smaller."""
+        c = self.config
+        if c['garage_locked']:
+            return
+        if order['do'] == 'place':
+            new = {'garage_place': [order['x'], order['y']]}
+        elif order['do'] == 'size':
+            new = {'garage_size': settings.step('garage_size', c['garage_size'], order['more'])}
+        else:
+            return
+        self.config = settings.clean(new, c)
+        self.card.tell()
+        if self.saving is None:
+            self.saving = BigWorld.callback(REST, self.save_card)
+
+    def save_card(self):
+        self.saving = None
+        self.keep_config()
 
     def tick(self):
         battle = self.guard(self.step)
@@ -347,12 +461,16 @@ class Marks(object):
         if BigWorld.player() is None or game.in_battle():
             self.menu.close()
         if BigWorld.player() is None:
+            if self.waiting:
+                self.guard(self.open_card)
             return False
         if game.in_battle():
             if self.view:
                 self.battle(game)
             return True
         self.garage(game)
+        if self.card:
+            self.guard(self.card.tell)
         return False
 
     def garage(self, game):
@@ -376,6 +494,18 @@ class Marks(object):
             text, self.news = ' '.join(self.texts[n] for n in self.news), []
             game.notify(text)
         self.read_file()
+        if self.fought and not self.menu.is_open():
+            self.count()
+
+    def count(self):
+        """A battle with the panel is over: after the first few, the player knows the keys."""
+        self.fought = False
+        config = settings.fought(self.config)
+        if config != self.config:
+            self.config = config
+            self.fill_page()
+            if not self.broken:         # a file with a mistake stays until the player has something to save
+                self.guard(self.save_config)
 
     def battle(self, game):
         from lockdown_marks import core
@@ -399,6 +529,7 @@ class Marks(object):
             if model['damage'] > self.damage and c['reactions']:
                 BigWorld.callback(0.2, lambda: self.guard(self.view.react, new_mark))
             self.damage = model['damage']
+        self.fought = True
         if c['reactions']:
             self.view.pass_time()
 

@@ -6,11 +6,12 @@ colours and the digits the player has chosen, so an explanation always shows the
 from lockdown_marks import art, core, panel, settings
 
 WIDE, HIGH, GAP = 456.0, 148.0, 8.0         # rem: the whole picture, and what is between its scenes
-LOOK = ('colour', 'mascot', 'mascot_auto', 'gun', 'digits', 'big', 'small', 'theme', 'festive_hat', 'festive_gun') + settings.MARKS       # what the scenes take from the player; the rest is normal
+LOOK = ('colour', 'mascot', 'mascot_auto', 'gun', 'digits', 'big', 'small', 'theme', 'festive_hat', 'festive_gun', 'pattern') + settings.MARKS       # what the scenes take from the player; the rest is normal
 HEAD, BARREL = ('collar', 'tie') + panel.FIGURE, ('plate', 'trim', 'barrel', 'fill', 'cover', 'tip', 'ring1', 'ring2', 'ring3') + panel.BURSTS + panel.MIXED[:12]
 # percent, average, damage and marks of the tanks in the scenes
 USUAL, FAR, NEW_MARK, FIVE = (84.93, 4217, 4343, 1), (76.4, 3105, 3420, 1), (84.93, 4217, 4960, 1), (91.6, 4630, 6250, 2)
 MARKS = ((62.4, 3105, 3420, 0), (96.4, 3650, 4120, 3), (94.93, 3650, 5480, 2))
+NATIONS = ('ussr', 'germany', 'italy')      # whose marks stand for all patterns
 LEFT, MIDDLE, BIG = 9, 73.8, 0.735          # where the panel is in a scene of its own: its left edge, its middle, its size
 
 
@@ -73,8 +74,8 @@ class View(object):
         return x - 2, y - 2, max(b[0] + b[2] for b in boxes) - x + 3, max(b[1] + b[3] for b in boxes) - y + 4
 
 
-def lesson(key, make, draft):
-    """The scenes that explain a setting. make(screen, settings, keep) gives a panel.Panel."""
+def lesson(key, make, draft, hint='hint'):
+    """The scenes that explain a setting. make(screen, settings, keep) gives a panel.Panel. hint: the picture of the keys in the player's language."""
     def view(battle=USUAL, **changes):
         return View(make, draft, battle, **changes)
 
@@ -132,6 +133,8 @@ def lesson(key, make, draft):
         return [shown(moving(v) if v.shape.lively else v, middle=88) for v in [view(**more) for more in both]]
     if key == 'marks':
         return [Scene().draw(view(battle, **plain), -168, 20, 1.2, BARREL) for battle in MARKS]
+    if key == 'pattern':
+        return [Scene().draw(view(MARKS[1], **dict(plain, pattern=nation, **settings.painted(nation))), -168, 20, 1.2, BARREL) for nation in NATIONS]
     if key == 'background':
         return [shown(view()), shown(view(background=0))]
     if key in ('show_change', 'show_damage'):
@@ -148,6 +151,13 @@ def lesson(key, make, draft):
     v = view()
     if key == 'locked':
         return [shown(v), shown(v, 0.64, 34, 95.4).gone(12, 14, 150, 52)]
+    if key == 'guide':                          # the keys under the panel, and then only the place where they were
+        scenes, sharp, k = [shown(v, 0.62, 24, 42) for _ in range(2)], 150, 0.62
+        w, h = [n * 100.0 / sharp * k for n in art.BOXES[sharp][hint][2:]]
+        x, y = 24 + (v.shape.width * v.k * k - w) / 2, 42 + v.shape.height * v.k * k / 2 + 3
+        scenes[0].parts.append(('%d/%s' % (sharp, hint), x, y, w, h, 1))
+        scenes[1].gone(x, y, w, h)
+        return scenes
     if key == 'key':
         return [shown(v, middle=99.8), Scene().gone(31, 69, 188, 64)]
     if key == 'only_random_battles':
@@ -155,7 +165,7 @@ def lesson(key, make, draft):
     raise KeyError(key)
 
 
-BACKS = {'marks': 'back3', 'mascot_auto': 'back3', 'reactions': 'back_reactions', 'sunglasses': 'back_sunglasses', 'only_random_battles': 'back_only_random_battles'}
+BACKS = {'marks': 'back3', 'pattern': 'back3', 'mascot_auto': 'back3', 'reactions': 'back_reactions', 'sunglasses': 'back_sunglasses', 'only_random_battles': 'back_only_random_battles'}
 FRONTS = ('size', 'reactions', 'sunglasses', 'locked', 'key', 'only_random_battles', 'mascot_auto')
 
 
@@ -164,9 +174,9 @@ def pictures(key):
     return 'tip_%s.png' % BACKS.get(key, 'back2'), 'tip_front_%s.png' % key if key in FRONTS else ''
 
 
-def answer(key, make, draft):
+def answer(key, make, draft, hint='hint'):
     """All of it, for the page."""
     back, front = pictures(key)
     near = lambda box: tuple(round(n, 4 if i == 5 else 2) if isinstance(n, float) else n for i, n in enumerate(box))  # the sixth is how solid it is: a mixed colour needs it exactly
     return {'key': key, 'back': back, 'front': front,
-            'scenes': [dict((name, map(near, getattr(s, name))) for name in ('under', 'parts', 'lost', 'over')) for s in lesson(key, make, draft)]}
+            'scenes': [dict((name, map(near, getattr(s, name))) for name in ('under', 'parts', 'lost', 'over')) for s in lesson(key, make, draft, hint)]}

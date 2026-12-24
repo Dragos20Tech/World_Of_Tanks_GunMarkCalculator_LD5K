@@ -1,4 +1,4 @@
-// The pictures of the marks panel's own menu: the battlefield behind the preview. The icons are in menu-icons.js.
+// The pictures of the marks panel's own menu: the battlefield behind the preview, and the garage behind the one of the card. The icons are in menu-icons.js.
 //   node source/menu-art.js   writes marks/res/gui/maps/mods/lockdown_marks/*.png
 const fs = require('fs'), path = require('path'), Q = require('./raster2');
 const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks');
@@ -47,7 +47,34 @@ function valley() {
   for (let i = 0; i < 16; i++) { const x = i % 2 ? rnd(10, 236) : rnd(446, 600), y = rnd(508, 546); v += `<circle cx="${x}" cy="${y}" r="2.600" fill="${i % 3 ? '#e9e2c6' : '#e5b44b'}"/>`; }
   return v + `<path d="M0 0H${VW}V${VH}H0Z" fill="url(#vdusk)"/>`;
 }
+/* the garage in the evening: warm lamps over a concrete floor, a parked tank at the left and stores at the right. 1040 x 280; the card stands in the middle of it */
+function hangar() {
+  const GW = 1040, GH = 280, FLOOR = 186, light = (x, w, o) => `<path d="M${x - 7} 30L${x - w} ${FLOOR + 26}H${x + w}L${x + 7} 30Z" fill="url(#hbeam)" opacity="${o}"/>`;
+  let g = `<defs><linearGradient id="hwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#28313c"/><stop offset=".62" stop-color="#4a5866"/><stop offset="1" stop-color="#5f6d79"/></linearGradient><linearGradient id="hfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b8c86"/><stop offset=".35" stop-color="#6c7074"/><stop offset="1" stop-color="#41474f"/></linearGradient><linearGradient id="hbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a6" stop-opacity=".62"/><stop offset="1" stop-color="#ffe3a6" stop-opacity="0"/></linearGradient><radialGradient id="hpool" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe9bd" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9bd" stop-opacity="0"/></radialGradient><linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b7fa3"/><stop offset=".6" stop-color="#e0a878"/><stop offset="1" stop-color="#f3cf94"/></linearGradient><linearGradient id="hdark" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0e151d" stop-opacity=".45"/><stop offset=".2" stop-color="#0e151d" stop-opacity="0"/><stop offset=".8" stop-color="#0e151d" stop-opacity="0"/><stop offset="1" stop-color="#0e151d" stop-opacity=".5"/></linearGradient></defs>
+<path d="M0 0H${GW}V${FLOOR}H0Z" fill="url(#hwall)"/>`;
+  for (let x = 0; x < GW; x += 26) g += `<path d="M${x} 0V${FLOOR}" stroke="#1f2832" stroke-width="1.4" opacity=".5"/><path d="M${x + 1.6} 0V${FLOOR}" stroke="#8496a6" stroke-width=".8" opacity=".28"/>`;
+  // the open gate: evening outside, with a wood
+  g += `<path d="M386 ${FLOOR}V62Q386 50 398 50H642Q654 50 654 62V${FLOOR}Z" fill="url(#hsky)"/>`;
+  seed = 17; g += `<path d="M386 150Q440 136 500 146T654 138V${FLOOR}H386Z" fill="#6d7358"/>`; for (let x = 392; x < 652; x += rnd(9, 16)) g += poplar(x, 156 + rnd(-2, 3), rnd(18, 34), x % 2 > 1 ? '#4b5642' : '#58624b');
+  g += `<path d="M386 168Q520 158 654 170V${FLOOR}H386Z" fill="#8a8560"/><path d="M380 ${FLOOR}V62Q380 44 398 44H642Q660 44 660 62V${FLOOR}" fill="none" stroke="#222b35" stroke-width="11"/><path d="M380 ${FLOOR}V62Q380 44 398 44H642Q660 44 660 62V${FLOOR}" fill="none" stroke="#e7b93c" stroke-width="5" stroke-dasharray="13 13"/>`;
+  for (const [x, w] of [[96, 74], [196, 74], [296, 58], [700, 58], [784, 74], [884, 74]]) g += `<path d="M${x} 44h${w}v40h-${w}Z" fill="#f0cf93" stroke="#222b35" stroke-width="5"/><path d="M${x + w / 3} 44v40M${x + w * 2 / 3} 44v40M${x} 64h${w}" stroke="#222b35" stroke-width="2.6"/>`;
+  g += `<path d="M0 0H${GW}V13H0Z" fill="#161e27"/><path d="M0 13H${GW}V18H0Z" fill="#3d4a57"/>`; for (let x = -20; x < GW; x += 52) g += `<path d="M${x} 18l26 -18l26 18" fill="none" stroke="#3d4a57" stroke-width="3"/>`;
+  g += `<path d="M0 ${FLOOR}H${GW}V${GH}H0Z" fill="url(#hfloor)"/><path d="M386 ${FLOOR}H654L760 ${GH}H280Z" fill="#f3cf94" opacity=".22"/><path d="M0 ${FLOOR}H${GW}V${FLOOR + 3}H0Z" fill="#20282f" opacity=".55"/>`;
+  for (const x of [-60, 150, 360, 520, 680, 890, 1100]) g += `<path d="M${520 + (x - 520) * .92} ${FLOOR + 4}L${520 + (x - 520) * 1.5} ${GH}" stroke="#343b43" stroke-width="1.6" opacity=".55"/>`;
+  g += `<path d="M0 224H${GW}" stroke="#343b43" stroke-width="1.6" opacity=".5"/>`;
+  for (const [x, w] of [[180, 118], [860, 118]]) g += light(x, w, .85) + `<ellipse cx="${x}" cy="${FLOOR + 26}" rx="${w * 1.15}" ry="24" fill="url(#hpool)"/><path d="M${x} 13V22" stroke="#161e27" stroke-width="3"/><path d="M${x - 17} 34Q${x - 14} 21 ${x} 21T${x + 17} 34Z" fill="#20303c"/><path d="M${x - 13} 34h26v3h-26Z" fill="#fff4d2"/>`;
+  // a tank that rests, seen from the side
+  const T0 = '#2b3a3c', T1 = '#3f5553', T2 = '#5d7a74';
+  g += `<ellipse cx="184" cy="214" rx="128" ry="9" fill="#12181f" opacity=".5"/><path d="M196 144L322 137V142L196 153Z" fill="${T1}"/><path d="M318 134h15v11h-15Z" fill="${T0}"/><path d="M130 163L142 139Q146 132 156 131L194 129Q206 129 213 138L226 163Z" fill="${T1}"/><path d="M142 139Q146 132 156 131L194 129Q206 129 213 138L215 141Z" fill="${T2}"/><path d="M158 131v-6h20v5" fill="${T0}"/><path d="M76 182L90 163H270L302 176L296 188H80Z" fill="${T1}"/><path d="M90 163H270L280 167H87Z" fill="${T2}"/><path d="M70 188Q66 182 78 180H292Q306 182 300 191L286 210Q283 214 276 214H100Q93 214 90 210Z" fill="#1c262b"/>`;
+  for (let i = 0; i < 6; i++) g += `<circle cx="${106 + i * 33}" cy="200" r="13" fill="${T0}"/><circle cx="${106 + i * 33}" cy="200" r="8.500" fill="${T1}"/><circle cx="${106 + i * 33}" cy="200" r="3" fill="#1c262b"/>`;
+  g += `<path d="M80 182H298" stroke="${T2}" stroke-width="2.6" stroke-dasharray="7 3" opacity=".8"/>`;
+  // crates, a barrel and shells
+  const crate = (x, y, w, h) => `<path d="M${x} ${y - h}h${w}v${h}h-${w}Z" fill="#7c623f" stroke="#2f2517" stroke-width="2.4"/><path d="M${x + 4} ${y - h + 4}h${w - 8}v${h - 8}h-${w - 8}ZM${x + 4} ${y - 4}L${x + w - 4} ${y - h + 4}" fill="none" stroke="#a5875a" stroke-width="2.6"/>`;
+  g += `<ellipse cx="862" cy="213" rx="116" ry="8" fill="#12181f" opacity=".45"/>` + crate(764, 212, 54, 40) + crate(820, 212, 46, 34) + crate(778, 172, 44, 32) + `<path d="M880 174h34v38h-34Z" fill="#8e3b34" stroke="#2f1512" stroke-width="2.4"/><path d="M880 184h34M880 201h34" stroke="#2f1512" stroke-width="2.4"/><ellipse cx="897" cy="174" rx="17" ry="4.500" fill="#b35a50" stroke="#2f1512" stroke-width="2.4"/>`;
+  for (let i = 0; i < 4; i++) g += `<path d="M${928 + i * 13} 212V186Q${928 + i * 13} 176 ${933.500 + i * 13} 170Q${939 + i * 13} 176 ${939 + i * 13} 186V212Z" fill="#c99b3a" stroke="#3a2a10" stroke-width="1.8"/><path d="M${928 + i * 13} 186Q${928 + i * 13} 176 ${933.500 + i * 13} 170Q${939 + i * 13} 176 ${939 + i * 13} 186Z" fill="#59646c"/>`;
+  return g + `<path d="M0 0H${GW}V${GH}H0Z" fill="url(#hdark)"/>`;
+}
 const G2 = (inner, x, y) => `<g transform="translate(${x} ${y})">${inner}</g>`;
 
-if (require.main === module) { fs.mkdirSync(out, { recursive: true }); save('stage.png', s, [0, 0, W, H], W * 2, H * 2, 2); save('stage_tall.png', valley(), [0, 0, 760, 560], 1520, 1120, 2); }
+if (require.main === module) { fs.mkdirSync(out, { recursive: true }); save('stage.png', s, [0, 0, W, H], W * 2, H * 2, 2); save('stage_tall.png', valley(), [0, 0, 760, 560], 1520, 1120, 2); save('hangar.png', hangar(), [0, 0, 1040, 280], 2080, 560, 2); }
 module.exports = { stage: s };
