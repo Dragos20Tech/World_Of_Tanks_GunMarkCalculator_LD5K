@@ -1,11 +1,11 @@
-LocKDowN's MoE Calculator (marks of excellence), version 1.18.0
+LocKDowN's MoE Calculator (marks of excellence), version 1.18.1
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the
    two do not overlap. Do this first: the installer can clear the mods folder.
-3. Copy  lockdown5k.marks_1.18.0.wotmod  into  World_of_Tanks\mods\<version>\
+3. Copy  lockdown5k.marks_1.18.1.wotmod  into  World_of_Tanks\mods\<version>\
    <version> is the folder with the highest number, for example 2.4.2.2
    If an older  lockdown5k.marks_...  file is there, delete it. Your settings are kept.
 4. The panel is drawn by GUIFlash, a free helper that many mods share. Look in the same folder (and the folders

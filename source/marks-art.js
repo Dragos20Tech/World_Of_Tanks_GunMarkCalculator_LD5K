@@ -164,7 +164,8 @@ const room = (a, k) => { const x = Math.floor(a.x * k + 1e-9), y = Math.floor(a.
 // a share of the pictures of one size: { n, bytes }. The largest size is only for digits.
 const festive = new RegExp(`^(plate|barrel|trim|topper|spark|goal).*_(${T.NAMES.join('|')})`);
 const free = () => { if (global.gc) global.gc(); return new Promise((done) => setImmediate(() => setImmediate(done))); }; // the renderer gives a picture's memory back only when the program pauses
-const size = async (z, out, part, parts, only = '') => {
+const root = path.join(__dirname, '..', 'marks', 'res'), out = path.join(root, 'gui', 'maps', 'icons', 'lockdown_marks');
+const size = async (z, part, parts, only = '') => {
   await free();
   const dir = path.join(out, String(z)), k = z / 100; let n = 0, bytes = 0, most = 0; fs.mkdirSync(dir, { recursive: true });
   for (const [nm, a] of Object.entries(art).filter(([nm], i) => i % parts === part && made(nm, z) && new RegExp(only || '').test(nm))) { const over = z === 300 || festive.test(nm) && z > 125 ? 5 : 8, [x0, y0, w, h] = room(a, k), b = Q.png(Q.unpremul(Q.down(Q.px(a.svg, [x0 / k, y0 / k, w / k, h / k], w * over, h * over, HINTS[nm] || []), w * over, h * over, over)), w, h); fs.writeFileSync(path.join(dir, nm + '.png'), b); n++; bytes += b.length; most = Math.max(most, process.memoryUsage().rss); if (n % (z < 150 ? 8 : 4) === 0) await free();  }
@@ -172,10 +173,10 @@ const size = async (z, out, part, parts, only = '') => {
 };
 // each share in a process of its own
 const { fork } = require('child_process');
-if (require.main === module && process.argv[2] === '--share') size(...JSON.parse(process.argv[3])).then((a) => process.send(a, () => process.exit(0)));
+if (require.main === module && process.argv[2] === '--share') process.once('message', (job) => size(...job).then((a) => process.send(a, () => process.exit(0))).catch((e) => { console.error(e); process.exit(1); }));
 else if (require.main === module) (async () => { // several of them at the same time
-  const root = path.join(__dirname, '..', 'marks', 'res'), out = path.join(root, 'gui', 'maps', 'icons', 'lockdown_marks'), boxes = {}, only = process.argv[2]; let n = 0, bytes = 0, most = 0; if (!only) fs.rmSync(out, { recursive: true, force: true });
-  const jobs = only === '--places' ? [] : DIGIT_SIZES.flatMap((z) => { const k = { 75: 2, 100: 3, 125: 4, 150: 5, 200: 8, 300: 2 }[z]; return Array.from({ length: k }, (_, i) => [z, out, i, k, only]); }), one = (job) => new Promise((done, failed) => { let answer; fork(__filename, ['--share', JSON.stringify(job)], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error(`share ${job} ended with ${code}`)))); });
+  const boxes = {}, only = process.argv[2]; let n = 0, bytes = 0, most = 0; if (!only) fs.rmSync(out, { recursive: true, force: true });
+  const jobs = only === '--places' ? [] : DIGIT_SIZES.flatMap((z) => { const k = { 75: 2, 100: 3, 125: 4, 150: 5, 200: 8, 300: 2 }[z]; return Array.from({ length: k }, (_, i) => [z, i, k, only]); }), one = (job) => new Promise((done, failed) => { let answer; const worker = fork(__filename, ['--share'], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error(`share ${job} ended with ${code}`)))); worker.send(job); });
   const take = async () => { for (let job; (job = jobs.pop());) { const a = await one(job); n += a.n; bytes += a.bytes; most = Math.max(most, a.most); } }; await Promise.all(Array.from({ length: 9 }, take));
   if (only && only !== '--places') return console.log(n, 'pictures');
   for (const z of SIZES) { const b = boxes[z] = {}; for (const [nm, a] of Object.entries(art)) if (plain(nm) === nm && !letter(nm) && !/^(head|sign|minisign)_/.test(nm)) b[nm] = room(a, z / 100); b.sign = room(art.sign_ussr_on, z / 100); b.minisign = room(art.minisign_ussr, z / 100); }

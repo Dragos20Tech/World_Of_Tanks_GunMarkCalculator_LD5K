@@ -6,7 +6,7 @@
 
 ### [⬇ Download the mod (ZIP, 30 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.18.0, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.18.1, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
@@ -66,7 +66,7 @@ The patterns are drawn for this panel after the marks in the game; they are not 
 
 1. Close the game.
 2. If you use a modpack such as Aslain's, run its installer and untick any other marks of excellence calculator, so the two do not overlap. Do this first, because the installer can clear the mods folder.
-3. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy `lockdown5k.marks_1.18.0.wotmod` from it into `World_of_Tanks\mods\<version>\`. That is the folder with the highest number, for example `2.4.2.2`. If an older `lockdown5k.marks_…` file is there, delete it; your settings are kept.
+3. [Download the ZIP](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip) and copy `lockdown5k.marks_1.18.1.wotmod` from it into `World_of_Tanks\mods\<version>\`. That is the folder with the highest number, for example `2.4.2.2`. If an older `lockdown5k.marks_…` file is there, delete it; your settings are kept.
 4. Check that **GUIFlash** is there too: a file whose name starts with `gambiter.guiflash`, in the same folder or in one inside it. The panel is drawn by it. If it is missing, get it from [its releases page](https://github.com/CH4MPi/GUIFlash/releases) and copy it to the same place.
 5. Start the game and stay in the garage for a few seconds with your tank selected. Then play a random battle.
 
@@ -136,7 +136,7 @@ download/   the finished ZIP
 docs/       the pictures on this page
 ```
 
-**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.0.wotmod` into the folder you name:
+**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.1.wotmod` into the folder you name:
 
 ```
 python source/build-marks.py .

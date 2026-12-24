@@ -1,5 +1,5 @@
 // The flags of the marks panel's menu: one click gives the three marks a country's colours. Which colours those are is in lockdown_marks/settings.py.
-//   node source/flags.js [folder [country ...]]   writes flag_<country>.png (120 x 80 for a place of 60 x 40) into the mod
+//   node source/flags.js [country ...]   writes flag_<country>.png (120 x 80 for a place of 60 x 40) into the mod
 // Every flag is drawn on 60 x 40. Coats of arms are a hint of the real ones: they are ten pixels high here.
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), W = 60, H = 40;
 const rect = (x, y, w, h, c) => `<path d="M${x} ${y}h${w}v${h}h${-w}Z" fill="${c}"/>`, disc = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -10,7 +10,7 @@ const star = (x, y, r, c, points = 5, inner = .382, turn = 0) => `<path d="${Arr
 const nordic = (field, ...arms) => rect(0, 0, W, H, field) + arms.map(([w, c]) => rect(21.5 - w / 2, 0, w, H, c) + rect(0, 20 - w / 2, W, w, c)).join('');
 const shield = (x, y, w, h, c, inside = '', edge = '') => { const d = `M${x - w / 2} ${y - h / 2}h${w}v${h * .5}q0 ${h * .32} ${-w / 2} ${h * .5}q${-w / 2} ${-h * .18} ${-w / 2} ${-h * .5}Z`, k = 'k' + Math.round((x * 7 + y) * 100); return `<path d="${d}" fill="${c}"/><clipPath id="${k}"><path d="${d}"/></clipPath><g clip-path="url(#${k})">${inside}</g>` + (edge ? `<path d="${d}" fill="none" stroke="${edge}" stroke-width=".9"/>` : ''); };
 const union = (w, h) => { const r = '#c8102e', b = '#012169', l = Math.hypot(w, h), t = h / 40; return `<clipPath id="u${w}"><path d="M0 0H${w}V${h}H0Z"/></clipPath><g clip-path="url(#u${w})">${rect(0, 0, w, h, b)}<path d="M0 0L${w} ${h}M${w} 0L0 ${h}" stroke="#fff" stroke-width="${8 * t}"/>`
-  + [[0, 0, 1], [w, h, 1], [w, 0, -1], [0, h, -1]].map(([x, y]) => { const dx = (w / 2 - x) / l * 2, dy = (h / 2 - y) / l * 2, s = 1.35 * t, sx = x < w / 2 === y < h / 2 ? 1 : 1; return `<path d="M${x - dy * s * sx} ${y + dx * s * sx}L${w / 2 - dy * s * sx} ${h / 2 + dx * s * sx}" stroke="${r}" stroke-width="${2.7 * t}"/>`; }).join('')
+  + [[0, 0, 1], [w, h, 1], [w, 0, -1], [0, h, -1]].map(([x, y]) => { const dx = (w / 2 - x) / l * 2, dy = (h / 2 - y) / l * 2, s = 1.35 * t; return `<path d="M${x - dy * s} ${y + dx * s}L${w / 2 - dy * s} ${h / 2 + dx * s}" stroke="${r}" stroke-width="${2.7 * t}"/>`; }).join('')
   + `<path d="M${w / 2} 0V${h}M0 ${h / 2}H${w}" stroke="#fff" stroke-width="${13.4 * t}"/><path d="M${w / 2} 0V${h}M0 ${h / 2}H${w}" stroke="${r}" stroke-width="${8 * t}"/></g>`; };
 const crescent = (x, y, r, c, back) => disc(x, y, r, c) + disc(x + r * .25, y, r * .8, back);
 
@@ -86,4 +86,4 @@ const png = (svg) => { const k = 2, over = 4, z = k * over, m = 4, w = W * z, h 
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = Math.max(R - x - .5, x + .5 - w + R, 0), dy = Math.max(R - y - .5, y + .5 - h + R, 0); if (dx * dx + dy * dy <= R * R) { const a = ((y + m * z) * (w + 2 * m * z) + x + m * z) * 4; all.set(p.subarray(a, a + 4), (y * w + x) * 4); } }
   return Q.png(Q.unpremul(Q.down(all, w, h, over)), W * k, H * k); };
 module.exports = { FLAGS, png };
-if (require.main === module) { const only = process.argv.slice(3), out = process.argv[2] || path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); fs.mkdirSync(out, { recursive: true }); for (const [k, s] of Object.entries(FLAGS)) if (!only.length || only.includes(k)) fs.writeFileSync(path.join(out, 'flag_' + k + '.png'), png(s)); console.log(only.length || Object.keys(FLAGS).length, 'flags'); }
+if (require.main === module) { const only = process.argv.slice(2), out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); fs.mkdirSync(out, { recursive: true }); for (const [k, s] of Object.entries(FLAGS)) if (!only.length || only.includes(k)) fs.writeFileSync(path.join(out, 'flag_' + k + '.png'), png(s)); console.log(only.length || Object.keys(FLAGS).length, 'flags'); }

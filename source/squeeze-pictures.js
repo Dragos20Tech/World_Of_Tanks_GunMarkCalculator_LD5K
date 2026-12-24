@@ -1,8 +1,8 @@
-// Makes the mod's pictures smaller: node source/squeeze-pictures.js <folder> [worker number, workers]
+// Makes the mod's pictures smaller: node source/squeeze-pictures.js
 // A picture with many colours gets the 256 that fit it best, if every pixel then stays close enough to what it was that nobody can see it (NEAR: at most, and on
 // average, out of 255, by what shows of it: a see-through pixel counts less). If not, red, green and blue are only rounded by at most 1. Then it is packed in a few ways,
 // and the smallest is kept after it was unpacked and compared. A picture with few colours never changes.
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), { fork } = require('child_process'), [, , root, me, all] = process.argv, SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), { fork } = require('child_process'), root = path.join(__dirname, '..', 'marks', 'res', 'gui'), SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 const crc = (b) => { const t = Buffer.alloc(4); t.writeUInt32BE(zlib.crc32(b)); return t; }, chunk = (type, data) => { const n = Buffer.alloc(4), b = Buffer.concat([Buffer.from(type), data]); n.writeUInt32BE(data.length); return Buffer.concat([n, b, crc(b)]); };
 const paeth = (a, b, c) => { const p = a + b - c, x = Math.abs(p - a), y = Math.abs(p - b), z = Math.abs(p - c); return x <= y && x <= z ? a : y <= z ? b : c; };
 function decode(f) {            // to 8-bit RGBA
@@ -42,7 +42,7 @@ function squeeze(f) {
   if (seen.size <= 256) { const list = [...seen.keys()].sort((a, b) => (a & 255) - (b & 255) || a - b), plte = Buffer.alloc(list.length * 3), trns = Buffer.alloc(list.filter((c) => (c & 255) < 255).length), ix = Buffer.alloc(w * h); list.forEach((c, i) => { seen.set(c, i); plte.writeUIntBE(c >>> 8, i * 3, 3); if (i < trns.length) trns[i] = c & 255; }); for (let i = 0; i < ix.length; i++) ix[i] = seen.get(px.readUInt32BE(i * 4)); tries.push(pack(w, h, w, 1, ix, 8, 3, [chunk('PLTE', plte), ...(trns.length ? [chunk('tRNS', trns)] : [])])); }
   const best = tries.sort((a, b) => a.length - b.length)[0], again = decode(best); if (again.w !== w || again.h !== h || !again.px.equals(px)) throw Error('a pixel changed'); return best.length < f.length ? best : f;
 }
-const list = []; if (require.main === module) (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.png')) list.push(p); } })(root); list.sort();
+const list = []; if (require.main === module) (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.png')) list.push(p); } })(root); list.sort((a, b) => a.localeCompare(b)); // the same for every worker
 module.exports = { decode, few, squeeze };
-if (require.main !== module) { /* only for a look */ } else if (me === undefined) { const N = 9; let before = 0, after = 0, left = N; for (let i = 0; i < N; i++) fork(__filename, [root, i, N]).on('message', (m) => { before += m[0]; after += m[1]; }).on('exit', (c) => { if (c) process.exitCode = 1; if (!--left) console.log(`${list.length} pictures: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB`); }); }
-else { let a = 0, b = 0; list.forEach((p, i) => { if (i % all !== +me) return; const f = fs.readFileSync(p), g = squeeze(f); a += f.length; b += g.length; if (g !== f) fs.writeFileSync(p, g); }); process.send([a, b]); }
+if (require.main !== module) { /* only for a look */ } else if (process.argv[2] !== '--share') { const N = 9; let before = 0, after = 0, left = N; for (let i = 0; i < N; i++) { const worker = fork(__filename, ['--share']).on('message', (m) => { before += m[0]; after += m[1]; }).on('exit', (c) => { if (c) process.exitCode = 1; if (!--left) console.log(`${list.length} pictures: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB`); }); worker.send([i, N]); } }
+else process.once('message', ([me, all]) => { let a = 0, b = 0; list.forEach((p, i) => { if (i % all !== me) return; const f = fs.readFileSync(p), g = squeeze(f); a += f.length; b += g.length; if (g !== f) fs.writeFileSync(p, g); }); process.send([a, b], () => process.exit(0)); });

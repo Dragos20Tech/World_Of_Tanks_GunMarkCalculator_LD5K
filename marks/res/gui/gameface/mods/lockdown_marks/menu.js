@@ -48,7 +48,7 @@ function finish(box, over, needs) {
 
 /* small helpers */
 const pick = (n, low, high) => Math.min(Math.max(n, low), high);
-const commas = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+const commas = (n) => { let s = String(n); for (let i = s.length - 3; i > (n < 0 ? 1 : 0); i -= 3) s = s.slice(0, i) + ',' + s.slice(i); return s; }; // for whole numbers
 const twoFrames = (job) => requestAnimationFrame(() => requestAnimationFrame(job));
 
 function el(name, parent, words) {
@@ -582,7 +582,7 @@ function fromRgb([r, g, b], a, was) {
     return { h, s: v ? d / v : was ? was.s : 0, v: v / 255, a }; // a grey keeps the hue there was, and black also its strength: so the knobs stay where they are
 }
 
-const fromHex = (hex, was) => { const n = [1, 3, 5, 7].map((i) => parseInt(hex.slice(i, i + 2), 16)); return fromRgb(n, hex.length > 7 ? n[3] / 255 : 1, was); };
+const fromHex = (hex, was) => { const n = [1, 3, 5, 7].map((i) => Number.parseInt(hex.slice(i, i + 2), 16)); return fromRgb(n, hex.length > 7 ? n[3] / 255 : 1, was); };
 const toHsl = ({ s, v }) => { const l = v * (1 - s / 2), m = Math.min(l, 1 - l); return [m > 1e-9 ? (v - l) / m : 0, l]; };
 const fromHsl = (h, s, l, a) => { const v = l + s * Math.min(l, 1 - l); return { h, s: v ? 2 * (1 - l / v) : 0, v, a }; };
 const percent = (n) => Math.round(n * 100) + '%', solid = (c) => ', ' + c.a.toFixed(2), hue = (c) => Math.round(c.h) % 360 + '\u00b0, ';
@@ -614,7 +614,7 @@ function readColour(words, code, was) {
     const parts = line.match(/[+-]?(\d+\.?\d*|\.\d+)%?/g) || [], count = kind === 'cmy' ? 4 : 3;
     if (parts.length === count + 2 && /^[01]$/.test(parts[count])) parts.splice(count, 2, parts[count] + '.' + parts[count + 1]); // 0,8 is 0.8 in many countries
     if (parts.length !== count && parts.length !== count + 1) return null;
-    const n = parts.map(parseFloat), share = (i) => pick(parts[i].indexOf('%') < 0 && parts[i].indexOf('.') >= 0 && n[i] <= 1 ? n[i] : n[i] / 100, 0, 1), turned = (n[0] % 360 + 360) % 360;
+    const n = parts.map(Number.parseFloat), share = (i) => pick(parts[i].indexOf('%') < 0 && parts[i].indexOf('.') >= 0 && n[i] <= 1 ? n[i] : n[i] / 100, 0, 1), turned = (n[0] % 360 + 360) % 360;
     const a = parts.length > count ? pick(parts[count].indexOf('%') >= 0 || n[count] > 1 ? n[count] / 100 : n[count], 0, 1) : was.a;
     if (kind === 'rgb') return fromRgb([0, 1, 2].map((i) => pick(parts[i].indexOf('%') < 0 ? n[i] : n[i] * 2.55, 0, 255)), a, was);
     if (kind === 'hsl') return fromHsl(turned, share(1), share(2), a);
@@ -768,7 +768,7 @@ function build() {
         // a picture is shown with as many pixels as it has
         const best = wide ? 29 : 27;
         icons.forEach((icon) => {
-            icon.pixels = TAB_ICONS.reduce((a, b) => (Math.abs(b / dot - best) < Math.abs(a / dot - best) ? b : a));
+            icon.pixels = TAB_ICONS.reduce((a, b) => (Math.abs(b / dot - best) < Math.abs(a / dot - best) ? b : a), TAB_ICONS[0]);
             size(icon.box, icon.pixels / dot, icon.pixels / dot);
         });
         // all tabs are as wide as each other, unless a language has a word that is too long for that
@@ -827,7 +827,8 @@ function build() {
     function tank(sheet) {
         const first = section(sheet), head = el('head', first);
         el('section-title', head, t.card_mascot);
-        const auto = check(el('head-right', head), 'mascot_auto', true), before = controls.mascot_auto;
+        check(el('head-right', head), 'mascot_auto', true);
+        const before = controls.mascot_auto;
         // five for the classes of tanks, and the characters, which are for all of them
         const classes = start.mascots.length - start.characters.length, lines = t.kinds.map((words, i) => { el(i ? 'kinds-title kinds-next' : 'kinds-title', first, words); return el('mascots', first); });
         const kinds = start.mascots.map((name, i) => {
@@ -1436,8 +1437,8 @@ function build() {
         const line = el('goals', first);
         let picked = -1; // the mark that is in the picker, which then takes the place of what is under it
         const goals = start.goals.map((key, i) => {
-            const box = el('paint goal', line), chip = el('any-chip', box), paint = el('any-paint', chip), words = el('goal-words', box), top = el('goal-top', words);
-            for (let k = 0; i < 3 && k <= i; k++) el('goal-stroke', top);
+            const box = el('paint goal', line), chip = el('any-chip', box), paint = el('any-paint', chip), words = el('goal-words', box), top = el('goal-top', words), strokes = i < 3 ? i + 1 : 0; // 100% is no mark
+            for (let k = 0; k < strokes; k++) el('goal-stroke', top);
             el('goal-name', top, SHARES[i]);
             const code = el('goal-code', words);
             onClick(box, () => pickFor(picked === i ? -1 : i));
@@ -1758,4 +1759,4 @@ Promise.all([engine.whenReady, built]).then(() => twoFrames(() => {
         }
     };
     attempt();
-}));
+})).catch((e) => console.error('[lockdown_marks] the menu could not start: ' + (e && e.stack || e)));

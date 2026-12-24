@@ -1,6 +1,6 @@
 // The pictures of the marks panel's Feedback tab: what the player's own mascot holds on the four buttons, and the postcard's stamp, postmark and striped edge.
 //   node source/menu-letter.js          writes letter_*.png into the mod
-//   node source/menu-letter.js <file>   draws a sheet of them
+//   node source/menu-letter.js --sheet   draws a sheet of them, preview/menu-letter.png
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), M = require('./mascot');
 const { rp, ell, f, id, G, burst } = M, INK = '#0d1420', RED = '#e0323a', BLUE = '#2c4f9e';
 const p = (d, fill, w = 0, extra = '') => `<path d="${d}" fill="${fill}"${w ? ` stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''} ${extra}/>`;
@@ -48,5 +48,5 @@ const octocat = (c) => () => G(p(OCTOCAT, c), 'translate(-.87 -1.15) scale(1.739
 // name -> [width, height, how many pixels for each of them, the drawing]
 const ALL = { ...Object.fromEntries(Object.entries(PARTS).map(([k, [w, h, draw]]) => [k, [w, h, 2, draw]])), stamp: [W, H, 2.5, stamp], rays: [84, 86, 2, rays], postmark: [152, 96, 2.5, postmark], edge: [1200, 10, 1.6, edge], twitch: [48, 56, 3, glitch(TWITCH, '#ffffff', TWITCH)], twitch_on: [48, 56, 3, glitchOn], github: [40, 40, 3, octocat('#1f2328')], github_on: [40, 40, 3, octocat('#ffffff')] };
 const png = ([w, h, k, draw]) => { const a = Math.round(w * k), b = Math.round(h * k), over = 6; return Q.png(Q.unpremul(Q.down(Q.px(draw(), [0, 0, w, h], a * over, b * over), a * over, b * over, over)), a, b); };
-if (process.argv[2]) { let x = 10; const svg = '<path d="M0 0H960V220H0Z" fill="#8a97a6"/>' + Object.entries(ALL).filter(([k]) => k !== 'edge').map(([, [w, , , draw]]) => { const s = G(draw(), `translate(${x} 20)`); x += w + 14; return s; }).join('') + G(edge(), 'translate(10 180)'); fs.writeFileSync(process.argv[2], Q.png(Q.unpremul(Q.px(svg, [0, 0, 960, 220], 1920, 440)), 1920, 440)); }
+if (process.argv[2] === '--sheet') { let x = 10; const svg = '<path d="M0 0H960V220H0Z" fill="#8a97a6"/>' + Object.entries(ALL).filter(([k]) => k !== 'edge').map(([, [w, , , draw]]) => { const s = G(draw(), `translate(${x} 20)`); x += w + 14; return s; }).join('') + G(edge(), 'translate(10 180)'); fs.writeFileSync(require('./preview')('menu-letter.png'), Q.png(Q.unpremul(Q.px(svg, [0, 0, 960, 220], 1920, 440)), 1920, 440)); }
 else { const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); let size = 0; for (const [k, a] of Object.entries(ALL)) { const b = png(a); size += b.length; fs.writeFileSync(path.join(out, `letter_${k}.png`), b); } console.log(Object.keys(ALL).length + ' pictures, ' + Math.round(size / 1024) + ' KB'); }

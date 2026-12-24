@@ -1,6 +1,6 @@
 // The marks panel's icons in the game's mods list, each drawn in a 50 x 50 space. The player chooses between the ones in IN_MOD.
 //   node source/menu-icons.js            writes icon_<key>.png (50 px, for the list) and icon_<key>_big.png (320 px, for the menu) into the mod
-//   node source/menu-icons.js <folder>   writes all five ideas as <key>.png (50 px) and <key>-big.png (400 px)
+//   node source/menu-icons.js --all      writes all five ideas as <key>.png (50 px) and <key>-big.png (400 px) into the folder preview
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), M = require('./mascot');
 const { shades, bigSmile, blush } = require('./small-parts');
 const { C, G, L, P, rp, ell, vol, tank, mouths, burst, f, id } = M, INK = '#0d1420', TAU = Math.PI * 2;
@@ -47,6 +47,6 @@ const png = (svg, size, over) => Q.png(Q.unpremul(Q.down(Q.px(svg, [0, 0, 50, 50
 const IN_MOD = ['gauge', 'medal'], write = (dir, name, data) => fs.writeFileSync(path.join(dir, name + '.png'), data);
 module.exports = { ICONS, IN_MOD, png };
 if (require.main === module) {
-  const out = process.argv[2] || path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); fs.mkdirSync(out, { recursive: true });
-  for (const i of ICONS) { const s = i.svg(); if (process.argv[2]) { write(out, i.key, png(s, 50, 16)); write(out, i.key + '-big', png(s, 400, 3)); } else if (IN_MOD.includes(i.key)) { write(out, 'icon_' + i.key, png(s, 50, 16)); write(out, 'icon_' + i.key + '_big', png(s, 320, 3)); } }
+  const all = process.argv[2] === '--all', out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'), look = (name, data) => fs.writeFileSync(require('./preview')(name + '.png'), data);
+  for (const i of ICONS) { const s = i.svg(); if (all) { look(i.key, png(s, 50, 16)); look(i.key + '-big', png(s, 400, 3)); } else if (IN_MOD.includes(i.key)) { write(out, 'icon_' + i.key, png(s, 50, 16)); write(out, 'icon_' + i.key + '_big', png(s, 320, 3)); } }
 }

@@ -21,7 +21,7 @@ html, body {
 body {
     position: relative;
     color: #e9eef4;
-    font-family: PFDINMax;
+    font-family: PFDINMax, sans-serif;
     font-size: 17rem;
     font-weight: 400;
     line-height: 22rem;
@@ -31,7 +31,7 @@ body {
 /* These languages need the game's other font for the tank's name. */
 html[lang=ja] body, html[lang=ko] body, html[lang=zh_tw] body, html[lang=zh_sg] body,
 html[lang=vi] body, html[lang=th] body {
-    font-family: Warhelios;
+    font-family: Warhelios, sans-serif;
     letter-spacing: 0;
 }
 
@@ -1107,7 +1107,7 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
     border-width: 0;
     background-color: transparent;
     color: #ffffff;
-    font-family: PFDINMax;
+    font-family: PFDINMax, sans-serif;
     font-size: 17rem;
     font-weight: 400;
     line-height: 22rem;
@@ -1118,7 +1118,7 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 html[lang=ja] .field-input, html[lang=ja] .field-text, html[lang=ja] .field-hint, html[lang=ko] .field-input, html[lang=ko] .field-text, html[lang=ko] .field-hint,
 html[lang=zh_tw] .field-input, html[lang=zh_tw] .field-text, html[lang=zh_tw] .field-hint, html[lang=zh_sg] .field-input, html[lang=zh_sg] .field-text, html[lang=zh_sg] .field-hint,
 html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint, html[lang=th] .field-input, html[lang=th] .field-text, html[lang=th] .field-hint {
-    font-family: Warhelios;
+    font-family: Warhelios, sans-serif;
 }
 
 .field-many .field-input, .field-many .field-text {

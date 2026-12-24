@@ -1,11 +1,12 @@
 // The four characters: what they do in battle as a moving picture, and all their faces on a sheet, from the mod's own code and pictures.
-//   node source/marks-acts.js moving.gif sheet.png   (PY27 = python 2.7)
-const fs = require('fs'), V = require('./marks-preview'), { NAMES, cast } = require('./characters'), { Resvg } = require('@resvg/resvg-js'), { GIFEncoder, quantize, applyPalette } = require('gifenc');
+//   node source/marks-acts.js           draws the moving picture, docs/images/four-characters-moving.gif   (PY27 = python 2.7)
+//   node source/marks-acts.js --sheet   draws the sheet, preview/characters.png
+const fs = require('fs'), path = require('path'), V = require('./marks-preview'), { NAMES, cast } = require('./characters'), { Resvg } = require('@resvg/resvg-js'), { GIFEncoder, quantize, applyPalette } = require('gifenc');
 const TITLE = { pirate: 'Pirate', viking: 'Viking', sniper: 'Sniper', warrior: 'Warrior' }, COLOUR = { pirate: 'teal', viking: 'teal', sniper: 'teal', warrior: 'teal' };
 const UNDER = [84.93, 4217, 3120, 1], OVER = [84.93, 4217, 4343, 1], MARK = [84.93, 4217, 4960, 1], FIVE = [91.6, 4630, 6250, 2];
 const back = (w, h) => `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8068"/><stop offset=".45" stop-color="#5a6650"/><stop offset="1" stop-color="#3f4a50"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#bg)"/>`;
 const words = (x, y, s, size, c, w = 400, a = 'start') => `<text x="${x}" y="${y}" font-family="Segoe UI" font-size="${size}" font-weight="${w}" fill="${c}" text-anchor="${a}">${s}</text>`, FONT = { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' };
-const [gif, sheet] = process.argv.slice(2);
+const sheet = process.argv[2] === '--sheet' && require('./preview')('characters.png'), gif = !sheet && path.join(__dirname, '..', 'docs', 'images', 'four-characters-moving.gif');
 
 if (gif) {
   const Z = 1.5, CW = 496, CH = 216, X = 44, Y = 56, STEP = 2, END = 860; // one cell; times are in hundredths of a second

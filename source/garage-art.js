@@ -56,13 +56,14 @@ function found(svg, w) { const X = -40, Y = -60, h = 170, k = 2, p = Q.px(svg, [
 module.exports = { art, metric, W, H, BAR, LINE, SIZES, STROKES };
 const room = (a, k) => { const x = Math.floor(a.x * k + 1e-9), y = Math.floor(a.y * k + 1e-9); return [x, y, Math.ceil((a.x + a.w) * k - 1e-9) - x, Math.ceil((a.y + a.h) * k - 1e-9) - y]; };
 const { fork } = require('child_process'), root = path.join(__dirname, '..', 'marks', 'res');
-if (require.main === module && process.argv[2] === '--share') {
-  const [z, only] = JSON.parse(process.argv[3]), dir = path.join(root, 'gui', 'gameface', 'mods', 'lockdown_marks', 'card', String(z)), k = z / 100, over = z < 200 ? 8 : 5; fs.mkdirSync(dir, { recursive: true }); let n = 0, bytes = 0;
+if (require.main === module && process.argv[2] === '--share') process.once('message', ([z, only]) => {
+  const dir = path.join(root, 'gui', 'gameface', 'mods', 'lockdown_marks', 'card', String(z)), k = z / 100, over = z < 200 ? 8 : 5; fs.mkdirSync(dir, { recursive: true }); let n = 0, bytes = 0;
   for (const [name, a] of Object.entries(art)) if (new RegExp(only).test(name)) { const [x, y, w, h] = room(a, k), b = Q.png(Q.unpremul(Q.down(Q.px(a.svg, [x / k, y / k, w / k, h / k], w * over, h * over), w * over, h * over, over)), w, h); fs.writeFileSync(path.join(dir, name + '.png'), b); n++; bytes += b.length; if (global.gc && n % 8 === 0) global.gc(); }
   process.send({ n, bytes }, () => process.exit(0));
-} else if (require.main === module) (async () => {
+});
+else if (require.main === module) (async () => {
   const only = process.argv[2] || '';
-  if (only !== '--places') { const all = await Promise.all(SIZES.map((z) => new Promise((done, failed) => { let answer; fork(__filename, ['--share', JSON.stringify([z, only])], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error('size ' + z)))); })));
+  if (only !== '--places') { const all = await Promise.all(SIZES.map((z) => new Promise((done, failed) => { let answer; const worker = fork(__filename, ['--share'], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error('size ' + z)))); worker.send([z, only]); })));
     console.log(all.reduce((s, a) => s + a.n, 0), 'pictures', Math.round(all.reduce((s, a) => s + a.bytes, 0) / 1024), 'KB'); }
   const py = (o) => JSON.stringify(o).replace(/"/g, "'").replace(/\[/g, '(').replace(/\]/g, ')'), rows = (o) => Object.entries(o).map(([k, v]) => `'${k}': ${py(v)}`).join(', ').replace(/(.{120,150}?\)), /g, '$1,\n    ');
   fs.writeFileSync(path.join(root, 'scripts', 'client', 'lockdown_marks', 'card_art.py'), `# -*- coding: utf-8 -*-
@@ -78,4 +79,4 @@ BOXES = {
 # style of the digits -> character -> (picture, how far the next one starts, left edge, top edge, width, height)
 GLYPHS = {${Object.entries(metric).map(([style, m]) => `\n '${style}': {\n    ${rows(m)}}`).join(',')}}
 `);
-})();
+})().catch((e) => { console.error(e); process.exit(1); });

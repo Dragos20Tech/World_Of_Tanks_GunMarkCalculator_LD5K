@@ -1,5 +1,5 @@
 // What does not change in the pictures that explain the marks panel's settings: the scenery behind the panel, and the keys, pointers and signs in front of it.
-//   node source/menu-tips.js [folder]
+//   node source/menu-tips.js
 // The panel itself is not in them. lockdown_marks/lessons.py puts it between the two, drawn by the code that also draws it in battle, with everything the player chose.
 // writes tip_back<...>.png and tip_front_<setting>.png (912 x 296 for a place of 456 x 148), and for the menu's buttons digits_<style>.png and class_<mascot>.png.
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), M = require('./mascot'), D = require('./digits'), { stage } = require('./menu-art'), { cap, ctrl, mouse, box, move, clip } = require('./keys');
@@ -62,7 +62,7 @@ const picture = (cells) => {
 };
 const small = (svg, w, h, k = 2) => { const over = 4; return Q.png(Q.unpremul(Q.down(Q.px(svg, [0, 0, w, h], w * k * over, h * k * over), w * k * over, h * k * over, over)), w * k, h * k); };
 if (require.main === module) {
-  const out = process.argv[2] || path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'), save = (name, png) => fs.writeFileSync(path.join(out, name + '.png'), png);
+  const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'), save = (name, png) => fs.writeFileSync(path.join(out, name + '.png'), png);
   fs.mkdirSync(out, { recursive: true });
   for (const [name, cells] of Object.entries(BACK)) save('tip_' + name, Q.png(picture(cells()), W * 2, H * 2));
   for (const [name, cells] of Object.entries(FRONT)) save('tip_front_' + name, Q.png(picture(cells()), W * 2, H * 2));

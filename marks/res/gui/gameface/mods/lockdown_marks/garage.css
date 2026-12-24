@@ -22,7 +22,7 @@
     background-color: rgba(16, 24, 37, 0.97);
     border: 1px solid #40536d;
     color: #d3dce6;
-    font-family: PFDINMax;
+    font-family: PFDINMax, sans-serif;
     font-size: 15rem;
     font-weight: 400;
     line-height: 20rem;
@@ -32,7 +32,7 @@
 
 /* the languages that need the game's other font */
 .lockdown-marks-tip-other {
-    font-family: Warhelios;
+    font-family: Warhelios, sans-serif;
     letter-spacing: 0;
 }
 

@@ -1,12 +1,13 @@
 // The five Christmas themes: how they move as a moving picture, and what they look like on a sheet, from the mod's own code and pictures.
-//   node source/marks-themes.js moving.gif sheet.png   (PY27 = python 2.7)
-const fs = require('fs'), V = require('./marks-preview'), { NAMES } = require('./themes'), { Resvg } = require('@resvg/resvg-js'), { GIFEncoder, quantize, applyPalette } = require('gifenc');
+//   node source/marks-themes.js           draws the moving picture, docs/images/five-themes-moving.gif   (PY27 = python 2.7)
+//   node source/marks-themes.js --sheet   draws the sheet, preview/themes.png
+const fs = require('fs'), path = require('path'), V = require('./marks-preview'), { NAMES } = require('./themes'), { Resvg } = require('@resvg/resvg-js'), { GIFEncoder, quantize, applyPalette } = require('gifenc');
 const TITLE = { santa: 'Santa', polar: 'Reindeer night', tree: 'Christmas tree', ginger: 'Gingerbread', carols: 'Carol singers' }, OVER = [84.93, 4217, 4343, 1], FAR = [76.4, 3105, 3420, 1], FIVE = [91.6, 4630, 6250, 2];
 const back = (w, h) => `<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5f7480"/><stop offset=".5" stop-color="#42545f"/><stop offset="1" stop-color="#2f3b45"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#bg)"/>`;
 const words = (x, y, s, size, c, w = 400, a = 'start') => `<text x="${x}" y="${y}" font-family="Segoe UI" font-size="${size}" font-weight="${w}" fill="${c}" text-anchor="${a}">${s}</text>`, FONT = { loadSystemFonts: true, defaultFontFamily: 'Segoe UI' };
-const [gif, sheet] = process.argv.slice(2);
+const sheet = process.argv[2] === '--sheet' && require('./preview')('themes.png'), gif = !sheet && path.join(__dirname, '..', 'docs', 'images', 'five-themes-moving.gif');
 
-if (gif && gif !== '-') {
+if (gif) {
   const Z = 1.35, CW = 456, CH = 206, X = 38, Y = 66, RATE = 12, LONG = 9, FROM = 4.5, N = RATE * LONG; // one cell; frames a second, seconds, and where in the movements it starts
   const LOOK = { santa: {}, polar: { colour: 'blue', mascot: 'heavy' }, tree: { colour: 'green', mascot: 'light' }, ginger: { colour: 'sand', mascot: 'spg' }, carols: { mascot: 'viking' } }, W = CW * 2, H = CH * 3, cells = [...NAMES, null];
   const url = 'data:image/png;base64,' + Buffer.from(new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">${back(W, H)}</svg>`, { font: { loadSystemFonts: false } }).render().asPng()).toString('base64');

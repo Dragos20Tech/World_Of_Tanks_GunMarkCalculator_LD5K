@@ -135,7 +135,7 @@ def clean(new, old):
         elif isinstance(default, list):
             if isinstance(value, list) and all(isinstance(v, int) for v in value) and (key != 'garage_place' or len(value) in (0, 2)):
                 out[key] = [min(max(v, 0), ROOM) for v in value] if key == 'garage_place' else value
-        elif isinstance(value, (int, float)) and value - value == 0:        # true and false count as numbers here, NaN and Infinity do not
+        elif isinstance(value, (int, float)) and abs(value) < float('inf'):        # true and false count as numbers here, NaN and Infinity do not
             out[key] = bool(value) if isinstance(default, bool) else int(round(value))
             if key in LIMITS:
                 out[key] = min(max(out[key], LIMITS[key][0]), LIMITS[key][1])

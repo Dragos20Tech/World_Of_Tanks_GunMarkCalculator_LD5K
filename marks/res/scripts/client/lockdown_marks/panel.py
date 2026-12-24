@@ -133,7 +133,8 @@ class Panel(object):
         if layer:
             layer, number = layer.groups()
             pictures = self.character['layers'].get(layer, ()) if self.character else ()
-            return '%s_%s_%s' % (self.mascot, layer, pictures[int(number)]) if int(number) < len(pictures) else 'tie'
+            picture = dict(enumerate(pictures)).get(int(number))        # not every character has as many
+            return 'tie' if picture is None else '%s_%s_%s' % (self.mascot, layer, picture)
         if name[:5] == 'face_':
             return name + '_' + self.mascot if self.character else name.rstrip('2')
         return name + self.ends.get(name, '')

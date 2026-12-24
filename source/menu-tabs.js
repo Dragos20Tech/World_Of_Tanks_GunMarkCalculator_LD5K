@@ -1,6 +1,6 @@
 // The icons on the tabs of the marks panel's menu, each drawn in a 50 x 50 space. Where the mascot is in one, it has the player's colour.
 //   node source/menu-tabs.js            writes tab_<key>_<px>.png and tab_<key>_<colour>_<px>.png into the mod
-//   node source/menu-tabs.js <file>     draws a sheet of all of them, big and as small as they are in the menu
+//   node source/menu-tabs.js --sheet    draws a sheet of all of them, big and as small as they are in the menu: preview/menu-tabs.png
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), M = require('./mascot'), T = require('./themes');
 const { rp, ell, f, id, G } = M, INK = '#0d1420', PX = [20, 24, 28, 32, 38, 44, 54, 64];
 const COLOURS = require('./marks-art').COLOURS;
@@ -58,10 +58,10 @@ function draw(key, colour) {
 const png = (svg, px) => { const k = 8; return Q.png(Q.unpremul(Q.down(Q.px(svg, [0, 0, 50, 50], px * k, px * k), px * k, px * k, k)), px, px); };
 module.exports = { TABS, PX, draw, looks };
 if (require.main === module) {
-  if (process.argv[2]) {
+  if (process.argv[2] === '--sheet') {
     const { Resvg } = require('@resvg/resvg-js'), keys = Object.keys(TABS), uri = (b) => 'data:image/png;base64,' + Buffer.from(b).toString('base64'), W = 1540, H = 560, FONT = { loadSystemFonts: true, defaultFontFamily: 'Bahnschrift' };
     const tab = (k, i, x, y, w, on, px) => `<rect x="${x}" y="${y}" width="${w}" height="48" fill="${on ? '#55c9c1' : '#262d39'}"/><image x="${x + 14}" y="${y + 24 - px / 2}" width="${px}" height="${px}" href="${uri(png(draw(k, 'teal'), px))}"/><text x="${x + 14 + px + 8}" y="${y + 30}" font-family="Bahnschrift" font-weight="600" font-size="18" fill="${on ? '#0d1420' : '#a3aebc'}">${k[0].toUpperCase() + k.slice(1)}</text>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#0c1118"/>${keys.map((k, i) => `<image x="${20 + i * 216}" y="16" width="200" height="200" href="${uri(png(draw(k, 'teal'), 200))}"/>`).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 240, 149, i === 0, 32)).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 300, 149, i === 4, 28)).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 360, 149, true, 32)).join('')}${['tank', 'panel', 'garage', 'marks'].map((k, r) => looks(k).map((c, i) => `<image x="${20 + r * 380 + i * 50}" y="440" width="46" height="46" href="${uri(png(draw(k, c), 46))}"/>`).join('')).join('')}</svg>`;
-    fs.writeFileSync(process.argv[2], new Resvg(svg, { font: FONT }).render().asPng());
+    fs.writeFileSync(require('./preview')('menu-tabs.png'), new Resvg(svg, { font: FONT }).render().asPng());
   } else { const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); let n = 0, size = 0; for (const k of Object.keys(TABS)) for (const c of looks(k)) for (const px of PX) { const b = png(draw(k, c), px); fs.writeFileSync(path.join(out, `tab_${k}${c && '_' + c}_${px}.png`), b); n++; size += b.length; } console.log(n + ' pictures, ' + Math.round(size / 1024) + ' KB'); }
 }
