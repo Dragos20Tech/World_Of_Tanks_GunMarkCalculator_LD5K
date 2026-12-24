@@ -12,15 +12,34 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, settings
 
-VERSION = '1.11.0'
+VERSION = '1.11.1'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
+BROKEN = os.path.join(FOLDER, 'config_with_a_mistake.json')
+NEW = '.new'         # a file that is being written
 REST = 0.4          # seconds after the last turn of the mouse wheel before a new size is final
+ENOUGH = 50         # different errors in game.log: after so many the next ones say nothing new
 
 
 def log(*args):
     print '[lockdown_marks]', ' '.join(str(a) for a in args)
+
+
+
+def write(path, text):
+    """In two steps: a full disk, or a game that stops in the middle, must not leave half a file in the place of a good one."""
+    with open(path + NEW, 'w') as f:
+        f.write(text)
+    if os.path.isfile(path):
+        os.remove(path)
+    os.rename(path + NEW, path)
+
+
+def finish(path):
+    """The game stopped between the last two of these steps."""
+    if os.path.isfile(path + NEW) and not os.path.isfile(path):
+        os.rename(path + NEW, path)
 
 
 class Marks(object):
@@ -29,7 +48,9 @@ class Marks(object):
         self.config = dict(settings.DEFAULTS)
         self.stamp = None           # when config.json last changed
         self.whole = True           # the flag and the colours in it belong together
+        self.broken = False         # there is a mistake in it, so nothing of it could be used
         self.tanks = {}             # tank -> [percent, average, marks]
+        self.unsaved = False        # there is something new in it
         self.view = None
         self.page = None            # Mod configurator, when it is installed
         self.menu = menu.Menu(self)
@@ -37,7 +58,8 @@ class Marks(object):
         self.version = VERSION
         self.listed = False         # the menu is in the mods list
         self.kind = None            # the class of the player's tank, for a mascot that matches it
-        self.last = None            # what the panel shows now
+        self.last = None            # the texts that the panel shows now,
+        self.model = None           # and what they were made from
         self.damage = 0
         self.hidden = False         # with the key, until it is pressed again
         self.held = False
@@ -65,7 +87,7 @@ class Marks(object):
             self.once(traceback.format_exc())
 
     def once(self, text):
-        if text not in self.errors:
+        if text not in self.errors and len(self.errors) < ENOUGH:
             self.errors.append(text)
             log(text)
 
@@ -78,6 +100,8 @@ class Marks(object):
     def load(self):
         if not os.path.isdir(FOLDER):
             os.makedirs(FOLDER)
+        for path in (CONFIG, TANKS):
+            self.guard(finish, path)
         self.guard(self.read_tanks)     # on its own: a damaged list must not cost the player the settings
         if not os.path.isfile(CONFIG):
             self.save_config()
@@ -96,17 +120,37 @@ class Marks(object):
         if not os.path.isfile(CONFIG) or os.path.getmtime(CONFIG) == self.stamp:
             return False
         self.stamp = os.path.getmtime(CONFIG)
-        with codecs.open(CONFIG, 'r', 'utf-8-sig') as f:
-            new = json.load(f)
-        self.config = settings.clean(new, self.config)
+        try:
+            with codecs.open(CONFIG, 'r', 'utf-8-sig') as f:
+                new = json.load(f)
+            self.config = settings.clean(new, self.config)
+        except (ValueError, AttributeError):        # someone made a mistake in it: they may still be working on it, so it stays until the panel has to save
+            self.broken = True
+            self.once(traceback.format_exc())
+            return False
+        self.broken = False
         self.whole = all(new.get(k, self.config[k]) == self.config[k] for k in settings.MARKS + ('flag',))
         return True
 
     def save_config(self):
-        with open(CONFIG, 'w') as f:
-            json.dump(self.config, f, indent=4, sort_keys=True)
+        if self.broken:
+            self.set_aside()
+        write(CONFIG, json.dumps(self.config, indent=4, sort_keys=True))
         self.stamp = os.path.getmtime(CONFIG)
         return True
+
+    def set_aside(self):
+        """The player's own file, with its mistake, gets another name, so that nothing they wrote is lost."""
+        if os.path.isfile(CONFIG):
+            if os.path.isfile(BROKEN):
+                os.remove(BROKEN)
+            os.rename(CONFIG, BROKEN)
+            self.news.append('broken')
+        self.broken = False
+
+    def save_tanks(self):
+        write(TANKS, json.dumps(self.tanks))
+        self.unsaved = False
 
     def keep_config(self):
         """Saves what the player has just chosen, and tells them when Windows does not let it."""
@@ -308,7 +352,7 @@ class Marks(object):
     def garage(self, game):
         if self.view:
             self.view.show(None)
-        self.last, self.damage = None, 0
+        self.last, self.damage, self.held = None, 0, False
         self.kind = self.guard(game.kind)
         if self.view:
             self.fit(self.view.panel.screen)        # the mascot may match the tank: its pictures get ready before the battle
@@ -317,9 +361,9 @@ class Marks(object):
             return
         tank, values = found[0], list(found[1:])
         if self.tanks.get(tank) != values:
-            self.tanks[tank] = values
-            with open(TANKS, 'w') as f:
-                json.dump(self.tanks, f)
+            self.tanks[tank], self.unsaved = values, True
+        if self.unsaved:
+            self.guard(self.save_tanks)
         if self.news:
             text, self.news = ' '.join(self.texts[n] for n in self.news), []
             game.notify(text)
@@ -330,6 +374,7 @@ class Marks(object):
         c = self.config
         tank = game.own_tank(c['only_random_battles']) if c['enabled'] and not self.hidden else None
         if tank is None:
+            self.guard(game.battle)     # the game's list of what you spotted is short: it is read while the panel is hidden too
             self.view.show(None)
             self.last = None
             return
@@ -339,9 +384,9 @@ class Marks(object):
         percent, average, marks = self.tanks.get(tank, (None, 0, 0))
         model = core.build(percent, average, core.counted(**game.battle()), marks)
         words = core.words(model, c['show_change'], c['show_damage'], c['show_needed'], c['reactions'], c['sunglasses'])
-        if words != self.last or not self.view.shown:
+        if words != self.last or model != self.model or not self.view.shown:       # with the damage hidden, a hit may change no text at all
             new_mark = self.last is not None and words['new'] and not self.last['new']
-            self.last = words
+            self.last, self.model = words, model
             self.view.show(model, words)
             if model['damage'] > self.damage and c['reactions']:
                 BigWorld.callback(0.2, lambda: self.guard(self.view.react, new_mark))

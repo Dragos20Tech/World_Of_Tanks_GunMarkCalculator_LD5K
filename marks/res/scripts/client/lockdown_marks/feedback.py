@@ -78,7 +78,7 @@ class Post(object):
         if not CODE or self.busy() or not self.draft['text'].strip():
             return
         self.step, self.number = 'sending', self.number + 1
-        number = self.number
+        number, text = self.number, self.draft['text']
 
         def answered(response=None):
             if number != self.number or self.step != 'sending':
@@ -86,7 +86,8 @@ class Post(object):
             good = self.marks.guard(self.arrived, response)
             self.step = 'sent' if good else 'failed'
             if good:
-                self.draft['text'] = u''
+                if self.draft['text'] == text:      # the player may have gone on writing
+                    self.draft['text'] = u''
                 self.free = BigWorld.time() + PAUSE
                 BigWorld.callback(PAUSE + 0.1, told)
             if not self.marks.menu.is_open():       # the player reads it in the garage then

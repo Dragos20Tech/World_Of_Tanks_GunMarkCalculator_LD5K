@@ -175,9 +175,13 @@ class View(object):
         if not self.shown:
             late = self.ready - BigWorld.time()     # it got another size while it was hidden, and is called back at once
         if late > 0:
-            self.wait = BigWorld.callback(late, lambda: self.swap(self.next))
+            self.wait = BigWorld.callback(late, self.loaded)
         else:
             self.swap(self.next)
+
+    def loaded(self):
+        self.wait = None            # it has just run: the engine must not be told to cancel it
+        self.swap(self.next)
 
     def forget(self):
         """What is loading goes on loading, but it does not show by itself any more."""

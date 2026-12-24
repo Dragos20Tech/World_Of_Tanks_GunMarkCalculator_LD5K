@@ -11,6 +11,8 @@ HELD = ((-2, 'Ctrl', ('KEY_LCONTROL', 'KEY_RCONTROL')), (-1, 'Alt', ('KEY_LALT',
 # The menu itself needs these.
 NOT_USABLE = ('KEY_NONE', 'KEY_ESCAPE', 'KEY_RETURN', 'KEY_LEFTMOUSE', 'KEY_RIGHTMOUSE', 'KEY_MIDDLEMOUSE', 'KEY_MOUSE0', 'KEY_MOUSE1', 'KEY_MOUSE2')
 
+ALONE = [-2]        # Ctrl shows the mouse pointer in battle, to drag the panel: with this key it would hide each time
+
 
 def numbers(names):
     return [getattr(Keys, n) for n in names if hasattr(Keys, n)]

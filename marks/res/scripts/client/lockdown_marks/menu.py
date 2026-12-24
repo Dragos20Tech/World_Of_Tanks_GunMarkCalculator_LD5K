@@ -52,6 +52,7 @@ class Menu(object):
         self.page = None
         self.list = None            # the mods list, once the menu is in it
         self.listening = False      # for a new key
+        self.before = []            # the one there was until then
         self.escape = False         # it closed the menu and is still held down
 
     # opening and closing
@@ -158,7 +159,7 @@ class Menu(object):
                 self.typing = None
                 self.tell()
             elif pressed and self.listening:
-                self.listening = False
+                self.heard(self.before)
                 self.tell()
             elif pressed:
                 self.escape = True
@@ -171,9 +172,15 @@ class Menu(object):
         if pressed:
             self.draft['key'] = hotkey.catch(event.key)
         else:
-            self.listening = False
+            self.heard()
         self.tell()
         return True
+
+    def heard(self, key=None):
+        """That was the new key, or it stays as it was before."""
+        if self.listening and (key is not None or self.draft['key'] == hotkey.ALONE):
+            self.draft['key'] = self.before
+        self.listening = False
 
     def type(self, event):
         """A key while the player is in a text field. The game may give the letters to the page or not, so the page hears of them here as well. True when nobody else
@@ -214,7 +221,7 @@ class Menu(object):
                 self.look_at(self.mood, self.damage)
         elif what == 'typing':
             self.typing = order['value'] if order['value'] in ('ask', 'page', 'own') else None
-            self.listening = False
+            self.heard()
         elif what == 'write':
             self.marks.post.write(order['key'], order['value'])
         elif what == 'send':
@@ -226,13 +233,15 @@ class Menu(object):
         elif what == 'home':
             self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
         elif what == 'defaults':
-            self.draft = dict(settings.DEFAULTS)
+            self.listening, self.draft = False, dict(settings.DEFAULTS)
             self.look_at(self.mood, self.damage)
         elif what in ('listen', 'quiet', 'no_key'):
-            self.listening = what == 'listen'
+            self.heard()
             if what == 'no_key':
                 self.draft['key'] = []
+            self.listening, self.before = what == 'listen', self.draft['key']
         elif what in ('apply', 'ok'):
+            self.heard()
             self.apply()
         if what in ('ok', 'cancel'):
             self.close()
@@ -252,8 +261,7 @@ class Menu(object):
             self.look_at(self.mood, self.damage)
 
     def apply(self):
-        x, y = self.placed()
-        self.marks.use(dict(self.draft, x=x, y=y))
+        self.marks.use(dict(self.draft))        # with the place as the player chose it: this screen may be smaller than the one it was chosen on
         self.draft = dict(self.marks.config)
 
     # the preview
@@ -347,7 +355,7 @@ class Menu(object):
     def answers(self):
         """What the Feedback tab has to know."""
         post = self.marks.post
-        return {'step': post.step, 'busy': post.busy(), 'open': bool(feedback.CODE), 'details': [(number, value) for number, _, value in self.details()]}
+        return {'step': post.step, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
 
     def acts(self, shape):
         """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""

@@ -213,7 +213,8 @@ function painter(parent) {
         p.box.style.height = s[4] * f + 'rem';
         if (p.name === 'plate') p.box.style.opacity = String(plate);
     });
-    return { paint, box: (name) => parts.find((p) => p.name === name).box };
+    const find = (name) => parts.find((p) => p.name === name);
+    return { paint, box: (name) => find(name).box, wear: (name, picture) => { const p = find(name); p.picture = picture; p.box.style.backgroundImage = `url("${panelPicture(picture)}")`; } };
 }
 
 /* the preview */
@@ -335,7 +336,7 @@ function dance() {
     danced = steps();
     drawn.moves.forEach(([name, picture, width, height, way], i) => {
         const box = big.box(name);
-        box.style.backgroundImage = `url("${panelPicture(picture)}")`;
+        big.wear(name, picture);
         put(box, 0, 0, width * f, height * f);
         const go = (at) => {
             if (round !== mine) return;
@@ -1075,7 +1076,7 @@ function build() {
             const now = state.letter;
             if (!now) return;
             now.details.forEach(([i, v]) => { lines[i].textContent = v; });
-            if (now.step === 'sent' && before === 'sending') words.set('');
+            if (now.step === 'sent' && before === 'sending' && now.empty) words.set(''); // not when the player went on writing
             before = now.step;
             look();
         };

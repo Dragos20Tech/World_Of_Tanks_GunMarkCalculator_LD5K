@@ -79,6 +79,7 @@ ENGLISH = {
     'no_guiflash': 'The marks panel needs GUIFlash, and it is not installed.',
     'back': 'The marks panel is back in its normal place.',
     'where_menu': 'To set it up, click it in the mods list.',
+    'broken': 'There is a mistake in the settings file of the marks panel, so the panel could not read it. Your file is still there: it is now called config_with_a_mistake.json.',
     'not_saved': 'The new settings of the marks panel work now, but they are lost when you close the game: Windows did not let the file '
                  'mods/configs/lockdown_marks/config.json be changed.',
     'no_menu': 'The menu of the marks panel could not open. Restart the game once. Until then, its settings are in Mod configurator.',
@@ -221,6 +222,7 @@ ROMANIAN = {
     'no_guiflash': 'Panoul semnelor de excelență are nevoie de GUIFlash, care nu este instalat.',
     'back': 'Panoul semnelor de excelență este din nou la locul lui obișnuit.',
     'where_menu': 'Ca să îl reglezi, dă clic pe el în lista de moduri.',
+    'broken': 'În fișierul cu setările panoului semnelor de excelență este o greșeală, așa că panoul nu l-a putut citi. Fișierul tău există în continuare: acum se numește config_with_a_mistake.json.',
     'not_saved': 'Noile setări ale panoului funcționează acum, dar se pierd când închizi jocul: Windows nu a permis modificarea fișierului '
                  'mods/configs/lockdown_marks/config.json.',
     'no_menu': 'Meniul panoului nu s-a putut deschide. Repornește jocul o dată. Până atunci, setările lui sunt la Mod configurator.',
@@ -342,7 +344,7 @@ def clean(new, old):
         elif isinstance(default, list):
             if isinstance(value, list) and all(isinstance(v, int) for v in value):
                 out[key] = value
-        elif isinstance(value, (int, float)):       # true and false count as numbers here
+        elif isinstance(value, (int, float)) and value - value == 0:        # true and false count as numbers here, NaN and Infinity do not
             out[key] = bool(value) if isinstance(default, bool) else int(round(value))
             if key in LIMITS:
                 out[key] = min(max(out[key], LIMITS[key][0]), LIMITS[key][1])
