@@ -225,4 +225,4 @@ MOVES = {${T.NAMES.map((t) => `\n  '${t}': (${T.SPARKS[t].map((m) => `('${m.pic}
 GLYPHS = {${Object.entries(metric).map(([st, kinds]) => `\n '${st}': {${Object.entries(kinds).map(([k, m]) => `\n  '${k}': {\n    ${rows(m)}}`).join(',')}}`).join(',')}}
 `);
   console.log(n, 'pictures', Math.round(bytes / 1024), 'KB, at most', Math.round(most / 1e6), 'MB of memory in one process');
-})();
+})().catch((e) => { console.error(e); process.exit(1); });
