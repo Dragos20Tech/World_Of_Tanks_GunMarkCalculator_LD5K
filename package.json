@@ -1,0 +1,15 @@
+{
+  "name": "world-of-tanks-gun-mark-calculator",
+  "version": "1.15.1",
+  "private": true,
+  "description": "Draws the pictures of the LocKDowN5K_ marks of excellence panel for World of Tanks.",
+  "scripts": {
+    "draw:panel": "node source/marks-art.js",
+    "draw:menu": "node source/menu-art.js && node source/menu-icons.js && node source/menu-letter.js && node source/menu-picker.js && node source/menu-tabs.js && node source/menu-tips.js && node source/flags.js && node source/heads.js",
+    "squeeze": "node source/squeeze-pictures.js marks/res/gui/maps"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "gifenc": "^1.0.3"
+  }
+}

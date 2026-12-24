@@ -1,0 +1,222 @@
+// The marks of excellence panel for World of Tanks: every picture the mod shows, in five sizes, and where each one goes: nine mascots in fourteen colours,
+// guns and marks in more, six styles of digits, and a plate for every size of the digits. Four of the mascots are characters, with pictures for their acts (characters.js).
+// Five Christmas themes have plates, guns and more of their own (themes.js).
+//   node source/marks-art.js            writes marks/res/gui/maps/icons/lockdown_marks/<size>/*.png and lockdown_marks/art.py
+//   node source/marks-art.js <pattern>  draws only the pictures whose names fit, for a quick look
+//   node source/marks-art.js --places   writes only art.py
+const fs = require('fs'), path = require('path'), M = require('./mascot'), Q = require('./raster2'), D = require('./digits'), { heads, CLASSES, MOODS } = require('./mascots'), { cast, NAMES, LAYERS, FACES } = require('./characters'), { ctrl, mouse, move } = require('./keys'), T = require('./themes');
+const { C, G, L, P, rp, id, burst } = M, SIZES = [75, 100, 125, 150, 200], DIGIT_SIZES = [...SIZES, 300], INK = '#0d1420';
+const W = 288, H = 92, BAR = { x: 96, y: 41, w: 164, h: 15 }, STOPS = [[0, 0], [65, .4], [85, .64], [95, .88], [100, 1]]; // the barrel gives the marks more room than the easy part
+const art = {}; // name -> { x, y, w, h: its place on the panel; svg }
+const put = (name, x, y, w, h, svg) => { art[name] = { x, y, w, h, svg }; };
+const clip = (d, s) => { const c = id(); return `<clipPath id="${c}"><path d="${d}"/></clipPath><g clip-path="url(#${c})">${s}</g>`; }, box = (x, y, w, h, r) => rp([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], r);
+
+/* Bigger digits need more room: the plate gets wider and its rows higher, and the barrel longer. Smaller ones keep the normal plate.
+   big: the percentage, small: all other numbers, in percent of their normal size. */
+const ZOOMS = [80, 90, 100, 110, 120, 130, 140, 150], LAYOUTS = {};
+for (const big of ZOOMS) for (const small of ZOOMS) {
+  const p = Math.max(1, big / 100), q = Math.max(1, small / 100), up = (v) => Math.max(0, Math.ceil(v - 1e-9)), wider = 12 * up((Math.max(117 + 118 * p + 53 * q, 96 + 192 * q) - W) / 12), top = up(27.5 * p - 29), foot = up(15.3 * q - 19);
+  LAYOUTS[big + ',' + small] = { w: W + wider, h: H + top + foot, top, foot, bar: BAR.w + wider, plate: wider || top || foot ? `_${W + wider}_${top}_${foot}` : '', low: wider || top ? `_${W + wider}_${top}` : '', barrel: wider ? '_' + (W + wider) : '' };
+}
+/* the plate, and the lower one without the bottom row */
+const outline = (w, h) => rp([[40, 5], [w - 5, 5], [w - 5, h - 16], [w - 16, h - 5], [40, h - 5]], [8, 8, 4, 4, 8]), lowOutline = (w, top) => rp([[40, 5], [w - 5, 5], [w - 5, 56 + top], [w - 16, 67 + top], [40, 67 + top]], [8, 8, 4, 4, 8]);
+for (const { w, h, top, plate: name, low } of Object.values(LAYOUTS)) {
+  const plate = outline(w, h), lowPlate = lowOutline(w, top);
+  if (!art['plate' + name]) put('plate' + name, 0, 0, w, h, `<path d="${plate}" fill="#142033" fill-opacity=".86" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` + clip(plate, `<path d="M40 5H${w}V9H40Z" fill="#5d7ea3" opacity=".55"/><path d="M0 ${60 + top}H${w}V${h}H0Z" fill="#0a1220" opacity=".38"/>` + L(`M${w - 5} ${h - 24}L${w - 24} ${h - 5}`, C.red, 5)));
+  if (!art['plate_low' + low]) put('plate_low' + low, 0, 0, w, 72 + top, `<path d="${lowPlate}" fill="#142033" fill-opacity=".86" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` + clip(lowPlate, `<path d="M40 5H${w}V9H40Z" fill="#5d7ea3" opacity=".55"/>`));
+}
+
+/* the barrel with its mark rings */
+const by = BAR.y + BAR.h / 2, at = (p) => { let a = STOPS[0]; for (const b of STOPS) { if (p <= b[0]) return b[0] === a[0] ? b[1] : a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]); a = b; } return 1; };
+for (const { w, bar, barrel: name } of Object.values(LAYOUTS)) if (!art['barrel' + name]) { const end = BAR.x + bar, tube = `M${BAR.x - 26} ${BAR.y + 1}H${end}V${BAR.y + BAR.h - 1}H${BAR.x - 26}Z`, brake = box(end - 1, BAR.y - 4, 15, BAR.h + 8, 3);
+  put('barrel' + name, BAR.x - 28, BAR.y - 7, bar + 46, BAR.h + 14, P(tube, INK, 0, `stroke="${INK}" stroke-width="5"`) + clip(tube, P(tube, '#33415a') + `<path d="M0 ${BAR.y}H${w}V${BAR.y + 4}H0Z" fill="#4f6385"/><path d="M0 ${BAR.y + 10}H${w}V${BAR.y + 20}H0Z" fill="#222e44"/>`) + P(brake, C.steel, 0, `stroke="${INK}" stroke-width="4"`) + clip(brake, `<path d="M${end + 8} 0H${w}V${H}H${end + 8}Z" fill="${C.steelDk}"/><path d="M0 ${BAR.y - 4}H${w}v4H0Z" fill="${C.steelHi}" opacity=".8"/>`) + `<path d="M${end + 6} ${BAR.y}v${BAR.h}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`); }
+// the teal filling is one short piece the mod stretches, and its bright end is a second one that slides along
+put('tip', BAR.x - 2, BAR.y, 4, BAR.h, `<path d="M${BAR.x - 1} ${BAR.y + 1}H${BAR.x + 1}V${BAR.y + BAR.h - 1}H${BAR.x - 1}Z" fill="#eafffb"/>`);
+/* the three marks, each in every colour a player can give it. MARKS: the light and the shaded part, the dashes of a mark that is still to be earned, and an edge
+   for black, which the dark barrel would swallow. A name with two colours has one over the other, like the flags of Poland and Ukraine. */
+const MARKS = {
+  white: ['#ffffff', '#b9cbd9', '#c9d8ea'],
+  grey: ['#9aa7b4', '#6c7986', '#c3ced8'],
+  black: ['#23272f', '#111419', '#a3afbc', '#76828f'],
+  red: ['#e3262f', '#a81520', '#ff8087'],
+  maroon: ['#a01f39', '#6e1226', '#e88a9c'],
+  orange: ['#f7862a', '#c55f10', '#ffb173'],
+  yellow: ['#ffd321', '#dfa300', '#ffe571'],
+  lime: ['#97dd35', '#66ab1a', '#c3f57c'],
+  green: ['#1fa04c', '#127034', '#69dc92'],
+  teal: ['#55c4ba', '#318f88', '#a5f0e4'],
+  sky: ['#5cbcf2', '#338fc8', '#a5dcff'],
+  blue: ['#2463d6', '#15439f', '#86b0ff'],
+  navy: ['#2c419f', '#1a2a70', '#92a6f0'],
+  purple: ['#8d48da', '#6229a5', '#c79bff'],
+  pink: ['#ff74b2', '#d24882', '#ffb3d6'],
+  brown: ['#90603a', '#633f20', '#d3a57f'],
+  white_red: ['#ffffff', '#e3262f', '#ffffff', 0, '#ff8087'],
+  blue_yellow: ['#2463d6', '#ffd321', '#86b0ff', 0, '#ffe571']
+};
+// two parts, over and under a line: the light and the shade of a colour, or its two colours
+const halves = (d, line, a, b, more = '') => P(d, a) + clip(d, `<path d="M0 ${line}H${W}V${H}H0Z" fill="${b}"/>` + more);
+[65, 85, 95].forEach((p, i) => { const x = BAR.x + at(p) * BAR.w, k = i + 1, solid = box(x - 4.5, BAR.y - 1, 9, BAR.h + 2, 2.5), open = box(x - 3.5, BAR.y + .5, 7, BAR.h - 1, 2), dashes = (c) => `<path d="${open}" fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`;
+  const burnt = P(rp(burst(x, by, 10, 15.5, 10.5, .1), 1.5), '#fff3b0', 0, `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`), ring = (a, b, edge, line = BAR.y + 10) => P(solid, INK, 0, `stroke="${INK}" stroke-width="4" stroke-linejoin="round"`) + halves(solid, line, a, b, edge ? `<path d="${solid}" fill="none" stroke="${edge}" stroke-width="2.200"/>` : '');
+  for (const [name, [a, b, pale, edge, pale2]] of Object.entries(MARKS)) {
+    const white = name === 'white', two = Boolean(pale2), end = white ? '' : '_' + name, tint = (c) => `<path d="${open}" fill="${c}" fill-opacity=".6"/>`, half = (y0, y1, c) => clip(`M0 ${y0}H${W}V${y1}H0Z`, dashes(c));
+    put(`ring${k}_off${end}`, x - 9, BAR.y - 5, 18, BAR.h + 10, white ? `<path d="${open}" fill="${INK}" fill-opacity=".45" stroke="${pale}" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`
+      : `<path d="${open}" fill="${INK}" fill-opacity=".45"/>${two ? clip(`M0 0H${W}V${by}H0Z`, tint(a)) + clip(`M0 ${by}H${W}V${H}H0Z`, tint(b)) : tint(a)}` + (two ? half(0, by, pale) + half(by, H, pale2) : dashes(pale)));
+    put(`ring${k}_on${end}`, x - 9, BAR.y - 5, 18, BAR.h + 10, ring(a, b, edge, two ? by : undefined));
+    put(`ring${k}_new${end}`, x - 16, BAR.y - 12, 32, BAR.h + 24, burnt + (white ? ring(C.gold, C.orange) : ring(a, b, edge, two ? by : undefined))); // a new white mark is golden
+  } });
+/* A mark in any other colour is put together in battle, for the game cannot paint a picture. A colour is a mix of at most four of the eight purest ones, the corners of
+   the cube of red, green and blue: they lie over each other, each as see-through as its share says (panel.py). So there is the mark in these eight, darker at its foot,
+   and what goes over it: the outline, for a dark colour with a light edge, and for a mark that is still to be earned a veil and dashes. The sparks of a new one are behind it. */
+const CORNERS = { k: '#000000', r: '#ff0000', g: '#00ff00', b: '#0000ff', c: '#00ffff', m: '#ff00ff', y: '#ffff00', w: '#ffffff' }, foot = (c) => c.replace(/ff/g, 'b8');
+const outside = (d, w) => { const c = id(); return `<mask id="${c}"><path d="M-50 -50H${W + 50}V${H + 50}H-50Z" fill="#fff"/><path d="${d}" fill="#000"/></mask><g mask="url(#${c})"><path d="${d}" fill="${INK}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/></g>`; };
+[65, 85, 95].forEach((p, i) => { const x = BAR.x + at(p) * BAR.w, k = i + 1, solid = box(x - 4.5, BAR.y - 1, 9, BAR.h + 2, 2.5), inner = box(x - 3.75, BAR.y - .25, 7.5, BAR.h + .5, 2), place = [x - 9, BAR.y - 5, 18, BAR.h + 10];
+  put(`burst${k}`, x - 16, BAR.y - 12, 32, BAR.h + 24, P(rp(burst(x, by, 10, 15.5, 10.5, .1), 1.5), '#fff3b0', 0, `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"`));
+  for (const [c, light] of Object.entries(CORNERS)) put(`ring${k}_on_tint_${c}`, ...place, P(solid, light) + clip(solid, `<path d="M0 ${BAR.y + 10}H${W}V${H}H0Z" fill="${foot(light)}"/>`));
+  put(`ring${k}_on_own`, ...place, outside(solid, 4));
+  put(`ring${k}_on_dim`, ...place, outside(solid, 4) + clip(solid, `<path d="${solid}" fill="none" stroke="#8796a6" stroke-width="2.200"/>`));
+  put(`ring${k}_off_own`, ...place, P(solid, '#1c2738', 0, 'fill-opacity=".42"') + `<path d="${inner}" fill="none" stroke="#ffffff" stroke-opacity=".72" stroke-width="1.5" stroke-dasharray="2.6 2.2"/>`); });
+{ const d = box(1.8, 1.8, 3.4, 10.4, 1); for (const [c, light] of Object.entries(CORNERS)) put('mini_tint_' + c, 0, 0, 7, 14, P(d, light)); put('mini_own', 0, 0, 7, 14, outside(d, 1.5)); }
+// and the small ones on the gun beside the damage that the next mark needs
+for (const [name, [a, b, , , two]] of Object.entries(MARKS)) { const d = box(1.8, 1.8, 3.4, 10.4, 1); put('mini' + (name === 'white' ? '' : '_' + name), 0, 0, 7, 14, P(d, INK, 0, `stroke="${INK}" stroke-width="1.5"`) + (two ? halves(d, 7, a, b) : P(d, a))); }
+
+/* the collar the gun comes out of, and the red tie */
+const collar = `M80 34H93Q97 34 97 38V59Q97 63 93 63H80Z`;
+put('tie', 20, 52, 52, 44, G(M.tie({ x: 0, y: 0, len: 92 }), 'translate(46 64) scale(.2)'));
+const at0 = `translate(-3 -4) scale(.205) translate(-14 46)`; // where a mascot's head looks out from behind the plate
+
+/* numbers, in every style */
+const TONES = { white: ['#ffffff', '#cfe0ec'], gold: [C.gold, C.orange], green: ['#8df05a', '#4fc332'], red: ['#ff7466', '#e23b3b'], grey: ['#a9bbd0', '#8296af'] };
+// b: the percentage, s: the rest; with the characters and the tones each of them needs
+const SETS = { b: { s: .225, ink: 11, tones: ['white', 'gold'], gap: 7, chars: '0123456789.%-' }, s: { s: .118, ink: 15, tones: ['white', 'gold', 'green', 'red', 'grey'], gap: 10, chars: '0123456789.,/' } }, NAME = { '.': 'dot', ',': 'comma', '%': 'pct', '-': 'minus', '/': 'slash' }, metric = {};
+for (const style of Object.keys(D.STYLES)) { metric[style] = {}; const end = style === 'block' ? '' : '_' + style; for (const [k, q] of Object.entries(SETS)) { metric[style][k] = {}; for (const c of q.chars) {
+  const [w, draw] = D.glyph(style, c), p = q.ink * q.s + 1.2, X = Math.ceil(p + 12 * q.s), bw = Math.ceil(w * q.s + 2 * X), bh = Math.ceil(128 * q.s + 2 * p), y0 = Math.round(p + 4 * q.s); metric[style][k][c] = [NAME[c] || c, +((w + q.gap) * q.s).toFixed(3), X, y0, bw, bh];
+  for (const t of q.tones) { const [a, b] = TONES[t], g = id(); put(`${k}_${t}_${NAME[c] || c}${end}`, 0, 0, bw, bh, `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100"><stop offset=".68" stop-color="${a}"/><stop offset=".68" stop-color="${b}"/></linearGradient><g transform="translate(${X} ${y0}) scale(${q.s}) skewX(${D.SLANT[style]})">${G(draw(INK, q.ink * 2), 'translate(0 6)')}${draw(INK, q.ink * 2)}${draw(`url(#${g})`)}</g>`); } } } }
+const tri = (up, c) => P(up ? 'M6 1.8L10.8 9.4H1.2Z' : 'M6 10.2L10.8 2.6H1.2Z', c, 0, `stroke="${INK}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`);
+put('up', 0, 0, 12, 12, tri(true, TONES.green[0])); put('down', 0, 0, 12, 12, tri(false, TONES.red[0]));
+put('shell', 0, 0, 11, 17, G(M.shell(0, 0, 0), 'translate(5.5 8) scale(.085)')); // your damage in this battle
+
+/* the keys that change the panel's size, shown beside it in battle while Ctrl is held: the menu's own drawings of them, and captions in normal letters, which stay readable at this size */
+// Its words are in hint-words.json, for every language of the game; the letters of some need a font of their own.
+const FONTS = { ja: ['Yu Gothic', 'YuGothB.ttc'], ko: ['Malgun Gothic', 'malgunbd.ttf'], th: ['Leelawadee UI', 'LeelaUIb.ttf'], zh_sg: ['Microsoft YaHei', 'msyhbd.ttc'], zh_tw: ['Microsoft JhengHei', 'msjhbd.ttc'] }, HINTS = {}, HW = 224, HH = 87;
+for (const [language, [less, more, where]] of Object.entries(require('./hint-words.json'))) {
+  const name = language === 'en' ? 'hint' : 'hint_' + language, [family, file] = FONTS[language] || ['Segoe UI', 'segoeuib.ttf'], font = 'C:/Windows/Fonts/' + file; HINTS[name] = [font];
+  // as big as there is room for, at most the usual size
+  const fit = (t, size, most) => { const { Resvg } = require('@resvg/resvg-js'), b = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="60"><text x="20" y="40" font-family="${family}" font-weight="700" font-size="20">${t}</text></svg>`, { font: { fontFiles: [font], loadSystemFonts: false } }).getBBox(); if (!b || !b.width) throw Error('no letters: ' + t); return Math.min(size, Math.floor(most / b.width * 200) / 10); };
+  const words = Math.min(fit(less, 13.5, 100), fit(more, 13.5, 100)), back = box(2, 2, HW - 4, HH - 4, 8), text = (t, x, y, size, c) => [`fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"`, `fill="${c}"`].map((look) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${family}" font-weight="700" font-size="${size}" ${look}>${t}</text>`).join('');
+  put(name, 0, 0, HW, HH, `<path d="${back}" fill="#142033" fill-opacity=".9" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` + clip(back, `<path d="M0 2H${HW}V6H0Z" fill="#5d7ea3" opacity=".55"/>`) + `<path d="M${HW / 2} 13V58" stroke="#5d7ea3" stroke-opacity=".6" stroke-width="1.5"/>`
+    + [less, more].map((t, i) => { const x = 14 + i * (HW / 2 - 1); return move(ctrl(), x, 9, .84) + move(mouse(i === 1), x + 66, 26, .7) + text(t, x + 45, 61, words, '#fff'); }).join('') + text(where, HW / 2, 78, fit(where, 11.5, 204), '#c3d2e2'));
+}
+
+/* the parts in the tank's colour, once for each colour a player can choose */
+const COLOURS = { teal: {}, green: { body: '#7dab4c', hi: '#badd84', sh: '#53792f', deep: '#324d1b' }, sand: { body: '#e8c070', hi: '#ffe8b0', sh: '#bd8f41', deep: '#7d5c24' }, blue: { body: '#5a78bd', hi: '#a3bbee', sh: '#3c5490', deep: '#243560' },
+  orange: { body: '#f0964a', hi: '#ffd0a0', sh: '#c56c24', deep: '#7c3f10' }, grey: { body: '#98a4ae', hi: '#d3dce3', sh: '#6a7782', deep: '#3b454e' }, white: { body: '#f4f7f6', hi: '#ffffff', sh: '#bccbd6', deep: '#7b8c99', steel: '#46566f', steelHi: '#71839f', steelDk: '#2a364d' },
+  black: { body: '#434d5c', hi: '#8593a8', sh: '#29313d', deep: '#141920' }, red: { body: '#e0323a', hi: '#ff8a86', sh: '#a01722', deep: '#5c0a14' }, gold: { body: '#ffc938', hi: '#fff0a0', sh: '#e08a14', deep: '#8a4d06' }, lime: { body: '#a6e03a', hi: '#e2ff9c', sh: '#6ba81c', deep: '#3b620c' },
+  navy: { body: '#3448a8', hi: '#8193e6', sh: '#1f2d74', deep: '#111a48' }, purple: { body: '#9450e0', hi: '#cfa6ff', sh: '#6329a6', deep: '#381263' }, pink: { body: '#ff7db8', hi: '#ffc4df', sh: '#d14a87', deep: '#7d2350' } };
+// the gun can have any of those too, and this
+const GUNS = { brown: { hi: '#c89a70', body: '#90603a', sh: '#5f3c1e' } };
+const PAINTED = ['collar'], own = { ...C };
+// the characters: their pictures are cut to size, so nothing empty is drawn in battle. A head is the whole of one, for the menu's buttons
+const cut = (svgs, w = 220) => { const X = -60, Y = -70, h = 190, k = 2, b = [w * k, h * k, 0, 0]; for (const svg of svgs) { const p = Q.px(svg, [X, Y, w, h], w * k, h * k); for (let i = 3; i < p.length; i += 4) if (p[i] > 6) { const n = (i - 3) / 4, x = n % (w * k), y = Math.floor(n / (w * k)); b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x + 1); b[3] = Math.max(b[3], y + 1); } }
+  const [x0, y0] = [Math.floor(b[0] / k), Math.floor(b[1] / k)]; return [X + x0, Y + y0, Math.ceil(b[2] / k) - x0, Math.ceil(b[3] / k) - y0]; };
+const HEAD = [-23, -21, 139, 98], HEAD_SIZE = 150, HEADS = ['calm', 'grin'], faceBox = {};
+for (const n of NAMES) { const c = cast[n]; faceBox[n] = cut(FACES.map((f) => G(c.faces[f](), at0)));
+  for (const layer of LAYERS) for (const [pic, draw] of Object.entries(c[layer] || {})) { const svg = G(draw(), at0); put(`${n}_${layer}_${pic}`, ...cut([svg]), svg); } }
+for (const [colour, pal] of Object.entries(COLOURS)) {
+  Object.assign(C, own, pal); const end = colour === 'teal' ? '' : '_' + colour;
+  put('collar' + end, 76, 30, 25, 37, P(collar, INK, 0, `stroke="${INK}" stroke-width="5" stroke-linejoin="round"`) + P(collar, C.body) + clip(collar, `<path d="M70 34H100V39H70Z" fill="${C.hi}"/><path d="M70 53H100V66H70Z" fill="${C.sh}"/>`));
+  for (const m of CLASSES) for (const k of MOODS) { const name = `face_${k}${m === 'medium' ? '' : '_' + m}`; if (colour === 'teal') PAINTED.push(name); put(name + end, -8, -8, 108, 76, G(heads[m](k), at0)); }
+  for (const n of NAMES) { const c = cast[n], still = (layer) => (c.rest[layer] ? c[layer][c.rest[layer]]() : '');
+    for (const f of FACES) { const name = `face_${f}_${n}`; if (colour === 'teal') PAINTED.push(name); put(name + end, ...faceBox[n], G(c.faces[f](), at0)); }
+    for (const f of HEADS) { const name = `head_${f}_${n}`; if (colour === 'teal') PAINTED.push(name); put(name + end, ...HEAD, G(still('back') + c.faces[f]() + still('hat') + (c.hangs ? '' : still('prop')), at0)); } }
+}
+Object.assign(C, own);
+for (const [colour, { hi, body, sh }] of Object.entries({ ...Object.fromEntries(Object.entries(COLOURS).map(([k, v]) => [k, { ...C, ...v }])), ...GUNS })) { const end = colour === 'teal' ? '' : '_' + colour, d = box(2.5, 3.5, 22, 9, 2);
+  put('fill' + end, BAR.x - 26, BAR.y, 8, BAR.h, `<path d="M0 ${BAR.y + 1}H${W}V${BAR.y + BAR.h - 1}H0Z" fill="${body}"/><path d="M0 ${BAR.y + 1}H${W}V${BAR.y + 4.5}H0Z" fill="${hi}"/><path d="M0 ${BAR.y + 10}H${W}V${BAR.y + BAR.h - 1}H0Z" fill="${sh}"/>`);
+  put('goal' + end, 0, 0, 27, 16, P(d, INK, 0, `stroke="${INK}" stroke-width="3.6"`) + P(d, body) + clip(d, `<path d="M0 9.4H40V20H0Z" fill="${sh}"/>`)); }
+
+/* Christmas: what every theme has instead of the plate, the barrel and the small gun, and what it adds. The rest of the barrel that is not reached yet is dark: a short piece the mod stretches */
+for (const theme of T.NAMES) {
+  for (const { w, h, top, foot, bar, plate: name, low, barrel } of Object.values(LAYOUTS)) {
+    if (!art[`plate${name}_${theme}`]) put(`plate${name}_${theme}`, 0, 0, w, h, T.PLATES[theme](outline(w, h), w, h, 60 + top));
+    if (!art[`plate_low${low}_${theme}`]) put(`plate_low${low}_${theme}`, 0, 0, w, 72 + top, T.PLATES[theme](lowOutline(w, top), w, 72 + top, 0));
+    if (!art[`barrel${barrel}_${theme}`]) put(`barrel${barrel}_${theme}`, BAR.x - 28, BAR.y - 7, bar + 46, BAR.h + 14, T.gun(theme, w, BAR.x + bar));
+    if (!art[`trim_${theme}${barrel}`]) { const svg = T.TRIMS[theme](w); put(`trim_${theme}${barrel}`, ...cut([svg], w + 100), svg); }
+    if (theme === 'tree' && !art['spark_lit1' + barrel]) [0, 1, 2].forEach((k) => { const svg = T.LIT(w, k); put(`spark_lit${k + 1}${barrel}`, ...cut([svg], w + 100), svg); });
+  }
+  for (const m of [...CLASSES, ...NAMES]) { const svg = T.place(T.spot(theme, m), T.WORN[theme]()); put(`topper_${theme}_${m}`, ...cut([svg]), svg); }
+  put('goal_' + theme, 0, 0, 27, 16, T.goal(theme, box(2.5, 3.5, 22, 9, 2)));
+}
+for (const m of [...CLASSES, ...NAMES]) { const svg = T.place(T.NOSES[m], T.NOSE()); put('nose_' + m, ...cut([svg]), svg); }
+for (const [name, moving] of Object.entries(T.MOVING)) put('spark_' + name, ...moving);
+put('cover', BAR.x - 26, BAR.y, 8, BAR.h, `<path d="M0 ${BAR.y + 1}H${W}V${BAR.y + BAR.h - 1}H0Z" fill="#0b1424" fill-opacity=".74"/>`);
+
+// a picture's own name, without the colour of the tank or of a mark, and without a theme
+const without = (nm, names, base) => { for (const c of names) if (nm.endsWith('_' + c) && base.test(nm.slice(0, -c.length - 1))) return nm.slice(0, -c.length - 1); return nm; };
+const plain = (nm) => without(without(without(without(nm, [...Object.keys(MARKS).slice(1), 'own', 'dim', ...Object.keys(CORNERS).map((c) => 'tint_' + c)], /^(ring\d_(off|on|new)|mini)$/), Object.keys(COLOURS).slice(1), new RegExp(`^(${PAINTED.join('|')})$`)), [...Object.keys(COLOURS), ...Object.keys(GUNS)].slice(1), /^(fill|goal)$/), T.NAMES, /^(plate|barrel|goal)/);
+const letter = (nm) => /^[bs]_/.test(nm), made = (nm, z) => (letter(nm) ? true : /^head_/.test(nm) ? z === HEAD_SIZE : z < 300); // which sizes a picture has
+
+module.exports = { made, HEAD_SIZE, art, W, H, BAR, at, metric, SIZES, DIGIT_SIZES, COLOURS, GUNS, PAINTED, MARKS, LAYOUTS, plain, letter };
+// where a picture is, in whole pixels of a size
+const room = (a, k) => { const x = Math.floor(a.x * k + 1e-9), y = Math.floor(a.y * k + 1e-9); return [x, y, Math.ceil((a.x + a.w) * k - 1e-9) - x, Math.ceil((a.y + a.h) * k - 1e-9) - y]; };
+// a share of the pictures of one size: { n, bytes }. The largest size is only for digits.
+const festive = new RegExp(`^(plate|barrel|trim|topper|spark|goal).*_(${T.NAMES.join('|')})`);
+const free = () => { if (global.gc) global.gc(); return new Promise((done) => setImmediate(() => setImmediate(done))); }; // the renderer gives a picture's memory back only when the program pauses
+const size = async (z, out, part, parts, only = '') => {
+  await free();
+  const dir = path.join(out, String(z)), k = z / 100; let n = 0, bytes = 0, most = 0; fs.mkdirSync(dir, { recursive: true });
+  for (const [nm, a] of Object.entries(art).filter(([nm], i) => i % parts === part && made(nm, z) && new RegExp(only || '').test(nm))) { const over = z === 300 || festive.test(nm) && z > 125 ? 5 : 8, [x0, y0, w, h] = room(a, k), b = Q.png(Q.unpremul(Q.down(Q.px(a.svg, [x0 / k, y0 / k, w / k, h / k], w * over, h * over, HINTS[nm] || []), w * over, h * over, over)), w, h); fs.writeFileSync(path.join(dir, nm + '.png'), b); n++; bytes += b.length; most = Math.max(most, process.memoryUsage().rss); if (n % (z < 150 ? 8 : 4) === 0) await free();  }
+  return { n, bytes, most };
+};
+// each share in a process of its own
+const { fork } = require('child_process');
+if (require.main === module && process.argv[2] === '--share') size(...JSON.parse(process.argv[3])).then((a) => process.send(a, () => process.exit(0)));
+else if (require.main === module) (async () => { // several of them at the same time
+  const root = path.join(__dirname, '..', 'marks', 'res'), out = path.join(root, 'gui', 'maps', 'icons', 'lockdown_marks'), boxes = {}, only = process.argv[2]; let n = 0, bytes = 0, most = 0; if (!only) fs.rmSync(out, { recursive: true, force: true });
+  const jobs = only === '--places' ? [] : DIGIT_SIZES.flatMap((z) => { const k = { 75: 2, 100: 3, 125: 4, 150: 5, 200: 8, 300: 2 }[z]; return Array.from({ length: k }, (_, i) => [z, out, i, k, only]); }), one = (job) => new Promise((done, failed) => { let answer; fork(__filename, ['--share', JSON.stringify(job)], { execArgv: ['--expose-gc'] }).on('message', (m) => { answer = m; }).on('exit', (code) => (answer && !code ? done(answer) : failed(Error(`share ${job} ended with ${code}`)))); });
+  const take = async () => { for (let job; (job = jobs.pop());) { const a = await one(job); n += a.n; bytes += a.bytes; most = Math.max(most, a.most); } }; await Promise.all(Array.from({ length: 9 }, take));
+  if (only && only !== '--places') return console.log(n, 'pictures');
+  for (const z of SIZES) { const b = boxes[z] = {}; for (const [nm, a] of Object.entries(art)) if (plain(nm) === nm && !letter(nm) && !/^head_/.test(nm)) b[nm] = room(a, z / 100); [1, 2, 3].forEach((k) => { b['mini' + k] = b.mini; }); delete b.mini; }
+  const pd = (o) => (Array.isArray(o) ? `(${o.map(pd).join(', ')}${o.length === 1 ? ',' : ''})` : o && typeof o === 'object' ? `{${Object.entries(o).map(([k, v]) => `'${k}': ${pd(v)}`).join(', ')}}` : typeof o === 'string' ? `'${o}'` : String(o)), py = (o, i) => JSON.stringify(o).replace(/"/g, "'").replace(/\[/g, '(').replace(/\]/g, ')'), rows = (o) => Object.entries(o).map(([k, v]) => `'${k}': ${py(v)}`).join(', ').replace(/(.{100,130}?\)), /g, '$1,\n    ');
+  fs.writeFileSync(path.join(root, 'scripts', 'client', 'lockdown_marks', 'art.py'), `# -*- coding: utf-8 -*-
+"""Written by source/marks-art.js: the size and place of every picture. Do not edit."""
+WIDTH, HEIGHT = ${W}, ${H}
+BAR_X, BAR_W = ${BAR.x}, ${BAR.w}
+STOPS = ${py(STOPS)}      # percent -> share of the barrel
+SIZES = ${py(SIZES)}
+DIGIT_SIZES = ${py(DIGIT_SIZES)}
+CLASSES = ${py(CLASSES)}      # of tanks, each with a mascot
+MASCOTS = CLASSES + ${py(NAMES)}      # in the names of the faces, but for the medium: face_<mood>_<mascot>
+# The mascots after the classes are characters (source/characters.js). layers: what is around the face, from back to front, and the pictures of each layer, as
+# <character>_<layer>_<picture>. rest: what the layers show between two acts. best: the moment of an act that shows most
+# of it, for the menu's explanations. acts: lists of (seconds, layer -> (picture, right, down)), in panel units; a layer
+# that is not named rests. For the face there is no picture but an end for its name: '2' is the mood's other face, where it has one.
+LAYERS = ${py(LAYERS)}
+OTHER_FACES = ${py(FACES.filter((f) => /2$/.test(f)))}
+HEAD_SIZE = ${HEAD_SIZE}      # the folder with head_calm_<character> and head_grin_<character>, for the menu's buttons
+CHARACTERS = {${NAMES.map((n) => `\n  '${n}': {'layers': ${pd(Object.fromEntries(LAYERS.filter((l) => cast[n][l]).map((l) => [l, Object.keys(cast[n][l])])))},\n    'rest': ${pd(cast[n].rest)}, 'best': ${pd(cast[n].best)},\n    'acts': {${Object.entries(cast[n].acts).map(([a, f]) => `\n      '${a}': (${f.map((t) => pd(t)).join(',\n        ')})`).join(',')}}}`).join(',')}}
+GUNS = ${py([...Object.keys(COLOURS), ...Object.keys(GUNS)])}      # the gun's colours, in fill_<colour> and goal_<colour>; the first has no name
+STYLES = ${py(Object.keys(D.STYLES))}      # of the digits, at the end of their names; the first has no name
+COLOURS = ${py(Object.keys(COLOURS))}      # the tank's; the first is the normal one
+PAINTED = ${py(PAINTED).replace(/(.{60,80}?), /, '$1,\n           ')}      # pictures that exist once more for each other colour, as <name>_<colour>
+MARK_COLOURS = ${py(Object.keys(MARKS)).replace(/(.{100,130}?), /, '$1,\n                ')}      # a mark's, as ring<n>_<state>_<colour> and mini_<colour>; the first has no name
+# the light and the shaded part of each, for the menu
+GUN_PAINTS = ${py([...Object.values(COLOURS).map((v) => ({ ...C, ...v })), ...Object.values(GUNS)].map((g) => [g.body, g.sh])).replace(/(.{100,130}?\)), ?/g, '$1,\n              ')}
+MARK_PAINTS = ${py(Object.values(MARKS).map((m) => m.slice(0, 2))).replace(/(.{100,130}?\)), ?/g, '$1,\n               ')}
+# size -> picture -> (left, top, width, height) in that size's own pixels
+BOXES = {${SIZES.map((z) => `\n  ${z}: {\n    ${rows(boxes[z])}}`).join(',')}}
+# the size of the percentage and of the other numbers -> (width, height, how much lower the barrel is, how much higher the bottom row,
+#   the barrel's length, and how the plate, the plate without a bottom row and the barrel are called)
+LAYOUTS = {${Object.entries(LAYOUTS).map(([k, l]) => `(${k.replace(',', ', ')}): (${l.w}, ${l.h}, ${l.top}, ${l.foot}, ${l.bar}, '${l.plate}', '${l.low}', '${l.barrel}')`).join(', ').replace(/(.{100,130}?\)), /g, '$1,\n    ')}}
+# The Christmas themes (source/themes.js), at the end of the names of the plate, the barrel and the goal: plate_<theme>. trim_<theme> lies over the plate's top edge,
+# topper_<theme>_<mascot> is what a mascot wears, and nose_<mascot> comes with the theme in NOSY.
+THEMES = ${py(T.NAMES)}
+NOSY = 'polar'
+# theme -> what moves in it: (picture, it is as wide as the plate, it also shows when nothing moves, so much narrower than the panel or 0 for its own width, its way),
+#   as spark_<picture>. A way is a list of moments: (seconds to get there, across, times the panel's extra width, down, times its extra height, how visible)
+MOVES = {${T.NAMES.map((t) => `\n  '${t}': (${T.SPARKS[t].map((m) => `('${m.pic}', ${m.wide ? 'True' : 'False'}, ${m.still ? 'True' : 'False'}, ${m.stretch || 0}, (${m.way.map((w) => py(w)).join(', ')}))`).join(',\n    ')})`).join(',')}}
+# style -> lettering -> character -> (picture, how far the next one starts, left edge, top edge, width, height)
+GLYPHS = {${Object.entries(metric).map(([st, kinds]) => `\n '${st}': {${Object.entries(kinds).map(([k, m]) => `\n  '${k}': {\n    ${rows(m)}}`).join(',')}}`).join(',')}}
+`);
+  console.log(n, 'pictures', Math.round(bytes / 1024), 'KB, at most', Math.round(most / 1e6), 'MB of memory in one process');
+})();

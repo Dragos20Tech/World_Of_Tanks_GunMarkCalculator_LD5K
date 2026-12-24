@@ -1,0 +1,12 @@
+// Keys and a mouse, drawn the same way wherever the marks panel explains a shortcut: in its menu (menu-tips.js) and in battle (marks-art.js).
+const M = require('./mascot'), { F, dOf } = require('./lettering'), { C, P, rp, id } = M, INK = '#0d1420';
+const box = (x, y, w, h, r) => rp([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], r), move = (s, x, y, k = 1, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${s}</g>`;
+const clip = (d, s) => { const c = id(); return `<clipPath id="${c}"><path d="${d}"/></clipPath><g clip-path="url(#${c})">${s}</g>`; };
+// a line of the panel's lettering
+const word = (s, k, c = '#fff', ink = 22) => { let o = '', x = 0; for (const ch of s) { o += `<path d="${dOf(ch)}" transform="translate(${x} 0)" fill="${c}" stroke="${INK}" stroke-width="${ink}" stroke-linejoin="round" paint-order="stroke"/>`; x += F[ch][0] + 9; } return { svg: `<g transform="scale(${k})">${o}</g>`, w: (x - 9) * k }; };
+const cap = (inside, w, h, down) => { const y = down ? 4 : 0, top = box(0, y, w, h, 7); return P(box(0, 0 + y, w, h + (down ? 2 : 6), 8), '#7d8c9e', 0, `stroke="${INK}" stroke-width="5" stroke-linejoin="round"`) + P(top, down ? '#c9d5e0' : '#f2f6f9') + clip(top, `<path d="M0 ${y}H${w}V${y + 3.5}H0Z" fill="#fff"/>`) + move(inside, w / 2, h / 2 + y); };
+const ctrl = () => { const t = word('CTRL', .125, INK, 0); return cap(move(t.svg, -t.w / 2, -6.2), 52, 28, true); };
+// a mouse whose wheel turns up or down
+const mouse = (up) => { const body = 'M-17 -4C-17 -20 -9 -25 0 -25C9 -25 17 -20 17 -4V8C17 20 9 26 0 26C-9 26 -17 20 -17 8Z', arrow = `M26 ${up ? 15 : -15}V${up ? -8 : 8}`, tip = up ? 'M18 -5L26 -15L34 -5' : 'M18 5L26 15L34 5', line = (d, w, c) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return P(body, '#e4ebf1', 0, `stroke="${INK}" stroke-width="5" stroke-linejoin="round" paint-order="stroke"`) + clip(body, `<path d="M-17 14H17V27H-17Z" fill="#b9c7d4"/>`) + `<path d="M0 -25V-1M-17 -1H17" stroke="${INK}" stroke-width="2.200"/>` + P(box(-4.5, -20, 9, 15, 4.5), C.gold, 0, `stroke="${INK}" stroke-width="3.400" stroke-linejoin="round" paint-order="stroke"`) + `<path d="M-4 -15H4M-4 -10.500H4" stroke="${INK}" stroke-width="1.600"/>` + line(arrow, 9, INK) + line(tip, 9, INK) + line(arrow, 4, C.gold) + line(tip, 4, C.gold); };
+module.exports = { word, cap, ctrl, mouse, box, move, clip };

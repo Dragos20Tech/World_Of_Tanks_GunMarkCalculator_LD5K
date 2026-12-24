@@ -1,0 +1,48 @@
+// Makes the mod's pictures smaller: node source/squeeze-pictures.js <folder> [worker number, workers]
+// A picture with many colours gets the 256 that fit it best, if every pixel then stays close enough to what it was that nobody can see it (NEAR: at most, and on
+// average, out of 255, by what shows of it: a see-through pixel counts less). If not, red, green and blue are only rounded by at most 1. Then it is packed in a few ways,
+// and the smallest is kept after it was unpacked and compared. A picture with few colours never changes.
+const fs = require('fs'), path = require('path'), zlib = require('zlib'), { fork } = require('child_process'), [, , root, me, all] = process.argv, SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const crc = (b) => { const t = Buffer.alloc(4); t.writeUInt32BE(zlib.crc32(b)); return t; }, chunk = (type, data) => { const n = Buffer.alloc(4), b = Buffer.concat([Buffer.from(type), data]); n.writeUInt32BE(data.length); return Buffer.concat([n, b, crc(b)]); };
+const paeth = (a, b, c) => { const p = a + b - c, x = Math.abs(p - a), y = Math.abs(p - b), z = Math.abs(p - c); return x <= y && x <= z ? a : y <= z ? b : c; };
+function decode(f) {            // to 8-bit RGBA
+  let at = 8, head, plte, trns; const parts = []; while (at < f.length) { const n = f.readUInt32BE(at), t = f.toString('latin1', at + 4, at + 8), d = f.subarray(at + 8, at + 8 + n); if (t === 'IHDR') head = d; else if (t === 'PLTE') plte = d; else if (t === 'tRNS') trns = d; else if (t === 'IDAT') parts.push(d); at += n + 12; }
+  const w = head.readUInt32BE(0), h = head.readUInt32BE(4), bits = head[8], type = head[9]; if (head[12] || !(type === 6 && bits === 8 || type === 3)) return null;
+  const line = type === 6 ? w * 4 : Math.ceil(w * bits / 8), bpp = type === 6 ? 4 : 1, raw = zlib.inflateSync(Buffer.concat(parts)), px = Buffer.alloc(line * h);
+  for (let y = 0; y < h; y++) { const k = raw[y * (line + 1)]; for (let i = 0; i < line; i++) { const a = i >= bpp ? px[y * line + i - bpp] : 0, b = y ? px[(y - 1) * line + i] : 0, c = y && i >= bpp ? px[(y - 1) * line + i - bpp] : 0; px[y * line + i] = raw[y * (line + 1) + 1 + i] + [0, a, b, (a + b) >> 1, paeth(a, b, c)][k]; } }
+  if (type === 6) return { w, h, px }; const out = Buffer.alloc(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (px[y * line + (x * bits >> 3)] >> (8 - bits - (x * bits & 7))) & ((1 << bits) - 1), o = (y * w + x) * 4; out[o] = plte[i * 3]; out[o + 1] = plte[i * 3 + 1]; out[o + 2] = plte[i * 3 + 2]; out[o + 3] = trns && i < trns.length ? trns[i] : 255; } return { w, h, px: out };
+}
+function pack(w, h, line, bpp, px, bits, type, more) {
+  const rows = [0, 1, 2, 3, 4].map((k) => { const o = Buffer.alloc((line + 1) * h); for (let y = 0; y < h; y++) { o[y * (line + 1)] = k; for (let i = 0; i < line; i++) { const v = px[y * line + i], a = i >= bpp ? px[y * line + i - bpp] : 0, b = y ? px[(y - 1) * line + i] : 0, c = y && i >= bpp ? px[(y - 1) * line + i - bpp] : 0; o[y * (line + 1) + 1 + i] = v - [0, a, b, (a + b) >> 1, paeth(a, b, c)][k]; } } return o; });
+  const mix = Buffer.alloc((line + 1) * h); for (let y = 0; y < h; y++) { let best = 0, low = Infinity; rows.forEach((r, k) => { let s = 0; for (let i = 1; i <= line; i++) { const v = r[y * (line + 1) + i]; s += v < 128 ? v : 256 - v; } if (s < low) { low = s; best = k; } }); rows[best].copy(mix, y * (line + 1), y * (line + 1), (y + 1) * (line + 1)); }
+  const idat = (type === 3 ? [rows[0], mix] : [...rows, mix]).flatMap((r) => [0, 1].map((strategy) => zlib.deflateSync(r, { level: 9, memLevel: 9, strategy }))).sort((a, b) => a.length - b.length)[0], head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = bits; head[9] = type;
+  return Buffer.concat([SIG, chunk('IHDR', head), ...more, chunk('IDAT', idat), chunk('IEND', Buffer.alloc(0))]);
+}
+const NEAR = [16, 0.6];
+// the 256 colours that fit best: the colours are halved where they differ most, and then each group moves to the middle of what is closest to it
+function few(px) {
+  const count = new Map(); for (let i = 0; i < px.length; i += 4) if (px[i + 3]) { const c = px.readUInt32BE(i); count.set(c, (count.get(c) || 0) + 1); }
+  const n = count.size, v = [0, 1, 2, 3].map(() => new Float64Array(n)), w = new Float64Array(n), keys = [...count.keys()]; keys.forEach((c, i) => { const a = c & 255; v[0][i] = (c >>> 24) * a / 255; v[1][i] = (c >>> 16 & 255) * a / 255; v[2][i] = (c >>> 8 & 255) * a / 255; v[3][i] = a; w[i] = Math.sqrt(count.get(c)) + .5; });
+  const look = (ids) => { let best = 0, at = 0, cut = 0; for (let d = 0; d < 4; d++) { let sum = 0, all = 0, sq = 0; for (const i of ids) { sum += v[d][i] * w[i]; all += w[i]; sq += v[d][i] * v[d][i] * w[i]; } const e = sq - sum * sum / all; if (e > best) { best = e; at = d; cut = sum / all; } } return { ids, best, at, cut }; };
+  const groups = [look(keys.map((_, i) => i))]; while (groups.length < 255) { let k = 0; groups.forEach((g, i) => { if (g.best > groups[k].best) k = i; }); const g = groups[k]; if (g.best < 1e-6) break; const low = g.ids.filter((i) => v[g.at][i] <= g.cut), high = g.ids.filter((i) => v[g.at][i] > g.cut); if (!low.length || !high.length) { g.best = 0; continue; } groups[k] = look(low); groups.push(look(high)); }
+  const m = groups.length, mid = [0, 1, 2, 3].map(() => new Float64Array(m)), mine = new Int32Array(n); groups.forEach((g, k) => g.ids.forEach((i) => { mine[i] = k; }));
+  const middle = () => { const all = new Float64Array(m), sum = [0, 1, 2, 3].map(() => new Float64Array(m)); for (let i = 0; i < n; i++) { all[mine[i]] += w[i]; for (let d = 0; d < 4; d++) sum[d][mine[i]] += v[d][i] * w[i]; } for (let k = 0; k < m; k++) if (all[k]) for (let d = 0; d < 4; d++) mid[d][k] = sum[d][k] / all[k]; };
+  middle(); for (let round = 0; round < 5; round++) { for (let i = 0; i < n; i++) { let low = Infinity; for (let k = 0; k < m; k++) { let e = 0; for (let d = 0; d < 4; d++) { const x = v[d][i] - mid[d][k]; e += x * x; } if (e < low) { low = e; mine[i] = k; } } } if (round < 4) middle(); }
+  // what is all there stays all there, and what is empty stays empty: that is the last of the 256
+  const solid = new Uint8Array(m); keys.forEach((c, i) => { if ((c & 255) === 255) solid[mine[i]] = 1; });
+  const to = new Map([[0, [0, 0, 0, 0]]]); keys.forEach((c, i) => { const k = mine[i], a = solid[k] && mid[3][k] > 248 ? 255 : Math.min(255, Math.max(1, Math.round(mid[3][k]))); to.set(c, [...[0, 1, 2].map((d) => Math.min(255, Math.max(0, Math.round(mid[d][k] * 255 / Math.max(1, mid[3][k]))))), a]); });
+  const out = Buffer.alloc(px.length); let most = 0, sum = 0; for (let i = 0; i < px.length; i += 4) { const t = to.get(px[i + 3] ? px.readUInt32BE(i) : 0); for (let d = 0; d < 4; d++) { out[i + d] = t[d]; const e = d < 3 ? Math.abs(px[i + d] * px[i + 3] - t[d] * t[3]) / 255 : Math.abs(px[i + 3] - t[3]); if (e > most) most = e; sum += e; } }
+  const kinds = new Set(); for (const t of to.values()) kinds.add(t.join()); return { px: out, most, mean: sum / px.length, kinds: kinds.size };
+}
+function squeeze(f) {
+  const d = decode(f); if (!d) return f; const { w, h } = d; let { px } = d; const seen = new Map(), look = () => { seen.clear(); for (let i = 0; i < px.length && seen.size <= 256; i += 4) { const c = px.readUInt32BE(i); if (!seen.has(c)) seen.set(c, 0); } }; look();
+  if (seen.size > 256) { const less = few(px); if (less.kinds <= 256 && less.most <= NEAR[0] && less.mean <= NEAR[1]) { px = less.px; look(); } }
+  if (seen.size > 256) { const old = Buffer.from(px); for (let i = 0; i < px.length; i++) if (i % 4 < 3) px[i] = px[i - i % 4 + 3] === 0 ? 0 : px[i] >= 254 ? 255 : px[i] & 254; for (let i = 0; i < px.length; i++) if (old[i - i % 4 + 3] && Math.abs(old[i] - px[i]) > (i % 4 < 3 ? 1 : 0)) throw Error('too much'); look(); }
+  const tries = [pack(w, h, w * 4, 4, px, 8, 6, [])];
+  if (seen.size <= 256) { const list = [...seen.keys()].sort((a, b) => (a & 255) - (b & 255) || a - b), plte = Buffer.alloc(list.length * 3), trns = Buffer.alloc(list.filter((c) => (c & 255) < 255).length), ix = Buffer.alloc(w * h); list.forEach((c, i) => { seen.set(c, i); plte.writeUIntBE(c >>> 8, i * 3, 3); if (i < trns.length) trns[i] = c & 255; }); for (let i = 0; i < ix.length; i++) ix[i] = seen.get(px.readUInt32BE(i * 4)); tries.push(pack(w, h, w, 1, ix, 8, 3, [chunk('PLTE', plte), ...(trns.length ? [chunk('tRNS', trns)] : [])])); }
+  const best = tries.sort((a, b) => a.length - b.length)[0], again = decode(best); if (again.w !== w || again.h !== h || !again.px.equals(px)) throw Error('a pixel changed'); return best.length < f.length ? best : f;
+}
+const list = []; if (require.main === module) (function walk(d) { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith('.png')) list.push(p); } })(root); list.sort();
+module.exports = { decode, few, squeeze };
+if (require.main !== module) { /* only for a look */ } else if (me === undefined) { const N = 9; let before = 0, after = 0, left = N; for (let i = 0; i < N; i++) fork(__filename, [root, i, N]).on('message', (m) => { before += m[0]; after += m[1]; }).on('exit', (c) => { if (c) process.exitCode = 1; if (!--left) console.log(`${list.length} pictures: ${(before / 1048576).toFixed(1)} -> ${(after / 1048576).toFixed(1)} MiB`); }); }
+else { let a = 0, b = 0; list.forEach((p, i) => { if (i % all !== +me) return; const f = fs.readFileSync(p), g = squeeze(f); a += f.length; b += g.length; if (g !== f) fs.writeFileSync(p, g); }); process.send([a, b]); }
