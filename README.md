@@ -8,7 +8,7 @@
 
 Version 1.15.1, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
-**On this page:** [How to read it](#how-to-read-it) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks)
+**On this page:** [How to read it](#how-to-read-it) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
 ## How to read it
 
@@ -139,5 +139,13 @@ npm run squeeze
 - **GUIFlash** by GambitER and CH4MPi, which draws the panel in battle.
 - **modsListApi** by poliroid, and **ModsSettingsApi** by izeberg, poliroid and Kurzdor.
 - [**MoE Calculator**](https://github.com/drizzer14/moe-calculator) by 14th_ua and [**MoE Battle**](https://github.com/Wonder849/wot-moe-mod) by Wonder849, which showed where the game keeps these numbers.
+
+## Licence
+
+The code and the pictures are under the [MIT License](LICENSE). You may use, change and share them, also in your own mods, as long as you keep the copyright line and the licence text with them.
+
+The Twitch logo on the feedback postcard belongs to Twitch and is not part of this licence.
+
+---
 
 Made for [LocKDowN5K_ on Twitch](https://www.twitch.tv/lockdown5k_). This is a fan project. It is not made, endorsed or supported by Wargaming; World of Tanks is a trademark of its owner.
