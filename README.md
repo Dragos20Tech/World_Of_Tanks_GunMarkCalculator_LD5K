@@ -6,7 +6,7 @@
 
 ### [⬇ Download the mod (ZIP, 30 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.18.1, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.18.2, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
@@ -76,7 +76,7 @@ These four files are in `World_of_Tanks\mods\2.4.2.2\` then:
 
 | File | What it is for |
 | --- | --- |
-| `lockdown5k.marks_1.18.1.wotmod` | this mod |
+| `lockdown5k.marks_1.18.2.wotmod` | this mod |
 | `gambiter.guiflash_0.6.7.wotmod` | [GUIFlash](https://github.com/CH4MPi/GUIFlash/releases/tag/v0.6.7), which draws the panel in battle |
 | `me.poliroid.modslistapi_1.8.0.wotmod` | [modsListApi](https://gitlab.com/wot-public-mods/mods-list/-/releases/v1.8.0), the mods list that opens the settings menu |
 | `net.openwg.gameface_1.2.2.wotmod` | [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases/v1.2.2), for the mods list and the card in the garage |
@@ -122,7 +122,7 @@ The [full guide](marks/README.txt) explains every setting. It is also in the ZIP
 
 The panel shows only your own numbers and changes nothing in the game. It sends nothing by itself.
 
-The menu has a Feedback tab for messages to LocKDowN5K_. A message is sent only when you press Send, and technical details go with it only while that box is ticked. It goes to [a small script](source/feedback-mail) in the Google account of LocKDowN5K_, which puts it into the mailbox there.
+The menu has a Feedback tab for messages to LocKDowN5K_. A message is sent only when you press Send, and technical details go with it only while that box is ticked. The tab shows all of these details, and exactly what it shows is sent. The message goes to [a small script](source/feedback-mail) in the Google account of LocKDowN5K_, which puts it into the mailbox there.
 
 ## How it was built
 
@@ -150,7 +150,7 @@ download/   the finished ZIP
 docs/       the pictures on this page
 ```
 
-**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.1.wotmod` into the folder you name:
+**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.2.wotmod` into the folder you name:
 
 ```
 python source/build-marks.py .

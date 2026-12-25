@@ -129,6 +129,7 @@ class Menu(object):
         self.typed = []             # the last keys, for a page that does not: [(number, a letter or one of KEYS)]
         self.count = 0
         self.tank_ = tank
+        self.seen = []              # the technical details as the Feedback tab shows them
         if self.marks.post.step == 'sent':
             self.marks.post.step = ''
         self.look_at(mood='over')
@@ -229,7 +230,7 @@ class Menu(object):
         elif what == 'write':
             self.marks.post.write(order['key'], order['value'])
         elif what == 'send':
-            self.marks.post.send(self.details(), lambda: self.marks.guard(self.tell))
+            self.marks.post.send(self.seen, lambda: self.marks.guard(self.tell))
         elif what == 'copy':
             self.marks.post.copy()
         elif what == 'visit':
@@ -385,8 +386,8 @@ class Menu(object):
 
     def answers(self):
         """What the Feedback tab has to know."""
-        post = self.marks.post
-        return {'step': post.step, 'places': post.places, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.details()]}
+        post, self.seen = self.marks.post, self.details()       # Send takes these, so nothing goes out that was not on the screen
+        return {'step': post.step, 'places': post.places, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.seen]}
 
     def acts(self, shape):
         """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""

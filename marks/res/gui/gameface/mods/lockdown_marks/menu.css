@@ -1149,7 +1149,7 @@ html[lang=vi] .field-input, html[lang=vi] .field-text, html[lang=vi] .field-hint
 
 .letter-name { width: 100rem; color: #8f9cac; }
 .side:last-child .letter-name { width: 130rem; }
-.letter-value { max-height: 60rem; overflow: hidden; color: #ccd4de; word-wrap: break-word; }
+.letter-value { color: #ccd4de; word-wrap: break-word; }
 .letter-buttons { display: flex; align-items: center; margin-top: 14rem; }
 .letter-buttons .button { margin-left: 12rem; }
 

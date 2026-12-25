@@ -23,7 +23,7 @@ LIMITS = {'text': 1000, 'contact': 100}
 PATIENCE, GIVE_UP = 90.0, 100       # seconds: what the game gives the connection, and when nothing at all came back. Google wakes the script up first, which takes a while
 PAUSE = 60                          # seconds between two messages
 OPENED = 5                          # seconds in which the tab says that the browser has the page, and in which it is not opened again
-ERRORS, LONG = 3, 1500              # so many of the mod's last errors, and so many letters of each
+LONG = 120                          # letters of the mod's last error. Its whole text is only in game.log
 
 
 def plain(text):
@@ -63,28 +63,26 @@ class Post(object):
         return self.step == 'sending' or BigWorld.time() < self.free
 
     def details(self, tank, screen):
-        """What helps to find a problem: [(its number in the texts, its name in the message, what it is)]. The tab shows all of it, and nothing else is added."""
+        """What helps to find a problem: [(its number in the texts, its name in the message, what it is)]. The tab shows all of it, and letter() adds nothing to it."""
         config, errors = self.marks.config, self.marks.errors
         changed = ', '.join('%s %s' % (k, json.dumps(v)) for k, v in sorted(config.items()) if v != settings.DEFAULTS[k])
         about = '%s, %.2f%%, %s, %d/3' % (tank[0], tank[2], core.commas(tank[3]), tank[4]) if tank else '-'
         return [(0, 'Panel', self.marks.version), (1, 'Game', self.marks.guard(version) or '-'), (2, 'Language', self.marks.language or '-'),
                 (3, 'Screen', '%d x %d, %g' % (round(screen[0] * screen[2]), round(screen[1] * screen[2]), screen[2])), (4, 'Tank', about), (5, 'Settings', changed or '-'),
-                (6, 'Errors', u'%d: %s' % (len(errors), plain(errors[-1]).strip().split('\n')[-1][:120]) if errors else '-')]
+                (6, 'Errors', u'%d: %s' % (len(errors), plain(errors[-1]).strip().split('\n')[-1][:LONG]) if errors else '-')]
 
     def letter(self, details):
-        """The message as the script takes it. It writes the mail."""
+        """The message as the script takes it. It writes the mail. details: what the tab shows, and exactly that is sent."""
         d = self.draft
         out = collections.OrderedDict((('About', KINDS[d['kind']]), ('Message', d['text'].strip())))
         if d['contact'].strip():
             out['From'] = d['contact'].strip()
         if d['details']:
             out.update((name, plain(value)) for _, name, value in details if value != '-')
-            if self.marks.errors:
-                out['Errors'] = u'\n\n'.join(plain(e)[-LONG:] for e in self.marks.errors[-ERRORS:])
         return out
 
     def send(self, details, told):
-        """told(): something changed."""
+        """details: the ones the player sees. told(): something changed."""
         if not CODE or self.busy() or not self.draft['text'].strip():
             return
         self.step, self.number = 'sending', self.number + 1

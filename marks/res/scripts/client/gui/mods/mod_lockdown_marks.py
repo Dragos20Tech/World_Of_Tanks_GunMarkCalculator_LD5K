@@ -13,7 +13,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, official, settings
 
-VERSION = '1.18.1'
+VERSION = '1.18.2'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')

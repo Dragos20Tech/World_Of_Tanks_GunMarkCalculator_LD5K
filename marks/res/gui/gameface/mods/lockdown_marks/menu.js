@@ -1378,9 +1378,9 @@ function build() {
             dress();
         };
         layouts.push(lay);
-        // long details and long notes take some room from the postcard
+        // long details and long notes take some room from the postcard. The details are never cut off, for all of them are sent: the page scrolls instead
         const measure = () => twoFrames(() => {
-            const high = (boxes, low, most) => pick(Math.ceil(Math.max(...boxes.map((box) => box.getBoundingClientRect().height)) / (scale * zoom)), low, most), now = [high(halves, 96, 148), high([note], 44, 84)];
+            const high = (boxes, low, most) => pick(Math.ceil(Math.max(...boxes.map((box) => box.getBoundingClientRect().height)) / (scale * zoom)), low, most), now = [high(halves, 96, Infinity), high([note], 44, 84)];
             if (now[0] === facts && now[1] === foot || !note.getBoundingClientRect().height) return; // or another tab is open
             [facts, foot] = now;
             lay();

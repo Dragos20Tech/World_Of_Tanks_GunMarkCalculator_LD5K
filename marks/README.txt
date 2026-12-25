@@ -1,4 +1,4 @@
-LocKDowN's MoE Calculator (marks of excellence), version 1.18.1
+LocKDowN's MoE Calculator (marks of excellence), version 1.18.2
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
@@ -10,7 +10,7 @@ Everything the mod needs is in this ZIP, so it also works in a game without any 
    Your settings are kept.
 4. Copy the  mods  folder from this ZIP into your  World_of_Tanks  folder. Windows adds its files to the mods folder that
    is already there. These four are in  World_of_Tanks\mods\2.4.2.2\  then:
-     lockdown5k.marks_1.18.1.wotmod           this mod
+     lockdown5k.marks_1.18.2.wotmod           this mod
      gambiter.guiflash_0.6.7.wotmod           GUIFlash, which draws the panel in battle
      me.poliroid.modslistapi_1.8.0.wotmod     modsListApi, the mods list that opens the settings menu
      net.openwg.gameface_1.2.2.wotmod         OpenWG Gameface, for the mods list and the card in the garage
@@ -130,8 +130,9 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
 
   Feedback
   A postcard to LocKDowN5K_: click on what it is about (a problem in the garage or in battle, an idea or something else),
-  write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details" adds what you see listed there: the versions of
-  the panel and the game, the language, the screen, your tank, the settings you changed and the panel's last errors.
+  write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details" adds exactly what you see listed there and
+  nothing else: the versions of the panel and the game, the language, the screen, your tank, the settings you changed, and how many errors
+  the panel had with one line about the last of them. Untick it and only your message is sent, with your name or e-mail if you wrote one.
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
   The icons on the postcard open twitch.tv/lockdown5k_ and this project's page on GitHub in your browser.
 
