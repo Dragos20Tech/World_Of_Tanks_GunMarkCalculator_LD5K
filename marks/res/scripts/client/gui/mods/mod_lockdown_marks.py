@@ -13,7 +13,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, official, settings
 
-VERSION = '1.18.2'
+VERSION = '1.19.0'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -76,7 +76,7 @@ class Marks(object):
         self.reading = None         # and the one that hides its number
         self.fought = False         # the panel showed in this battle, which still has to be counted
         self.errors = []            # the first one first
-        self.christmas = self.themes = self.guard(settings.christmas)      # the days of the Christmas themes; themes: Mod configurator's page was made on one of them
+        self.season = self.themes = self.guard(settings.season)     # the days of the Christmas or the New Year's Eve themes; themes: the ones Mod configurator's page was made on
         self.language = self.guard(self.find_language)
         self.speaks, self.texts = self.guard(settings.texts, self.language) or ('en', settings.ENGLISH)
         self.news = []              # things to tell the player in the garage
@@ -232,8 +232,8 @@ class Marks(object):
             self.config = config
             self.restyle()
             self.keep_config()
-        elif any(new.get(mark, 0) != settings.to_page(config).get(mark) for mark in settings.MARKS if mark in new):
-            BigWorld.callback(0, lambda: self.guard(self.fill_page))        # "your own colour" for a mark that has none: that takes the panel's own menu
+        elif any(new.get(key, 0) != settings.to_page(config).get(key) for key in settings.MARKS + settings.PAINTED if key in new):
+            BigWorld.callback(0, lambda: self.guard(self.fill_page))        # "your own colour" for something that has none: that takes the panel's own menu
 
     def button(self, mod, name):
         """The only button on the page: the panel goes back to its normal place."""
@@ -274,7 +274,7 @@ class Marks(object):
         c = config or self.config
         mascot = self.kind if c['mascot_auto'] and self.kind else c['mascot']
         return Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', keep, [c[mark] for mark in settings.MARKS],
-                     mascot, c['gun'], c['digits'], c['big'], c['small'], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'], c['festive_motion'], c['pattern'])
+                     mascot, c['gun'], c['digits'], c['big'], c['small'], settings.festive(c, self.season), c['festive_hat'], c['festive_gun'], c['festive_motion'], c['pattern'])
 
     def keys(self, screen):
         from lockdown_marks.panel import Hint
@@ -406,7 +406,7 @@ class Marks(object):
         from lockdown_marks.card import Card
         c = config or self.config
         return Card(c['garage_size'], screen, c['colour'], c['garage_background'], c['garage_mascot'], self.kind if c['mascot_auto'] and self.kind else c['mascot'], c['gun'], c['digits'],
-                    [c[k] for k in settings.GARAGE_MARKS], c['theme'] if self.christmas else None, c['festive_hat'], c['festive_gun'])
+                    [c[k] for k in settings.GARAGE_MARKS], settings.festive(c, self.season), c['festive_hat'], c['festive_gun'])
 
     def card_scene(self, screen, config, tank, percent, average, marks):
         """The card for the page: in the garage, and in the menu while the player changes it. tank: its number, or None for an example."""
@@ -479,9 +479,9 @@ class Marks(object):
         self.last, self.damage, self.held = None, 0, False
         self.kind = self.guard(game.kind)
         if not self.menu.is_open():
-            self.christmas = self.guard(settings.christmas)     # here, so that it never begins or ends during a battle or in the open menu
+            self.season = self.guard(settings.season)       # here, so that it never begins or ends during a battle or in the open menu
         if self.view:
-            self.fit(self.view.panel.screen)        # the mascot may match the tank, and Christmas may be over: the pictures get ready before the battle
+            self.fit(self.view.panel.screen)        # the mascot may match the tank, and the season may be over: the pictures get ready before the battle
         found = game.garage()
         if not found:
             return

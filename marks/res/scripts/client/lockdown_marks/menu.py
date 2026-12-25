@@ -19,7 +19,7 @@ EXAMPLES = ((84.71, 3312, 1), (96.2, 3650, 3))
 MOODS = (('under', 'calm'), ('over', 'grin'), ('mark', 'star'), ('five', 'five'))
 SHOWN_BY = {'sunglasses': 'five', 'reactions': 'over'}      # these settings need a battle in which they matter
 FAR = 5000          # the damage slider reaches at least this far: room for everything the example tanks show
-TABS = ('tank', 'digits', 'marks', 'panel', 'christmas', 'garage', 'feedback')
+TABS = ('tank', 'digits', 'marks', 'panel', 'christmas', 'new_year', 'garage', 'feedback')      # the two in the middle only in their season: settings.SEASONS
 KEYS = ('BACKSPACE', 'DELETE', 'LEFTARROW', 'RIGHTARROW', 'HOME', 'END', 'RETURN', 'NUMPADENTER')       # what a text field does with them is up to the page
 WAIT = 0.2          # seconds for the mods list to close before the menu opens
 
@@ -65,9 +65,9 @@ class Menu(object):
             return False
         t = self.marks.texts
         self.icon = self.marks.config['icon']
-        # A row of the list has room for one line, which the name just about fills. With hard spaces a name that is too wide loses its last letters, and not a whole
+        # A row of the list has room for one line. With hard spaces a name that is too wide loses its last letters, and not a whole
         # word that goes to a second line nobody sees. The hint has all of it.
-        g_modsListApi.addModification(id=ID, name=t['name'].replace(' ', '\xc2\xa0'), description='{HEADER}%s{/HEADER}{BODY}%s{/BODY}' % (t['name'], t['entry_tip']), icon=ICONS + self.icon + '.png',
+        g_modsListApi.addModification(id=ID, name=t['entry'].replace(' ', '\xc2\xa0'), description='{HEADER}%s{/HEADER}{BODY}%s{/BODY}' % (t['entry'], t['entry_tip']), icon=ICONS + self.icon + '.png',
                                       enabled=True, login=False, lobby=True, callback=self.clicked)
         self.list = g_modsListApi
         self.watch_keys()
@@ -122,9 +122,9 @@ class Menu(object):
         self.done = 0               # the page's last order that is in the state
         self.listening = False
         self.tip = None             # the setting the player points at, for its explanation
-        self.tabs = [tab for tab in TABS if tab != 'christmas' or self.marks.christmas]
+        self.tabs = [tab for tab in TABS if tab not in settings.THEMED or tab == self.marks.season]
         self.tab = self.tabs[0]     # the one that is open
-        self.cards = None           # the panel in every Christmas theme, and the settings it was laid out with
+        self.cards = None           # the panel in every theme of the season, and the settings it was laid out with
         self.typing = None          # the player is in a text field: 'ask' until the page knows whether it gets the letters itself, then 'page' or 'own'
         self.typed = []             # the last keys, for a page that does not: [(number, a letter or one of KEYS)]
         self.count = 0
@@ -237,14 +237,18 @@ class Menu(object):
             self.marks.post.visit(order['value'], lambda: self.marks.guard(self.tell))
         elif what == 'place':
             self.put(order['left'], order['top'])
-        elif what == 'random':          # one of the marks, or all three
-            marks, there = settings.MARKS, ()
-            if order['value'] in marks:                                         # a colour unlike the other two, and unlike the one it had
-                there = [self.draft[mark] for mark in marks]
-                marks = (order['value'],)
-            beside = [c if c[0] == '#' else art.MARK_PAINTS[art.MARK_COLOURS.index(c)][0] for c in there]
-            self.draft = settings.clean(dict(zip(marks, settings.lucky(len(marks), beside))), self.draft)
-            self.look_at(self.mood, self.damage)
+        elif what == 'random':          # one of the marks, the mascot or the gun, or all three marks
+            what, there = order['value'], ()
+            if what in settings.MARKS:                                          # a colour unlike the other two, and unlike the one it had
+                there = [self.draft[mark] for mark in settings.MARKS]
+            beside = [c if c[0] == '#' else art.MARK_PAINTS[art.MARK_COLOURS.index(c)][0] for c in there if c not in settings.CLOTHS]
+            if what in settings.PAINTED:                                        # the mascot or the gun
+                beside = [c for c in [self.draft[key] for key in settings.PAINTED] if c[0] == '#']
+                self.change(what, settings.lucky(1, beside)[0])
+            else:
+                marks = (what,) if there else settings.MARKS
+                self.draft = settings.clean(dict(zip(marks, settings.lucky(len(marks), beside))), self.draft)
+                self.look_at(self.mood, self.damage)
         elif what == 'home':
             self.draft.update((k, settings.DEFAULTS[k]) for k in ('x', 'y'))
         elif what == 'garage_home':
@@ -252,7 +256,7 @@ class Menu(object):
         elif what == 'garage_colours':
             self.draft.update(zip(settings.GARAGE_MARKS, settings.GARAGE_COLOURS))
         elif what == 'defaults':
-            unseen = {} if self.marks.christmas else dict((k, self.draft[k]) for k in settings.FESTIVE)      # they are for next Christmas
+            unseen = dict((k, self.draft[k]) for k in settings.FESTIVE if not settings.on_page(k, self.marks.season))      # they are for next Christmas, or for the next New Year's Eve
             self.listening, self.draft = False, dict(settings.DEFAULTS, **unseen)
             self.look_at(self.mood, self.damage)
         elif what in ('listen', 'quiet', 'no_key'):
@@ -271,7 +275,7 @@ class Menu(object):
         self.draft = {'pattern': settings.dress, 'nation': settings.uniform}.get(key, lambda draft, value: settings.clean({key: value}, draft))(self.draft, value)
         if key == 'mascot':
             self.draft['mascot_auto'] = False       # a mascot the player picks is there to stay
-        elif key in ('gun', 'nation') and self.marks.christmas and self.draft['theme'] != settings.THEMES[0]:
+        elif key in ('gun', 'nation') and settings.festive(self.draft, self.marks.season) not in (None, settings.THEMES[0]):
             self.draft['festive_gun'] = False       # the player wants to see it, and the theme's own gun would hide it
         if key in SHOWN_BY:
             self.look_at(mood=SHOWN_BY[key])
@@ -326,14 +330,17 @@ class Menu(object):
 
     def start(self):
         """Once, when it opens."""
-        t = self.marks.texts
+        t, season = self.marks.texts, self.marks.season
+        labels = dict([(k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'] + [(k, (t[same][0], '')) for k, same in settings.SAME.iteritems()])
+        if season == 'new_year':
+            labels['festive_motion'] = (t['festive_motion'][0], t['party_motion'])
         return {'language': self.marks.speaks, 'pictures': PICTURES, 'parts': panel.PARTS, 'colours': art.COLOURS,
-                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'themes': settings.THEMES, 'tabs': self.tabs, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'places': dict((place, shown) for place, (_, shown) in feedback.PLACES.items()), 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS) if name not in settings.PATTERNS], 'styles': art.STYLES,
+                'mascots': art.MASCOTS, 'characters': sorted(art.CHARACTERS), 'figure': panel.FIGURE, 'moving': panel.SPARKS, 'season': dict(zip(('key', 'names', 'title', 'words', 'tales'), settings.THEMED[season][:2] + tuple(t[k] for k in settings.THEMED[season][2:]))) if season else None, 'tabs': self.tabs, 'army': panel.ARMY, 'letter': self.marks.post.draft, 'letters': feedback.LIMITS, 'places': dict((place, shown) for place, (_, shown) in feedback.PLACES.items()), 'head': art.HEAD_SIZE, 'sizes': art.SIZES, 'guns': [(name,) + (art.GUN_PAINTS[i - 1] if i else ('', '')) for i, name in enumerate(settings.GUNS) if name not in settings.PATTERNS], 'styles': art.STYLES,
                 'limits': settings.LIMITS, 'steps': settings.STEPS, 'defaults': settings.DEFAULTS, 'needed': settings.NEEDED, 'moods': [m for m, _ in MOODS],
                 'icons': settings.ICONS, 'backs': sorted(set(n for key in t['pictures'] for n in lessons.pictures(key) if n)),
-                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'patterns': settings.PATTERNS, 'painted': [settings.painted(nation)[settings.MARKS[0]] for nation in settings.PATTERNS], 'flags': settings.flags(t['order']), 'own': 'img://' + OWN,
+                'marks': settings.MARKS, 'paints': [(name,) + art.MARK_PAINTS[i] for i, name in enumerate(art.MARK_COLOURS)], 'patterns': settings.PATTERNS, 'painted': [settings.painted(nation)[settings.MARKS[0]] for nation in settings.PATTERNS], 'flags': [(name, settings.WORN[name], [art.MARK_PAINTS[art.MARK_COLOURS.index(c)][0] for c in colours]) for name, colours in settings.flags(t['order'])], 'own': 'img://' + OWN,
                 'card': card.PARTS, 'goals': settings.GARAGE_MARKS, 'originals': settings.GARAGE_COLOURS,
-                'labels': dict([(k, t[k]) for k in settings.DEFAULTS.keys() + ['marks'] if k in t and k != 'flag'] + [(k, (t[same][0], '')) for k, same in settings.SAME.iteritems()]),
+                'labels': labels,
                 'texts': dict((k, t[k]) for k in ('colours', 'needed', 'reset') + settings.MENU_TEXTS)}
 
     def state(self):
@@ -347,9 +354,9 @@ class Menu(object):
                 'screen': self.screen, 'size': (shape.width, shape.height), 'rise': shape.rise, 'unit': shape.scale, 'plate': shape.plate / 100.0, 'mascot': shape.mascot,
                 'scene': self.drawn(shape, scene),
                 'acts': self.acts(shape), 'moves': self.moves(shape),
-                'cards': self.shelf() if self.tab == 'christmas' else None, 'letter': self.answers() if self.tab == 'feedback' else None, 'card': self.card() if self.tab == 'garage' else None,
+                'cards': self.shelf() if self.tab in settings.THEMED else None, 'letter': self.answers() if self.tab == 'feedback' else None, 'card': self.card() if self.tab == 'garage' else None,
                 'typing': self.typing, 'typed': self.typed,
-                'tip': lessons.answer(self.tip, self.marks.panel, d, self.marks.texts['hint']) if self.tip else None,
+                'tip': lessons.answer(self.tip, self.marks.panel, d, self.marks.texts['hint'], self.marks.season) if self.tip else None,
                 'place': ((width / 2.0 + x - shape.width / 2.0) / width, y / float(height)),
                 'mood': self.mood, 'damage': self.damage, 'most': self.most(), 'marks': self.lines(), 'tank': self.about()}
 
@@ -357,7 +364,7 @@ class Menu(object):
     def drawn(shape, scene, digits=None):
         """A scene for the page: part -> its picture, its place and its size, and how solid it is when it is see-through. digits: how exact."""
         return dict((part, (shape.path(box[0]),) + (box[1:] if digits is None else tuple(round(n, digits) for n in box[1:]))
-                     + ((round(shape.solid[box[0]], 4),) if box[0] in shape.solid and box[0] in panel.MIXED else ())) for part, box in scene.iteritems())
+                     + ((round(shape.solid[box[0]], 4),) if box[0] in shape.solid and box[0] in panel.SHEER else ())) for part, box in scene.iteritems())
 
     @staticmethod
     def moves(shape):
@@ -371,10 +378,10 @@ class Menu(object):
 
     def shelf(self):
         """The player's own panel in every theme, for the cards: they show what the player would get."""
-        look = dict(self.draft, x=0, y=0, size=100, festive_motion=False)
+        look, (key, names) = dict(self.draft, x=0, y=0, size=100, festive_motion=False), settings.THEMED[self.marks.season][:2]
         if self.cards is None or self.cards[0] != (look, self.marks.kind):
             more = dict((k, look[k]) for k in ('background', 'show_change', 'show_damage', 'show_needed', 'reactions', 'sunglasses'))
-            views = [lessons.View(self.marks.panel, look, lessons.USUAL, 200, theme=theme, **more) for theme in settings.THEMES]
+            views = [lessons.View(self.marks.panel, look, lessons.USUAL, 200, **dict(more, **{key: theme})) for theme in names]
             shape = views[0].shape
             self.cards = (look, self.marks.kind), {
                 'size': (shape.width, shape.height), 'rise': max(v.shape.rise for v in views), 'plate': shape.plate / 100.0,

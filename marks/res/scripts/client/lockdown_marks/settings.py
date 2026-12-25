@@ -10,6 +10,7 @@ import re
 import time
 
 from lockdown_marks import art
+from lockdown_marks.panel import CLOTH
 from lockdown_marks.words import ENGLISH, texts
 
 LINKAGE = 'lockdown5k.marks'
@@ -21,8 +22,8 @@ DEFAULTS = {'enabled': True, 'size': 100, 'colour': art.COLOURS[0], 'background'
 # guide: the keys show beside the panel while Ctrl is held. After GUIDE_BATTLES battles it goes off by itself, and guide_battles is how many of them there were.
 GUIDE_BATTLES = 2
 DEFAULTS.update(guide=True, guide_battles=0)
-# One click in the menu gives the three marks a country's colours, from the first to the third. The pictures are gui/maps/mods/lockdown_marks/flag_<country>.png.
-# Where a flag has two colours one over the other, so does each mark.
+# One click in the menu gives every mark a country's whole flag: its colour is then 'flag_ro'. The pictures on the buttons are gui/maps/mods/lockdown_marks/flag_<country>.png.
+# The three colours beside a flag are where the picker starts when the player changes such a mark. Until version 1.18 they were what the marks got, so a file from then still has them.
 FLAGS = (('classic', ('white', 'white', 'white')), ('ro', ('blue', 'yellow', 'red')), ('de', ('black', 'red', 'yellow')), ('at', ('red', 'white', 'red')),
          ('pl', ('white_red', 'white_red', 'white_red')), ('fr', ('blue', 'white', 'red')), ('be', ('black', 'yellow', 'red')), ('bg', ('white', 'green', 'red')),
          ('hr', ('red', 'white', 'blue')), ('cz', ('blue', 'white_red', 'white_red')), ('dk', ('red', 'white', 'red')), ('ee', ('blue', 'black', 'white')),
@@ -43,13 +44,18 @@ FLAGS = (('classic', ('white', 'white', 'white')), ('ro', ('blue', 'yellow', 're
 FIRST = 6
 WORLD = ('us', 'ca', 'br', 'ar', 'jp', 'au')
 MARKS = ('mark1', 'mark2', 'mark3')
+WORN = dict((name, (CLOTH + name,) * 3 if name != FLAGS[0][0] else colours) for name, colours in FLAGS)       # flag -> what the three marks have with it
+CLOTHS = tuple(CLOTH + name for name, _ in FLAGS[1:])
 DEFAULTS.update(dict.fromkeys(MARKS, art.MARK_COLOURS[0]), flag=FLAGS[0][0])      # flag: the one the player clicked, or '' for colours of their own
 # pattern: the nation in the game whose marks these are, for they look different on the tanks of each. Every pattern can have every colour. The normal one is France's wide stripe.
 PATTERNS = tuple(nation for nation, _, _ in art.NATIONS)
 DEFAULTS.update(pattern='france')
-# mascot: a class of tank or a character, or with mascot_auto the class of the player's own tank. gun: 'tank' is the mascot's colour, and a nation's name the paint of its tanks. big and small: the size of the percentage and
+# mascot: a class of tank or a character, or with mascot_auto the class of the player's own tank. gun: 'tank' is the mascot's colour. A nation's name is the paint of its tanks, for the mascot (colour) and
+# for the gun. Both can have any other colour too: '#rrggbb'. big and small: the size of the percentage and
 # of the other numbers.
 GUNS = ('tank',) + art.GUNS
+COLOURS = art.COLOURS + PATTERNS
+PAINTED = ('colour', 'gun')
 DEFAULTS.update(mascot='medium', mascot_auto=False, gun=GUNS[0], digits=art.STYLES[0], big=100, small=100)
 # The card in the garage. garage_place: [] is its normal one, over the row of tanks; otherwise how far to the right and down it is, in ten thousandths of the room there is.
 # garage_mark1 to 4: the colours of 65, 85, 95 and 100%. They are not the ones of the marks in battle.
@@ -61,23 +67,34 @@ ROOM = 10000
 # theme: a Christmas theme from art.THEMES, or 'none'. With one, festive_hat: the mascot dresses up; festive_gun: the gun is the theme's; festive_motion: snow, lights and more move.
 THEMES = ('none',) + art.THEMES
 DEFAULTS.update(theme=THEMES[0], festive_hat=True, festive_gun=True, festive_motion=True)
+# party: the same for New Year's Eve, from art.PARTIES. The three switches are for both.
+PARTIES = ('none',) + art.PARTIES
+DEFAULTS.update(party=PARTIES[0])
 # They are there on these days (month, day), the first and the last included, every year. On all others the panel has the player's own look, which a theme never changes.
-CHRISTMAS = ((12, 20), (12, 26))
-FESTIVE = ('theme', 'festive_hat', 'festive_gun', 'festive_motion')
+SEASONS = (('christmas', (12, 20), (12, 26)), ('new_year', (12, 27), (1, 2)))
+# season -> the setting with its theme, all there are, and the menu's texts: the title, their names, and a line about each
+THEMED = {'christmas': ('theme', THEMES, 'card_themes', 'themes', 'theme_tales'), 'new_year': ('party', PARTIES, 'card_parties', 'parties', 'party_tales')}
+FESTIVE = ('theme', 'party', 'festive_hat', 'festive_gun', 'festive_motion')
 LIMITS = {'big': (80, 150), 'small': (80, 150), 'size': (50, 200), 'background': (0, 100), 'garage_size': (50, 200), 'garage_background': (0, 100), 'sunglasses': (1000, 10000)}
 STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'garage_size': 5, 'garage_background': 10, 'sunglasses': 250}
-CHOICES = {'colour': art.COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS, 'pattern': PATTERNS,
+CHOICES = {'colour': COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'party': PARTIES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS, 'pattern': PATTERNS,
            'flag': tuple(name for name, _ in FLAGS) + ('',)}
 HEX = re.compile('#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$')        # a mark can have any other colour too: '#rrggbb', or '#rrggbbaa' when it is see-through
 NOT_ON_PAGE = ('x', 'y', 'flag', 'guide_battles', 'garage_place') + tuple(SAME) + GARAGE_MARKS[3:]        # dragging changes the place, the page has the three colours themselves, and the panel counts the battles; of the card it only has whether it is there
-MENU_TEXTS = ('name', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'patterns', 'nations', 'card_nations', 'surprise', 'pick_help', 'pick_done', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'card_garage', 'garage_help', 'garage_note', 'garage_colours', 'tab_christmas', 'themes', 'theme_tales', 'card_themes', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
+MENU_TEXTS = ('name', 'entry', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'patterns', 'nations', 'card_nations', 'surprise', 'pick_help', 'pick_done', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'card_garage', 'garage_help', 'garage_note', 'garage_colours', 'tab_christmas', 'tab_new_year', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
               'letter_about', 'letter_to', 'letter_channel', 'letter_project', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
 
 
-def christmas():
-    """Whether today is one of these days, on the player's own calendar."""
-    return CHRISTMAS[0] <= tuple(time.localtime()[1:3]) <= CHRISTMAS[1]
+def season():
+    """Which of these days today is one of, on the player's own calendar: 'christmas', 'new_year' or None."""
+    today = tuple(time.localtime()[1:3])
+    return next((name for name, first, last in SEASONS if (first <= today <= last if first <= last else today >= first or today <= last)), None)
+
+
+def festive(config, season):
+    """The theme the player chose for these days, or None."""
+    return config[THEMED[season][0]] if season else None
 
 
 def own(value):
@@ -128,8 +145,10 @@ def clean(new, old):
         if key in CHOICES:
             if value in CHOICES[key]:
                 out[key] = CHOICES[key][CHOICES[key].index(value)]
-            elif key in MARKS and own(value):
-                out[key] = own(value)
+            elif key in MARKS and (own(value) or value in CLOTHS):
+                out[key] = own(value) or str(value)
+            elif key in PAINTED and own(value):
+                out[key] = own(value)[:7]           # paint is never see-through
         elif key in GARAGE_MARKS:
             out[key] = own(value) or out[key]
         elif isinstance(default, list):
@@ -160,12 +179,11 @@ def flags(order):
 
 def paint(new, old):
     """The flag and the three colours always belong together. Another flag brings its colours; another colour makes the flag go."""
-    flags = dict(FLAGS)
-    now, before = [tuple(c[k] for k in MARKS) for c in (new, old)]
-    if new['flag'] != old['flag'] and new['flag'] and (now == before or now in flags.values()):     # someone may write only the flag in config.json
-        new.update(zip(MARKS, flags[new['flag']]))
-    elif flags.get(new['flag']) != now:
-        new['flag'] = FLAGS[0][0] if now == FLAGS[0][1] else ''
+    flag, (now, before) = new['flag'], [tuple(c[k] for k in MARKS) for c in (new, old)]
+    if flag and (flag != old['flag'] and (now == before or now in WORN.values()) or now == dict(FLAGS)[flag]):     # someone may write only the flag in config.json, or the file is from version 1.18
+        new.update(zip(MARKS, WORN[flag]))
+    elif WORN.get(flag) != now:
+        new['flag'] = next((name for name, colours in WORN.iteritems() if colours == now), '')
     return new
 
 
@@ -183,8 +201,8 @@ def dress(config, pattern):
 
 
 def uniform(config, nation):
-    """config with everything the tanks of a nation have in the game: the paint for the gun, and the marks with their colour."""
-    return clean(dict(painted(nation), gun=nation, pattern=nation), config) if nation in PATTERNS else config
+    """config with everything the tanks of a nation have in the game: the paint for the mascot and the gun, and the marks with their colour."""
+    return clean(dict(painted(nation), colour=nation, gun=nation, pattern=nation), config) if nation in PATTERNS else config
 
 
 def step(key, value, more):
@@ -204,15 +222,19 @@ def inside(x, y, shape, screen):
     return min(max(int(round(x)), -side), side), min(max(int(round(y)), high), low)
 
 
-def to_page(config, themes=True):
-    """The same values the way Mod configurator keeps them: a list's choice is its number, and the one after a mark's last is a colour of the player's own. themes: the
-    page has them."""
+def on_page(key, season):
+    """The page has this setting. The themes are only there in their season."""
+    return key not in NOT_ON_PAGE and (key not in FESTIVE or bool(season) and key not in [theme for name, (theme, _, _, _, _) in THEMED.iteritems() if name != season])
+
+
+def to_page(config, season='christmas'):
+    """The same values the way Mod configurator keeps them: a list's choice is its number, and the one after the last is a colour of the player's own, or for a mark a flag."""
     number = lambda key, value: CHOICES[key].index(value) if value in CHOICES[key] else len(CHOICES[key])
-    return dict((key, number(key, value) if key in CHOICES else value) for key, value in config.iteritems() if key not in NOT_ON_PAGE and (themes or key not in FESTIVE))
+    return dict((key, number(key, value) if key in CHOICES else value) for key, value in config.iteritems() if on_page(key, season))
 
 
 def from_page(values):
-    """A mark with a colour of the player's own keeps it: the page can only say that it has one."""
+    """What has a colour of the player's own keeps it: the page can only say that it has one."""
     out = dict(values)
     for key, options in CHOICES.iteritems():
         number = out.pop(key, None)
@@ -221,9 +243,9 @@ def from_page(values):
     return out
 
 
-def template(t, themes=True):
+def template(t, season='christmas'):
     """The page. Its parts are plain dictionaries, so it does not depend on the version of the helper that builds them."""
-    start = to_page(DEFAULTS)
+    start = to_page(DEFAULTS, season)
 
     def part(kind, key, **more):
         label, tip = t[key]
@@ -238,20 +260,22 @@ def template(t, themes=True):
     def menu(key, names):
         return part('Dropdown', key, options=[{'label': n} for n in names], width=220)
 
-    return {'modDisplayName': t['name'], 'enabled': start['enabled'],
-            'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours']), menu('gun', t['guns'] + t['nations'])]
-                       + [menu('pattern', t['patterns'])] + [menu(mark, t['paints'] + (t['own_colour'],)) for mark in MARKS] + ([menu('theme', t['themes'])] + [part('CheckBox', key) for key in FESTIVE[1:]] if themes else []) + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25}), part('CheckBox', 'guide')],
+    mine = (t['own_colour'],)
+    themes = [menu(THEMED[season][0], t[THEMED[season][3]])] + [part('CheckBox', key) for key in FESTIVE[2:]] if season else []
+    return {'modDisplayName': t['entry'], 'enabled': start['enabled'],
+            'column1': [slider('size', '%'), slider('background', '%'), menu('mascot', t['mascots']), part('CheckBox', 'mascot_auto'), menu('colour', t['colours'] + t['nations'] + mine), menu('gun', t['guns'] + t['nations'] + mine)]
+                       + [menu('pattern', t['patterns'])] + [menu(mark, t['paints'] + mine) for mark in MARKS] + themes + [part('CheckBox', 'locked', button={'text': t['reset'], 'width': 140, 'height': 25}), part('CheckBox', 'guide')],
             'column2': [menu('digits', t['styles']), slider('big', '%'), slider('small', '%'), part('CheckBox', 'only_random_battles'), part('CheckBox', 'show_change'), part('CheckBox', 'show_damage'),
                         menu('show_needed', t['needed']), part('CheckBox', 'reactions'), slider('sunglasses'), part('HotKey', 'key'), menu('icon', t['icons']), part('CheckBox', 'garage')]}
 
 
-def open_page(config, words, changed, pressed, themes):
+def open_page(config, words, changed, pressed, season):
     """Adds the page to Mod configurator. Gives back its API, or None when it is not installed."""
     try:
         from gui.modsSettingsApi import g_modsSettingsApi as api
     except ImportError:
         return None
-    saved = api.setModTemplate(LINKAGE, template(words, themes), changed, pressed)
-    if saved != to_page(config, themes):
-        api.updateModSettings(LINKAGE, to_page(config, themes))
+    saved = api.setModTemplate(LINKAGE, template(words, season), changed, pressed)
+    if saved != to_page(config, season):
+        api.updateModSettings(LINKAGE, to_page(config, season))
     return api

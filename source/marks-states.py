@@ -18,6 +18,6 @@ for b in BATTLES:
                 if now[0] and t <= now[0]:
                     x, y, alpha = [a + (b - a) * t / now[0] for a, b in zip(before[1:], now[1:])]; scene[name] = (box[0], x, y) + tuple(box[3:]) + (alpha,); break
                 t -= now[0]
-    out.append({'moments': [seconds for seconds, _ in act], 'm': m, 'w': w, 'width': p.width, 'height': p.height, 'plate': p.plate / 100.0, 'parts': dict((k, (p.path(v[0]),) + tuple(v[1:]) + ((p.solid[v[0]],) if v[0] in panel.MIXED else ())) for k, v in scene.items())})
+    out.append({'moments': [seconds for seconds, _ in act], 'm': m, 'w': w, 'width': p.width, 'height': p.height, 'plate': p.plate / 100.0, 'parts': dict((k, (p.path(v[0]),) + tuple(v[1:]) + ((p.solid[v[0]],) if v[0] in panel.SHEER else ())) for k, v in scene.items())})
 p = panel.Panel(size, screen)
 print json.dumps({'set': p.set, 'width': p.width, 'height': p.height, 'scenes': out})

@@ -12,7 +12,7 @@ NAME = 'lockdown_marks'
 HINT = NAME + '_hint'      # not a part of the panel: GUIFlash's frame goes around everything in it, even what is hidden
 SIZE = NAME + '_size'      # neither is this
 FOLDER = 'maps/icons/lockdown_marks'
-SEE_THROUGH = ('plate', 'plate_low') + panel.MIXED
+SEE_THROUGH = ('plate', 'plate_low') + panel.SHEER
 SWAP = 0.15         # seconds a new digit gets to load, out of sight, before it replaces the old one
 SWAP_ALL = 0.4      # and the whole panel, when it gets pictures of another size
 BORED = (8, 14)     # seconds without anything to do before the first of them
@@ -321,7 +321,7 @@ class View(object):
 
     def hop(self, times=1):
         """The tank jumps a little when you do damage."""
-        head = [(slot, 1.6 if slot.endswith('topper') else 1) for slot in self.scene if slot.startswith(self.orders['face']) or self.states.get(slot) in panel.WORN]
+        head = [(slot, 1.6 if slot.endswith('topper') else 1) for slot in self.scene if slot.startswith(self.orders['face']) or self.states.get(slot) in panel.WORN + panel.SKIN]
         if not self.shown or not head:
             return
 

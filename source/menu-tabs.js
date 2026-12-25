@@ -1,9 +1,10 @@
 // The icons on the tabs of the marks panel's menu, each drawn in a 50 x 50 space. Where the mascot is in one, it has the player's colour.
-//   node source/menu-tabs.js            writes tab_<key>_<px>.png and tab_<key>_<colour>_<px>.png into the mod
+//   node source/menu-tabs.js            writes tab_<key>_<px>.png and tab_<key>_<colour>_<px>.png into the mod,
+//                                       and tab_<key>_own_<px>.png and tab_<key>_tint_<c>_<px>.png for a colour of the player's own
 //   node source/menu-tabs.js --sheet    draws a sheet of all of them, big and as small as they are in the menu: preview/menu-tabs.png
 const fs = require('fs'), path = require('path'), Q = require('./raster2'), M = require('./mascot'), T = require('./themes');
 const { rp, ell, f, id, G } = M, INK = '#0d1420', PX = [20, 24, 28, 32, 38, 44, 54, 64];
-const COLOURS = require('./marks-art').COLOURS;
+const { COLOURS, CORNERS } = require('./marks-art'), S = require('./skins');
 const p = (d, fill, w = 0, extra = '') => `<path d="${d}" fill="${fill}"${w ? ` stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''} ${extra}/>`;
 const line = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const clip = (d, s) => { const c = id(); return `<clipPath id="${c}"><path d="${d}"/></clipPath><g clip-path="url(#${c})">${s}</g>`; };
@@ -38,6 +39,10 @@ const TABS = {
     const hat = 'M7.500 35C8.500 17 17 6.500 27.500 6.800C36.500 7 42.500 13.500 44 24.500C40.500 21.800 37.500 21 35.400 21.600C38 26 39.300 30.500 39.500 35Z', brim = 'M7.800 32.200C3.600 32.200 2.600 35 2.900 38C3.200 41.600 5.200 43.600 8.600 43.400C18.500 42.700 28.500 42.700 38.400 43.400C41.800 43.600 43.800 41.600 44.100 38C44.400 35 43.400 32.200 39.200 32.200C28.700 31.400 18.300 31.400 7.800 32.200Z';
     return p(hat, INK, O) + clip(hat, p('M0 0H50V50H0Z', '#ea2a33') + p('M0 0H50V50H0Z', '#ff5a5f', 0, 'transform="translate(-6 -27) rotate(-14 25 25)"') + p('M35.400 21.600C30 15 27 17 25 14C31 24 30 30 29 36H52V14Z', '#a8131f')) + p(ell(43.2, 26.6, 5.1, 5.1), INK, O) + p(ell(43.2, 26.6, 5.1, 5.1), '#cfdfeb') + p(ell(42.4, 25.7, 4, 4), '#ffffff') + p(brim, INK, O) + p(brim, '#cfdfeb') + clip(brim, p('M0 30H50V38.200C34 36.900 14 36.900 0 38.200Z', '#ffffff'));
   } },
+  new_year: { svg: () => { // a rocket for New Year's Eve, on its way up
+    const body = 'M17.500 17H32.500V37H17.500Z', nose = 'M13.800 18.500L25 2.500L36.200 18.500Z', fire = 'M19 37C17 42 20.500 43 20.500 47.500C23 46.500 24 45 25 42.500C26 45 27 46.500 29.500 47.500C29.500 43 33 42 31 37Z', spark = (x, y, r, c) => { const d = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .48 : r; return (i ? 'L' : 'M') + f(x + Math.cos(a) * q) + ' ' + f(y + Math.sin(a) * q); }).join('') + 'Z'; return p(d, INK, O) + p(d, c); };
+    return spark(9.5, 13, 7.6, '#5fd4ff') + spark(41.500, 38, 7.6, '#ff7ab8') + G(p(fire, INK, O) + p(fire, '#ff9d2e') + p('M22.500 36C22 39.500 23.500 40 25 43C26.500 40 28 39.500 27.500 36Z', '#fff0a0') + p(body, INK, O) + clip(body, p('M0 0H50V50H0Z', '#f0344b') + p('M28.500 0H50V50H28.500Z', '#b31a34') + p('M10 31L40 20.500V28.500L10 39Z', '#ffffff') + p('M28.500 24.525L40 20.500V28.500L28.500 32.525Z', '#cfdfeb')) + p(nose, INK, O) + clip(nose, p('M0 0H50V50H0Z', '#ffc938') + p('M25 0L29 19H50V0Z', '#e2891a')), 'translate(25 25) rotate(38) scale(1.02) translate(-25 -25)');
+  } },
   garage: { own: true, svg: (c) => { // the tank looks out of the hangar
     const wall = 'M4.500 44V24.500C4.500 13.500 13.500 5.500 25 5.500C36.500 5.500 45.500 13.500 45.500 24.500V44Z', door = 'M11.500 44V25.500C11.500 18 17 13 25 13C33 13 38.500 18 38.500 25.500V44Z', h = 'M14.800 44V36.500C14.800 29.600 18.600 26 25 26C31.400 26 35.200 29.600 35.200 36.500V44Z';
     return p(wall, INK, O) + clip(wall, p('M0 0H50V50H0Z', '#8596a8') + p('M0 0H50V50H0Z', '#c6d3de', 0, 'transform="translate(-5 -34)"') + p('M41.500 0H50V50H41.500Z', '#5d6d80')) + p(door, INK, 2.2) + p(door, '#ffc938') + clip(door, p('M8 24.300H42V50H8Z', '#101a29') + line('M8 20H42M8 24.300H42', '#d98a12', 1.3) + solid(h, c, 29, 60, 2.4) + eye(21, 36, 3.9, 0) + eye(29, 36, 3.9, 0)) + p('M2.600 44.400H47.400', 'none', 3.4);
@@ -56,6 +61,9 @@ function draw(key, colour) {
   return G(svg, place[key]);
 }
 const png = (svg, px) => { const k = 8; return Q.png(Q.unpremul(Q.down(Q.px(svg, [0, 0, 50, 50], px * k, px * k), px * k, px * k, k)), px, px); };
+// for a colour of the player's own: the icon without its paint, and the paint in the eight purest colours (skins.js)
+const mixed = (key, px) => { const k = 8, pair = [S.BLACK, S.WHITE].map((c) => Q.down(Q.px(G(TABS[key].svg([c.body, c.hi, c.sh]), place[key]), [0, 0, 50, 50], px * k, px * k), px * k, px * k, k)), out = (p) => Q.png(Q.unpremul(p), px, px);
+  return [['own', out(S.lines(...pair))], ...Object.entries(CORNERS).map(([c, rgb]) => ['tint_' + c, out(S.shape([pair], px, px, [1, 3, 5].map((i) => Number.parseInt(rgb.slice(i, i + 2), 16))))])]; };
 module.exports = { TABS, PX, draw, looks };
 if (require.main === module) {
   if (process.argv[2] === '--sheet') {
@@ -63,5 +71,5 @@ if (require.main === module) {
     const tab = (k, i, x, y, w, on, px) => `<rect x="${x}" y="${y}" width="${w}" height="48" fill="${on ? '#55c9c1' : '#262d39'}"/><image x="${x + 14}" y="${y + 24 - px / 2}" width="${px}" height="${px}" href="${uri(png(draw(k, 'teal'), px))}"/><text x="${x + 14 + px + 8}" y="${y + 30}" font-family="Bahnschrift" font-weight="600" font-size="18" fill="${on ? '#0d1420' : '#a3aebc'}">${k[0].toUpperCase() + k.slice(1)}</text>`;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#0c1118"/>${keys.map((k, i) => `<image x="${20 + i * 216}" y="16" width="200" height="200" href="${uri(png(draw(k, 'teal'), 200))}"/>`).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 240, 149, i === 0, 32)).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 300, 149, i === 4, 28)).join('')}${keys.map((k, i) => tab(k, i, 20 + i * 150, 360, 149, true, 32)).join('')}${['tank', 'panel', 'garage', 'marks'].map((k, r) => looks(k).map((c, i) => `<image x="${20 + r * 380 + i * 50}" y="440" width="46" height="46" href="${uri(png(draw(k, c), 46))}"/>`).join('')).join('')}</svg>`;
     fs.writeFileSync(require('./preview')('menu-tabs.png'), new Resvg(svg, { font: FONT }).render().asPng());
-  } else { const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); let n = 0, size = 0; for (const k of Object.keys(TABS)) for (const c of looks(k)) for (const px of PX) { const b = png(draw(k, c), px); fs.writeFileSync(path.join(out, `tab_${k}${c && '_' + c}_${px}.png`), b); n++; size += b.length; } console.log(n + ' pictures, ' + Math.round(size / 1024) + ' KB'); }
+  } else { const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); let n = 0, size = 0; for (const k of Object.keys(TABS)) for (const c of looks(k)) for (const px of PX) { const b = png(draw(k, c), px); fs.writeFileSync(path.join(out, `tab_${k}${c && '_' + c}_${px}.png`), b); n++; size += b.length; } for (const k of Object.keys(TABS)) if (TABS[k].own) for (const px of PX) for (const [c, b] of mixed(k, px)) { fs.writeFileSync(path.join(out, `tab_${k}_${c}_${px}.png`), b); n++; size += b.length; } console.log(n + ' pictures, ' + Math.round(size / 1024) + ' KB'); }
 }

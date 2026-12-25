@@ -1,14 +1,17 @@
 // The picture that shows what the settings do, docs/images/mascots-guns-digits.png: node source/marks-options.js   (PY27 = python 2.7)
-// The one with the guns and marks of the nations, docs/images/mark-patterns.png: node source/marks-options.js patterns
+// The one with the factions and the flags, docs/images/mark-patterns.png: node source/marks-options.js patterns
 const fs = require('fs'), path = require('path'), { Resvg } = require('@resvg/resvg-js'), V = require('./marks-preview');
 const M = [84.93, 4217, 4343, 1], F = [84.93, 4217, 3120, 1], P = [96.4, 3650, 4120, 3];
-const nation = (label, pattern, colour) => [label, [...P, { pattern, gun: pattern, mark1: colour, mark2: colour, mark3: colour }]];
-const patterns = [['Gun and marks\nof a nation', '\n\nOne click gives the gun\nand the marks what the\nnation’s tanks have in\nthe game. Every pattern\nalso goes with any other\ncolour', [nation('USSR: star', 'ussr', 'red'), nation('Germany: three stripes', 'germany', 'white'),
+const nation = (label, pattern, colour) => [label, [...P, { pattern, colour: pattern, gun: pattern, mark1: colour, mark2: colour, mark3: colour }]];
+const flag = (label, pattern, country, more) => [label, [...P, { pattern, mark1: 'flag_' + country, mark2: 'flag_' + country, mark3: 'flag_' + country, ...more }]];
+const patterns = [['Factions', 'One click gives the\nmascot, the gun and the\nmarks what the tanks of\na nation have in the game.\nEvery pattern also goes\nwith any other colour', [nation('USSR: star', 'ussr', 'red'), nation('Germany: three stripes', 'germany', 'white'),
   nation('USA: star', 'usa', 'white'), nation('China: star', 'china', 'red'), nation('France: wide stripe', 'france', 'white'), nation('United Kingdom: wide stripe', 'uk', 'white'), nation('Japan: axe', 'japan', 'red'),
-  nation('Czechoslovakia: two stripes', 'czechoslovakia', 'white'), nation('Sweden: narrow stripe', 'sweden', 'yellow'), nation('Poland: crossed maces', 'poland', 'white'), nation('Italy: tank', 'italy', 'white')]]];
+  nation('Czechoslovakia: two stripes', 'czechoslovakia', 'white'), nation('Sweden: narrow stripe', 'sweden', 'yellow'), nation('Poland: crossed maces', 'poland', 'white'), nation('Italy: tank', 'italy', 'white')]],
+  ['Flags', 'One click puts the whole\nflag of a country on every\nmark, in every pattern:\n57 countries', [flag('Romania: wide stripe', 'france', 'ro'), flag('Germany: three stripes', 'germany', 'de', { colour: 'gold' }), flag('Poland: star', 'usa', 'pl', { colour: 'red' }),
+    flag('France: two stripes', 'czechoslovakia', 'fr', { colour: 'blue' }), flag('Italy: tank', 'italy', 'it', { colour: 'green' }), flag('Ukraine: axe', 'japan', 'ua', { colour: 'navy' })]]];
 const nations = process.argv[2] === 'patterns', rows = nations ? patterns : [
   ['Mascot', 'One for each class, which\ncan match the tank you\nplay, and four characters\nfor any tank', [['Light tank', [...M, { mascot: 'light' }]], ['Medium tank', [...M, {}]], ['Heavy tank', [...M, { mascot: 'heavy' }]], ['Tank destroyer', [...M, { mascot: 'td' }]], ['Artillery', [...M, { mascot: 'spg' }]], ['Pirate', [...M, { mascot: 'pirate' }]], ['Viking', [...M, { mascot: 'viking' }]], ['Sniper', [...M, { mascot: 'sniper' }]], ['Warrior', [...M, { mascot: 'warrior' }]]]],
-  ['Gun', 'The mascot’s colour,\none of 15 others, or the\npaint of a nation', [['Gold', [...M, { gun: 'gold' }]], ['Red', [...M, { colour: 'grey', gun: 'red' }]], ['Purple', [...M, { mascot: 'heavy', colour: 'green', gun: 'purple' }]]]],
+  ['Gun', 'The mascot’s colour,\none of 15 others, or any\ncolour you like', [['Gold', [...M, { gun: 'gold' }]], ['Red', [...M, { colour: 'grey', gun: 'red' }]], ['Purple', [...M, { mascot: 'heavy', colour: 'green', gun: 'purple' }]]]],
   ['Style of the digits', 'Six to choose from', ['block', 'clean', 'round', 'stencil', 'digital', 'pixels'].map((q, i) => [['Block', 'Clean', 'Rounded', 'Stencil', 'Digital', 'Pixels'][i], [...F, { digits: q }]])],
   ['Size of the digits', 'The percentage and the\nother numbers have their\nown size: 80% to 150%', [['Both 80%', [...M, { big: 80, small: 80 }]], ['Percentage 150%', [...M, { big: 150 }]], ['Both 150%', [...M, { big: 150, small: 150 }]]]],
 ];

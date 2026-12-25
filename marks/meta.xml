@@ -1,6 +1,6 @@
 <root>
     <id>lockdown5k.marks</id>
-    <version>1.18.2</version>
+    <version>1.19.0</version>
     <name>LocKDowN's MoE Calculator</name>
     <description>Shows your marks of excellence percentage, how this battle changes it, and the damage needed for the next mark. In the garage, a card shows what every mark takes. Needs GUIFlash.</description>
 </root>

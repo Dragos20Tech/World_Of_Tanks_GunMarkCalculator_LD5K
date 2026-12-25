@@ -1,4 +1,4 @@
-// The five Christmas themes of the marks panel: for each a plate, a trim along its top edge, a wrapped gun, something for the mascot to wear, and what moves.
+// The five Christmas themes of the marks panel, and with them the five of New Year's Eve (new-year.js): for each a plate, a trim along its top edge, a wrapped gun, something for the mascot to wear, and what moves.
 // marks-art.js turns them into pictures. Everything here is in panel units, but what the mascot wears is in the units of the mascots (mascot.js).
 const M = require('./mascot'), { C, G, L, P, rp, ell, id, vol } = M, INK = '#0d1420', W = 288, H = 92;
 const clip = (d, s) => { const c = id(); return `<clipPath id="${c}"><path d="${d}"/></clipPath><g clip-path="url(#${c})">${s}</g>`; };
@@ -129,5 +129,9 @@ const SPARKS = {
   carols: [{ pic: 'halo', way: [[0, 238, 1, -35, 0, 0], [1.200, 238, 1, -35, 0, 0], [.7, 238, 1, -35, 0, 1], [.5, 238, 1, -35, 0, 1], [.9, 238, 1, -35, 0, 0]] }, sing('note1', 84, .3, 3.500), sing('note2', 90, 2.100, 2.600), sing('note1', 98, 4, 1.200)],
 };
 
+/* the New Year's Eve themes come after them, made with the same tools (new-year.js) */
+const CHRISTMAS = Object.keys(PLATES), NEW = require('./new-year')({ C, G, L, P, rp, ell, id, vol, clip, f, R, rnd, star, dot, solid, line, along, base, slant, round, fall, shine, INK, LEFT }), NEW_YEAR = Object.keys(NEW.PLATES);
+for (const [ours, theirs] of [[PLATES, NEW.PLATES], [TRIMS, NEW.TRIMS], [GUNS, NEW.GUNS], [WORN, NEW.WORN], [MOVING, NEW.MOVING], [SPARKS, NEW.SPARKS]]) Object.assign(ours, theirs);
+for (const [who, spots] of Object.entries(NEW.SPOTS)) Object.assign(SPOTS[who], spots);
 const NAMES = Object.keys(PLATES);
-module.exports = { MOVING, LIT, SPARKS, NAMES, gun, goal, PLATES, TRIMS, GUNS, WORN, NOSE, NOSES, place, spot, bulbs, BULB, steaua, flake, star, solid, dot, clip, L, P, C, INK, round, slant };
+module.exports = { MOVING, LIT, SPARKS, NAMES, CHRISTMAS, NEW_YEAR, gun, goal, PLATES, TRIMS, GUNS, WORN, NOSE, NOSES, place, spot, bulbs, BULB, steaua, flake, star, solid, dot, clip, L, P, C, INK, round, slant };

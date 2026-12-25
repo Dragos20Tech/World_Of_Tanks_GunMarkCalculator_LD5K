@@ -12,7 +12,11 @@ BOXES = {
     'small1': (0,0,11,12), 'small2': (0,0,17,12), 'small3': (0,0,22,12), 'plate_santa': (0,0,360,92), 'barrel_santa': (68,29,280,29),
     'trim_santa': (34,-8,328,21), 'plate_polar': (0,0,360,92), 'barrel_polar': (68,29,280,29), 'trim_polar': (34,-7,327,30), 'plate_tree': (0,0,360,92),
     'barrel_tree': (68,29,280,29), 'trim_tree': (37,-6,326,22), 'plate_ginger': (0,0,360,92), 'barrel_ginger': (68,29,280,29),
-    'trim_ginger': (33,-10,328,31), 'plate_carols': (0,0,360,92), 'barrel_carols': (68,29,280,29), 'trim_carols': (37,-26,323,54)}
+    'trim_ginger': (33,-10,328,31), 'plate_carols': (0,0,360,92), 'barrel_carols': (68,29,280,29), 'trim_carols': (37,-26,323,54),
+    'plate_fireworks': (0,0,360,92), 'barrel_fireworks': (68,29,280,29), 'trim_fireworks': (38,-28,321,44), 'plate_champagne': (0,0,360,92),
+    'barrel_champagne': (68,29,280,29), 'trim_champagne': (34,-31,329,43), 'plate_disco': (0,0,360,92), 'barrel_disco': (68,29,280,29),
+    'trim_disco': (37,-28,322,38), 'plate_midnight': (0,0,360,92), 'barrel_midnight': (68,29,280,29), 'trim_midnight': (37,-20,323,32),
+    'plate_confetti': (0,0,360,92), 'barrel_confetti': (68,29,280,29), 'trim_confetti': (38,-30,323,43)}
 # style of the digits -> character -> (picture, how far the next one starts, left edge, top edge, width, height)
 GLYPHS = {
  'block': {

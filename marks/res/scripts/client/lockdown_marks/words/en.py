@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 WORDS = {
     'name': "LocKDowN's MoE Calculator",      # what the mod is called, everywhere and in every language: only this file has it
+    'entry': "LD5K's MoE Calculator",      # and in the game's mods list
     'hint': 'hint',             # the picture that shows the keys in battle
     'size': ('Size', 'From half to twice the normal size. You can also change it in battle: hold Ctrl and turn the mouse wheel over the panel.'),
     'colour': ('Mascot', ''),
@@ -53,13 +54,13 @@ WORDS = {
     'patterns': ('USSR: star', 'Germany: three stripes', 'USA: star', 'China: star', 'France: wide stripe', 'United Kingdom: wide stripe', 'Japan: axe',
                  'Czechoslovakia: two stripes', 'Sweden: narrow stripe', 'Poland: crossed maces', 'Italy: tank'),
     'nations': ('USSR', 'Germany', 'USA', 'China', 'France', 'United Kingdom', 'Japan', 'Czechoslovakia', 'Sweden', 'Poland', 'Italy'),
-    'card_nations': 'Nations: one click for the gun and the marks',
+    'card_nations': 'Factions',
     'mark1': ('First mark, 65%', ''),
     'mark2': ('Second mark, 85%', ''),
     'mark3': ('Third mark, 95%', ''),
     'paints': ('White', 'Grey', 'Black', 'Red', 'Dark red', 'Orange', 'Yellow', 'Light green', 'Green', 'Teal', 'Sky blue', 'Blue', 'Navy', 'Purple', 'Pink', 'Brown',
                'White-red', 'Blue-yellow'),
-    'card_flags': 'Flags: one click colours all three',
+    'card_flags': 'Flags',
     'own_colours': 'Your own colours',
     'own_colour': 'Your own colour',
     'any_colour': 'Any colour',
@@ -87,6 +88,13 @@ WORDS = {
     'festive_gun': ('Wrapped gun', 'The gun gets the pattern of the theme, and the part you still have to fill stays dark. Untick this to see your own gun colour. Choosing a gun '
                     'colour in the Tank tab unticks it too.'),
     'festive_motion': ('Let it move', 'Snow falls, lights blink and the sleigh flies by. Nothing ever moves in front of your numbers. Untick this for a panel that stays still.'),
+    'tab_new_year': "New Year's Eve",
+    'card_parties': "New Year's Eve themes",
+    'party': ("New Year's Eve theme", ''),
+    'parties': ('No theme', 'Fireworks', 'Champagne', 'Disco', 'Midnight', 'Confetti'),
+    'party_tales': ('The panel as you know it', 'Rockets and stars over a city at night', 'Golden bubbles and a cork that pops', 'A mirror ball and dancing lights',
+                    'Black, gold and a clock about to strike twelve', 'Balloons, streamers and a paper hat'),
+    'party_motion': 'Rockets burst, bubbles rise and confetti falls. Nothing ever moves in front of your numbers. Untick this for a panel that stays still.',
     'tab_panel': 'Panel',
     'tab_garage': 'Garage',
     # the card with the gun marks in the garage

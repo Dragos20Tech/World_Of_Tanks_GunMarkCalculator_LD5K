@@ -107,6 +107,7 @@ html[lang=vi] body, html[lang=th] body {
 
 /* each tab has a picture of what is on it */
 .tab-icon {
+    position: relative;
     margin-right: 7rem;
     background-size: 100% 100%;
     background-repeat: no-repeat;
@@ -315,6 +316,7 @@ html[lang=vi] body, html[lang=th] body {
     height: 38rem;
 }
 
+.head-airy { height: 52rem; }
 .head .info { margin-top: 5rem; }
 .head .value { height: 26rem; line-height: 26rem; }
 
@@ -617,6 +619,7 @@ html[lang=vi] body, html[lang=th] body {
 }
 
 .kind-picture {
+    position: relative;
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
@@ -686,6 +689,7 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 }
 
 .gun-tank {
+    position: relative;
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
@@ -748,9 +752,13 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 }
 
 .colour-tank {
+    position: relative;
     background-size: 100% 100%;
     background-repeat: no-repeat;
 }
+
+/* a layer of a picture in a mixed colour: wearer() in menu.js */
+.coat { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: 100% 100%; background-repeat: no-repeat; pointer-events: none; }
 
 /* the marks' colours, each as the ring it is on the barrel, and the flags */
 .third { display: block; }
@@ -758,6 +766,9 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 .third-tight .label { display: block; height: 46rem; }
 .ruler { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: flex-start; visibility: hidden; pointer-events: none; }
 .third-tight .value { text-align: left; }
+.value-name { display: block; }
+.value-flag { display: none; float: right; width: 30rem; height: 20rem; margin-top: 1rem; background-size: 100% 100%; background-repeat: no-repeat; }
+.third-tight .value-flag { float: none; }
 .paints { display: flex; margin-top: 7rem; }
 
 .paint {
@@ -790,6 +801,7 @@ html[lang=nl] .kinds-tight .kind-low .kind-name, html[lang=vi] .kinds-tight .kin
 .lucky-die { width: 27rem; height: 27rem; background-size: 100% 100%; background-repeat: no-repeat; }
 .lucky-words { display: block; margin-left: 9rem; font-size: 16rem; font-weight: 700; white-space: nowrap; }
 .any { justify-content: flex-start; }
+.any-one .any-chip { margin-left: 0; }
 
 .any-chip {
     position: relative;

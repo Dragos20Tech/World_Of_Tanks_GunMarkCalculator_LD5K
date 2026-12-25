@@ -1,4 +1,4 @@
-LocKDowN's MoE Calculator (marks of excellence), version 1.18.2
+LocKDowN's MoE Calculator (marks of excellence), version 1.19.0
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
@@ -10,7 +10,7 @@ Everything the mod needs is in this ZIP, so it also works in a game without any 
    Your settings are kept.
 4. Copy the  mods  folder from this ZIP into your  World_of_Tanks  folder. Windows adds its files to the mods folder that
    is already there. These four are in  World_of_Tanks\mods\2.4.2.2\  then:
-     lockdown5k.marks_1.18.2.wotmod           this mod
+     lockdown5k.marks_1.19.0.wotmod           this mod
      gambiter.guiflash_0.6.7.wotmod           GUIFlash, which draws the panel in battle
      me.poliroid.modslistapi_1.8.0.wotmod     modsListApi, the mods list that opens the settings menu
      net.openwg.gameface_1.2.2.wotmod         OpenWG Gameface, for the mods list and the card in the garage
@@ -41,14 +41,14 @@ IN THE GARAGE
 A card at the bottom right shows the selected tank's marks, from tier 5 up: your percentage with a stroke for each mark you
 have, your average damage, and what each mark takes as an average: 65% green, 85% blue, 95% purple, 100% orange. On the gun
 barrel, a mark you have is solid and one you still need is only an outline. The mascot, its gun, the digits and the
-Christmas theme are the ones you chose for the panel.
+theme for Christmas or New Year's Eve are the ones you chose for the panel.
 Point at the card for a moment and it says more. Hold Ctrl and drag it to move it (with Shift only sideways or only up and
 down), or hold Ctrl and turn the mouse wheel over it to resize it. It hides while you are in the tech tree, the depot or
 another page, and while you load shells or equipment. A tank with only a few battles shows "--" instead of the damage.
 The card needs OpenWG Gameface, which is in the ZIP.
 
 THE MENU
-In the garage, open the mods list and click "LocKDowN's MoE Calculator". It fills the whole screen:
+In the garage, open the mods list and click "LD5K's MoE Calculator". It fills the whole screen:
 the settings are on the right, and the preview on the left stays in its place. The preview is the real panel in the size
 it has in battle, and it changes with everything you touch.
 Drag "Damage in this battle" to see what a battle would do to your tank's percentage, or use the four buttons below it.
@@ -61,9 +61,12 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Match the tank I play                 the mascot takes the class of the tank you play, so one of the first five. Picking a
                                         mascot yourself ends this
   Colours: Mascot                       teal, green, sand, blue, orange, grey, white, black, red, gold, lime, navy, purple or
-                                        pink; the menu takes the same colour
-  Colours: Gun                          the same as the mascot, or one of 15 colours of its own. The paint of a nation's
-                                        tanks is in the tab Marks
+                                        pink, or any other one; the menu takes the same colour
+  Colours: Gun                          the same as the mascot, one of 15 colours of its own, or any other one
+  The colour wheel, and the die         for the mascot and for the gun: the wheel opens the picker for any colour in the place of
+                                        the mascots, until you click on "Done". The die picks a random colour. The picker is the
+                                        one from the tab Marks, but these two colours are always solid. The paint of a nation's
+                                        tanks is in that tab too, under Factions
   The tank reacts                       its faces, and its little hop or its moves
   Sunglasses at                         the damage that makes the tank put them on: 1,000 to 10,000
 
@@ -93,11 +96,12 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
                                         the other ways, so you can paste "rgb(201, 43, 217)" or "#c92bd9" into any of them.
                                         "Use it for all three marks" does what it says
   The die                               a random colour for that mark; "Surprise me" at the top rolls all three
-  Nations                               one click gives the panel what the tanks of a nation have in the game: their paint for the gun, and
-                                        their pattern and colour for the marks. It replaces the colours you had there; the mascot keeps
-                                        its own. Everything can be changed again afterwards
-  Flags                                 one click gives the three marks a country's colours, from left to right as on the
-                                        flag: 57 countries with all of Europe, and the classic white. A colour of your own afterwards is fine
+  Factions                              one click gives the panel what the tanks of a nation have in the game: their paint for the
+                                        mascot and the gun, and their pattern and colour for the marks. It replaces the colours
+                                        you had there. Everything can be changed again afterwards
+  Flags                                 one click puts the whole flag of a country on each of the three marks, with its colours
+                                        where they are on the flag, in every pattern: 57 countries with all of Europe, and the
+                                        classic white. You can still give one of the marks another colour afterwards
   While this tab is open, the preview shows a tank with all three marks. "New mark" shows how a new one lights up.
 
   Panel
@@ -111,13 +115,20 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Show the shortcut guide               the keys beside the panel while you hold Ctrl; it unticks itself after two battles
 
   Christmas  (this tab is there from 20 to 26 December only, every year)
-  From 27 December your panel has the look it had before. The theme you chose comes back by itself on the next 20 December.
+  From 27 December this theme is gone. It comes back by itself on the next 20 December.
   Christmas theme                       Santa, Reindeer night, Christmas tree, Gingerbread or Carol singers, or no theme. The six
                                         cards show your own panel in each of them. It keeps your mascot, colours and digits
   The mascot dresses up                 a hat, antlers or something else from the theme, for every mascot
   Wrapped gun                           the gun gets the theme's pattern. The part that is filled is bright, the rest is dark.
                                         Picking a gun colour of your own in the Tank tab unticks this
   Let it move                           falling snow, blinking lights, a flying sleigh. Never in front of your numbers
+
+  New Year's Eve  (this tab is there from 27 December to 2 January only, every year)
+  New Year's Eve theme                  Fireworks, Champagne, Disco, Midnight or Confetti, or no theme. It is a choice of its own,
+                                        beside the one for Christmas, and has the same three switches: a party hat for the mascot,
+                                        a gun with the theme's pattern, and rockets, corks, lights, a clock or balloons that move.
+                                        From 3 January your panel has the look it had before, and the theme comes back by itself
+                                        on the next 27 December
 
   Garage
   Show the marks card in the garage     turns the card on or off. The picture shows the card as it will look
@@ -139,13 +150,14 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
 The menu needs game version 2.4.1 or newer, modsListApi and OpenWG Gameface. Both are in the ZIP. Keep them together:
 modsListApi closes the game when OpenWG Gameface is missing.
 Most of the settings are also in Mod configurator, in the same mods list (the marks' colours too, without the
-flags and the nations). Without either of them the panel still works, and the settings are in
+flags, the factions and the picker). Without either of them the panel still works, and the settings are in
 World_of_Tanks\mods\configs\lockdown_marks\config.json  (made the first time the game starts with the mod).
 Changes to that file are picked up the next time you are in the garage. A flag there is written as two letters, for example "flag": "ro",
-and a colour of your own for a mark as its HEX code, for example "mark1": "#c92bd9" (two more digits make it see-through).
+or for one mark alone as "mark1": "flag_ro". A colour of your own is written as its HEX code, for example "mark1": "#c92bd9" (for a
+mark, two more digits make it see-through). "colour" is the mascot's and "gun" the gun's; both take such a code too.
 The pattern of the marks is "pattern": "ussr", "germany", "usa", "china", "france", "uk", "japan", "czechoslovakia", "sweden",
 "poland" or "italy". In the file it changes only the shape; the colours are the ones written for the three marks. The same names
-after "gun" give the gun the paint of that nation's tanks.
+after "colour" and "gun" give the mascot and the gun the paint of that nation's tanks. The New Year's Eve theme is "party".
 If there is a mistake in it, the panel cannot read it. Your file is kept as config_with_a_mistake.json then, and a message in the garage says so.
 
 THE FOUR CHARACTERS

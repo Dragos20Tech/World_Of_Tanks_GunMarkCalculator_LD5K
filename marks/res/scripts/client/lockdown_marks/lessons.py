@@ -6,8 +6,8 @@ colours and the digits the player has chosen, so an explanation always shows the
 from lockdown_marks import art, core, panel, settings
 
 WIDE, HIGH, GAP = 456.0, 148.0, 8.0         # rem: the whole picture, and what is between its scenes
-LOOK = ('colour', 'mascot', 'mascot_auto', 'gun', 'digits', 'big', 'small', 'theme', 'festive_hat', 'festive_gun', 'pattern') + settings.MARKS       # what the scenes take from the player; the rest is normal
-HEAD, BARREL = ('collar', 'tie') + panel.FIGURE, ('plate', 'trim', 'barrel', 'fill', 'cover', 'tip', 'ring1', 'ring2', 'ring3') + panel.BURSTS + panel.MIXED[:12]
+LOOK = ('colour', 'mascot', 'mascot_auto', 'gun', 'digits', 'big', 'small', 'theme', 'party', 'festive_hat', 'festive_gun', 'pattern') + settings.MARKS       # what the scenes take from the player; the rest is normal
+HEAD, BARREL = panel.CAPE + ('collar', 'tie') + panel.FIGURE, ('plate', 'trim', 'barrel') + panel.PIPE + ('fill', 'cover', 'tip', 'ring1', 'ring2', 'ring3') + panel.BURSTS + panel.MIXED[:12]
 # percent, average, damage and marks of the tanks in the scenes
 USUAL, FAR, NEW_MARK, FIVE = (84.93, 4217, 4343, 1), (76.4, 3105, 3420, 1), (84.93, 4217, 4960, 1), (91.6, 4630, 6250, 2)
 MARKS = ((62.4, 3105, 3420, 0), (96.4, 3650, 4120, 3), (94.93, 3650, 5480, 2))
@@ -74,8 +74,8 @@ class View(object):
         return x - 2, y - 2, max(b[0] + b[2] for b in boxes) - x + 3, max(b[1] + b[3] for b in boxes) - y + 4
 
 
-def lesson(key, make, draft, hint='hint'):
-    """The scenes that explain a setting. make(screen, settings, keep) gives a panel.Panel. hint: the picture of the keys in the player's language."""
+def lesson(key, make, draft, hint='hint', season='christmas'):
+    """The scenes that explain a setting. make(screen, settings, keep) gives a panel.Panel. hint: the picture of the keys in the player's language. season: from settings.THEMED."""
     def view(battle=USUAL, **changes):
         return View(make, draft, battle, **changes)
 
@@ -102,10 +102,12 @@ def lesson(key, make, draft, hint='hint'):
     def moving(v):
         """What moves in the theme, each at a moment when it can be seen. Lights that blink are not all on at the same time."""
         for i, (name, way) in enumerate(sorted(v.shape.ways().iteritems())):
-            there = [moment for moment in way if moment[3] == 1]
+            clear = max(moment[3] for moment in way)            # the lights of the disco are never quite solid
+            there = [moment for moment in way if moment[3] == clear]
             if i == 0 or not v.shape.moves[i][2]:
                 box, (_, x, y, _) = v.shape.spark(name), there[i % len(there)]
                 v.scene[name] = (box[0], x, y) + box[3:]
+                v.shape.solid[name] = clear
         return v
 
     plain = dict(big=100, small=100)            # scenes without numbers have the normal plate
@@ -124,8 +126,9 @@ def lesson(key, make, draft, hint='hint'):
         return [shown(v) for v in views]
     if key == 'mascot_auto':
         return [head(view(mascot=mascot, mascot_auto=False, **plain), 27, 40, 1.12, 3) for mascot in ('light', 'heavy', 'spg')]
-    if key[:7] == 'festive':                    # without a theme these say nothing, so Santa shows them
-        both = [dict(theme=draft['theme'] if draft['theme'] in art.THEMES else art.THEMES[0], **{key: on}) for on in (True, False)]
+    if key[:7] == 'festive':                    # without a theme these say nothing, so the first one shows them
+        theme, names = settings.THEMED[season][:2]
+        both = [{theme: draft[theme] if draft[theme] != names[0] else names[1], key: on} for on in (True, False)]
         if key == 'festive_hat':
             return [head(view(**dict(plain, **more)), 48, 34, 1.2, 2) for more in both]
         if key == 'festive_gun':
@@ -152,9 +155,11 @@ def lesson(key, make, draft, hint='hint'):
     if key == 'locked':
         return [shown(v), shown(v, 0.64, 34, 95.4).gone(12, 14, 150, 52)]
     if key == 'guide':                          # the keys under the panel, and then only the place where they were
-        scenes, sharp, k = [shown(v, 0.62, 24, 42) for _ in range(2)], 150, 0.62
+        sharp, k = 150, 0.62
+        middle = max(42, 3 + (v.shape.rise + v.shape.height / 2.0) * v.k * k)          # lower with a high hat
+        scenes = [shown(v, k, 24, middle) for _ in range(2)]
         w, h = [n * 100.0 / sharp * k for n in art.BOXES[sharp][hint][2:]]
-        x, y = 24 + (v.shape.width * v.k * k - w) / 2, 42 + v.shape.height * v.k * k / 2 + 3
+        x, y = 24 + (v.shape.width * v.k * k - w) / 2, middle + v.shape.height * v.k * k / 2 + 3
         scenes[0].parts.append(('%d/%s' % (sharp, hint), x, y, w, h, 1))
         scenes[1].gone(x, y, w, h)
         return scenes
@@ -174,9 +179,9 @@ def pictures(key):
     return 'tip_%s.png' % BACKS.get(key, 'back2'), 'tip_front_%s.png' % key if key in FRONTS else ''
 
 
-def answer(key, make, draft, hint='hint'):
+def answer(key, make, draft, hint='hint', season='christmas'):
     """All of it, for the page."""
     back, front = pictures(key)
     near = lambda box: tuple(round(n, 4 if i == 5 else 2) if isinstance(n, float) else n for i, n in enumerate(box))  # the sixth is how solid it is: a mixed colour needs it exactly
     return {'key': key, 'back': back, 'front': front,
-            'scenes': [dict((name, map(near, getattr(s, name))) for name in ('under', 'parts', 'lost', 'over')) for s in lesson(key, make, draft, hint)]}
+            'scenes': [dict((name, map(near, getattr(s, name))) for name in ('under', 'parts', 'lost', 'over')) for s in lesson(key, make, draft, hint, season or 'christmas')]}

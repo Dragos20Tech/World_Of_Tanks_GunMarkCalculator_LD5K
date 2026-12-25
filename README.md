@@ -4,9 +4,9 @@
 
 ![Four of the mascots in battle: the pirate, the viking, the sniper and the warrior](docs/images/four-characters-moving.gif)
 
-### [⬇ Download the mod (ZIP, 30 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
+### [⬇ Download the mod (ZIP, 44 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.18.2, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.19.0, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
@@ -32,20 +32,23 @@ Hold <kbd>Ctrl</kbd> and drag the card to move it, or turn the mouse wheel over 
 
 The mod has a menu of its own in the garage. The preview on the left is the real panel, and it changes with everything you touch.
 
-![The Tank tab of the menu: nine mascots, their colours and the gun's colours](docs/images/menu-tank.png)
+![The Tank tab of the menu: nine mascots, and any colour for the mascot and for the gun](docs/images/menu-tank.png)
 
 - **Nine mascots:** one for each class of tank, plus a pirate, a viking, a sniper and a warrior with moves of their own.
-- **14 colours** for the mascot, and 16 choices for its gun, or the paint of a nation's tanks.
+- **Any colour for the mascot and its gun:** ready ones, the paint of a nation's tanks, a colour picker, or a roll of the dice.
 - **Six styles of digits**, with sizes you choose.
 - **The marks of all 11 nations:** each one's pattern as its tanks wear it in the game, like the red star of the USSR, the axe of Japan or the tank of Italy. A new panel has the wide white stripe of France.
-- **A nation in one click:** the gun in the paint of its tanks, and the marks in its pattern and colour.
-- **Any colour for each of the three marks:** ready ones, the flags of 57 countries, a colour picker (HEX, RGB, HSL and more), or a roll of the dice.
-- **Five Christmas themes**, every year from 20 to 26 December. Afterwards your panel gets its old look back by itself.
+- **A faction in one click:** the mascot and the gun in the paint of its tanks, and the marks in its pattern and colour.
+- **The flags of 57 countries:** each mark wears the whole flag, in every pattern.
+- **Any colour for each of the three marks:** ready ones, a colour picker (HEX, RGB, HSL and more), or a roll of the dice.
+- **Five Christmas themes**, every year from 20 to 26 December, and **five for New Year's Eve**, from 27 December to 2 January. Afterwards your panel gets its old look back by itself.
 - **Every setting explained** with a picture when you point at the round **i** beside it.
 
-![The Marks tab of the menu: the pattern of the marks, a colour for each mark, the nations, and the flags of 57 countries](docs/images/menu-marks.png)
+![The Marks tab of the menu with the flag of Romania on every mark: the pattern of the marks, a colour for each mark, the factions, and the flags of 57 countries](docs/images/menu-marks.png)
 
-![The panel with the gun and the marks of each nation: USSR star, Germany three stripes, USA star, China star, France and United Kingdom wide stripe, Japan axe, Czechoslovakia two stripes, Sweden narrow stripe, Poland crossed maces, Italy tank](docs/images/mark-patterns.png)
+![The New Year's Eve tab of the menu: Fireworks, Champagne, Disco, Midnight and Confetti](docs/images/menu-new-year.png)
+
+![The panel with the mascot, the gun and the marks of each faction, and with the flags of six countries: USSR star, Germany three stripes, USA star, China star, France and United Kingdom wide stripe, Japan axe, Czechoslovakia two stripes, Sweden narrow stripe, Poland crossed maces, Italy tank](docs/images/mark-patterns.png)
 
 The patterns are drawn for this panel after the marks in the game; they are not the game's own pictures. The paint has the hue that ten tanks of each nation have in the game's [Tankopedia](https://worldoftanks.eu/en/tankopedia/), but stronger and lighter, so that the gun stands out on the dark panel.
 
@@ -76,7 +79,7 @@ These four files are in `World_of_Tanks\mods\2.4.2.2\` then:
 
 | File | What it is for |
 | --- | --- |
-| `lockdown5k.marks_1.18.2.wotmod` | this mod |
+| `lockdown5k.marks_1.19.0.wotmod` | this mod |
 | `gambiter.guiflash_0.6.7.wotmod` | [GUIFlash](https://github.com/CH4MPi/GUIFlash/releases/tag/v0.6.7), which draws the panel in battle |
 | `me.poliroid.modslistapi_1.8.0.wotmod` | [modsListApi](https://gitlab.com/wot-public-mods/mods-list/-/releases/v1.8.0), the mods list that opens the settings menu |
 | `net.openwg.gameface_1.2.2.wotmod` | [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases/v1.2.2), for the mods list and the card in the garage |
@@ -85,7 +88,7 @@ If your modpack brings some of the last three along, that is fine: the game uses
 
 After every game update or modpack reinstall, copy the four files into the folder of the new game version.
 
-The menu opens from the mods list in the garage, under **LocKDowN's MoE Calculator**. It needs game version 2.4.1 or newer.
+The menu opens from the mods list in the garage, under **LD5K's MoE Calculator**. It needs game version 2.4.1 or newer.
 
 ## In battle
 
@@ -150,7 +153,7 @@ download/   the finished ZIP
 docs/       the pictures on this page
 ```
 
-**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.18.2.wotmod` into the folder you name:
+**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.19.0.wotmod` into the folder you name:
 
 ```
 python source/build-marks.py .
@@ -166,7 +169,7 @@ npm run draw:menu
 npm run squeeze
 ```
 
-`draw:panel` replaces all pictures of the panel, almost 14,000 of them, and `draw:garage` those of the card. `squeeze` then makes the package about 15% smaller without a visible difference.
+`draw:panel` replaces all pictures of the panel, about 23,000 of them, and `draw:garage` those of the card. `squeeze` then makes the package about 15% smaller without a visible difference.
 
 ## Thanks
 

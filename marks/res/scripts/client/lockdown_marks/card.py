@@ -6,7 +6,7 @@ from 0 to 100%. The page (garage.js) only draws what scene() gives it."""
 import math
 
 from lockdown_marks import art, card_art, core
-from lockdown_marks.panel import HALF, Panel, sharp, whole
+from lockdown_marks.panel import CAPE, HALF, PIPE, SKIN, Panel, sharp, whole
 
 GOALS = core.MARKS + (100.0,)
 TOP, FOOT = 17.5, 72.6                      # the middle of the two rows
@@ -15,9 +15,9 @@ AVERAGE = 1.32                              # the average is so much bigger than
 BETWEEN = 5                                 # at least so much from one number under the barrel to the next
 LETTERS, MOST = 6, 99999                    # at most in a number: 12,345
 SURE = 10.0                                 # under this percentage nobody can work out from it what a mark takes
-FIGURE = ('collar', 'tie', 'back', 'face', 'smile', 'hat', 'nose', 'topper', 'prop', 'fx')
+FIGURE = CAPE + ('collar', 'tie', 'back') + SKIN + ('face', 'smile', 'hat', 'nose', 'topper', 'prop', 'fx')
 # From back to front. A part that ends in _fill is a shape for the page to paint.
-PARTS = (('plate', 'edge', 'trim', 'barrel', 'cap', 'fill', 'cover', 'tip', 'brake', 'brake_fill') + tuple('ring%d%s' % (i, end) for i in (1, 2, 3) for end in ('', '_fill')) + FIGURE
+PARTS = (('plate', 'edge', 'trim', 'barrel', 'cap') + PIPE + ('fill', 'cover', 'tip', 'brake', 'brake_fill') + tuple('ring%d%s' % (i, end) for i in (1, 2, 3) for end in ('', '_fill')) + FIGURE
          + tuple('pct%d' % i for i in range(7)) + ('strokes', 'shell') + tuple('avg%d' % i for i in range(LETTERS))
          + tuple('sign%d' % i for i in (1, 2, 3)) + tuple('sign4%d%s' % (i, end) for i in range(4) for end in ('', '_fill'))
          + tuple('goal%d%d%s' % (goal, i, end) for goal in (1, 2, 3, 4) for i in range(LETTERS) for end in ('', '_fill')))
@@ -76,6 +76,12 @@ class Card(Panel):
             out[name] = drawn(self.box(name, dy=self.top))
         out['face'], out['smile'] = [drawn(self.box('face_' + mood, dy=self.top)) for mood in ('grin' if happy else 'calm', 'grin')]
         out.update((name, drawn(box)) for name, box in self.resting().iteritems())
+        for what in ('cape', 'skin'):
+            out.update(self.painted(what, dy=self.top))
+
+    def painted(self, what, **where):
+        """The paint under a picture, when it is mixed: each layer with how solid it is."""
+        return dict((name, (self.path(box[0]),) + box[1:] + (self.solid[name],)) for name, box in self.coat(what, **where).iteritems())
 
     def scene(self, percent, average, marks, table=None, exact=False):
         """part -> (picture, left, top, width, height) and, for one to paint, (how solid, '#rrggbb').
@@ -98,6 +104,7 @@ class Card(Panel):
         else:
             box = self.box('fill', dy=self.top, width=26 + w)
             out['fill'] = (self.path(box[0]),) + box[1:]
+            out.update(self.painted('pipe', dy=self.top, width=26 + w))
         if percent > 0:
             out['tip'] = self.own('tip', w)
         self.paint(out, 'brake', self.own('brake'), self.colours[3])
