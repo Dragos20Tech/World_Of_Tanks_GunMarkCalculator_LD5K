@@ -82,8 +82,17 @@ const FLAGS = {
   jp: rect(0, 0, W, H, '#ffffff') + disc(30, 20, 12, '#bc002d'),
   au: rect(0, 0, W, H, '#012169') + union(30, 20) + star(15, 30.500, 5, '#ffffff', 7, .45) + star(45, 33.500, 3, '#ffffff', 7, .45) + star(37.700, 18.500, 3, '#ffffff', 7, .45) + star(45, 7.500, 3, '#ffffff', 7, .45) + star(51.700, 15.500, 3, '#ffffff', 7, .45) + star(48, 22, 1.700, '#ffffff'),
 };
+// Only for the player's language in the Feedback tab: no mark wears these.
+const SPOKEN = {
+  kr: rect(0, 0, W, H, '#ffffff') + at(30, 20, H / 48, [[-56.310, 'M0 16.500V25.500'], [-123.690, 'M0 -24.300V-21.700M0 16.700V19.300M0 22.700V25.300']].map(([turn, gaps]) => `<g transform="rotate(${turn})"><path d="M-6 -26H6M-6 -23H6M-6 -20H6M-6 18H6M-6 21H6M-6 24H6" stroke="#000000" stroke-width="2"/><path d="${gaps}" stroke="#ffffff" stroke-width="1.200"/></g>`).join('')
+    + '<g transform="rotate(-56.310)"><circle r="12" fill="#cd2e3a"/><path d="M0 -12A6 6 0 0 0 0 0A6 6 0 0 1 0 12A12 12 0 0 1 0 -12Z" fill="#0047a0"/></g>'),
+  th: across('#a51931', '#ffffff', ['#2d2a4a', 2], '#ffffff', '#a51931'),
+  vn: rect(0, 0, W, H, '#da251d') + star(30, 21, 12, '#ffff00'),
+  sg: across('#ee2536', '#ffffff') + crescent(12.500, 10, 7.300, '#ffffff', '#ee2536') + Array.from({ length: 5 }, (_, i) => star(20.500 + Math.sin(i * Math.PI * .4) * 4.300, 10.200 - Math.cos(i * Math.PI * .4) * 4.300, 1.900, '#ffffff')).join(''),
+  tw: rect(0, 0, W, H, '#fe0000') + rect(0, 0, 30, 20, '#000095') + star(15, 10, 7.800, '#ffffff', 12, .56) + disc(15, 10, 4.500, '#000095') + disc(15, 10, 3.800, '#ffffff'),
+};
 const png = (svg) => { const k = 2, over = 4, z = k * over, m = 4, w = W * z, h = H * z, p = Q.px(`<path d="M-9 -9H99V99H-9Z" fill="#000"/>` + svg, [-m, -m, W + 2 * m, H + 2 * m], w + 2 * m * z, h + 2 * m * z), all = new Uint8Array(w * h * 4), R = 3 * z; // round corners, cut here: see menu-tips.js
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = Math.max(R - x - .5, x + .5 - w + R, 0), dy = Math.max(R - y - .5, y + .5 - h + R, 0); if (dx * dx + dy * dy <= R * R) { const a = ((y + m * z) * (w + 2 * m * z) + x + m * z) * 4; all.set(p.subarray(a, a + 4), (y * w + x) * 4); } }
   return Q.png(Q.unpremul(Q.down(all, w, h, over)), W * k, H * k); };
-module.exports = { FLAGS, png };
-if (require.main === module) { const only = process.argv.slice(2), out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); fs.mkdirSync(out, { recursive: true }); for (const [k, s] of Object.entries(FLAGS)) if (!only.length || only.includes(k)) fs.writeFileSync(path.join(out, 'flag_' + k + '.png'), png(s)); console.log(only.length || Object.keys(FLAGS).length, 'flags'); }
+module.exports = { FLAGS, SPOKEN, png };
+if (require.main === module) { const only = process.argv.slice(2), out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); fs.mkdirSync(out, { recursive: true }); for (const [k, s] of Object.entries({ ...FLAGS, ...SPOKEN })) if (!only.length || only.includes(k)) fs.writeFileSync(path.join(out, 'flag_' + k + '.png'), png(s)); console.log(only.length || Object.keys(FLAGS).length, 'flags'); }

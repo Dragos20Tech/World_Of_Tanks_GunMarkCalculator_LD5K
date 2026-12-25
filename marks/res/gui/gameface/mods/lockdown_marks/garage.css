@@ -47,6 +47,23 @@
     margin-top: 6rem;
 }
 
+/* the keys that move the card and change its size, and that size in percent: the pictures from the battle */
+.lockdown-marks-keys, .lockdown-marks-sign {
+    position: fixed;
+    display: none;
+    z-index: 9003;
+    pointer-events: none;
+}
+
+.lockdown-marks-keys, .lockdown-marks-part {
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+}
+
+.lockdown-marks-part {
+    position: absolute;
+}
+
 /* out of sight: pictures that are loading, and what a rem is measured with */
 .lockdown-marks-store, .lockdown-marks-ruler {
     position: fixed;

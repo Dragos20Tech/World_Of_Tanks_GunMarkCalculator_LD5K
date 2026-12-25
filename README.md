@@ -4,9 +4,9 @@
 
 ![Four of the mascots in battle: the pirate, the viking, the sniper and the warrior](docs/images/four-characters-moving.gif)
 
-### [⬇ Download the mod (ZIP, 44 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
+### [⬇ Download the mod (ZIP, 45 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.19.0, made for game version 2.4.2.2, in 32 languages. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.20.1, made for game version 2.4.2.2, in 32 languages. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
@@ -26,11 +26,11 @@ A card at the bottom right shows the marks of the tank you selected, from tier 5
 
 On the gun barrel, a mark you have is solid and one you still need is only an outline. The damage for each mark is worked out from your own percentage and average. Close to your own percentage it is usually 1 to 3% off; far from it, or below about 40%, it can be 10% off.
 
-Hold <kbd>Ctrl</kbd> and drag the card to move it, or turn the mouse wheel over it to resize it. The **Garage** tab of the menu changes its colours, size and background, or turns it off.
+Click the card to open the mod's menu. Hold <kbd>Ctrl</kbd> and drag it to move it, or turn the mouse wheel over it to resize it; its size in percent shows beside it. The first time you play with the mod, a small guide with these keys shows there too, until you close the game. The **Garage** tab of the menu changes its colours, size and background, or turns it off.
 
 ## Make it yours
 
-The mod has a menu of its own in the garage. The preview on the left is the real panel, and it changes with everything you touch.
+The mod has a menu of its own in the garage. The preview on the left is the real panel, and it changes with everything you touch. Turn the mouse wheel over it, or click − and +, to change the panel's size.
 
 ![The Tank tab of the menu: nine mascots, and any colour for the mascot and for the gun](docs/images/menu-tank.png)
 
@@ -79,7 +79,7 @@ These four files are in `World_of_Tanks\mods\2.4.2.2\` then:
 
 | File | What it is for |
 | --- | --- |
-| `lockdown5k.marks_1.19.0.wotmod` | this mod |
+| `lockdown5k.marks_1.20.1.wotmod` | this mod |
 | `gambiter.guiflash_0.6.7.wotmod` | [GUIFlash](https://github.com/CH4MPi/GUIFlash/releases/tag/v0.6.7), which draws the panel in battle |
 | `me.poliroid.modslistapi_1.8.0.wotmod` | [modsListApi](https://gitlab.com/wot-public-mods/mods-list/-/releases/v1.8.0), the mods list that opens the settings menu |
 | `net.openwg.gameface_1.2.2.wotmod` | [OpenWG Gameface](https://gitlab.com/openwg/wot.gameface/-/releases/v1.2.2), for the mods list and the card in the garage |
@@ -88,7 +88,7 @@ If your modpack brings some of the last three along, that is fine: the game uses
 
 After every game update or modpack reinstall, copy the four files into the folder of the new game version.
 
-The menu opens from the mods list in the garage, under **LD5K's MoE Calculator**. It needs game version 2.4.1 or newer.
+The menu opens with a click on the marks card in the garage, or from the mods list, under **LD5K's MoE Calculator**. It needs game version 2.4.1 or newer.
 
 ## In battle
 
@@ -125,7 +125,9 @@ The [full guide](marks/README.txt) explains every setting. It is also in the ZIP
 
 The panel shows only your own numbers and changes nothing in the game. It sends nothing by itself.
 
-The menu has a Feedback tab for messages to LocKDowN5K_. A message is sent only when you press Send, and technical details go with it only while that box is ticked. The tab shows all of these details, and exactly what it shows is sent. The message goes to [a small script](source/feedback-mail) in the Google account of LocKDowN5K_, which puts it into the mailbox there.
+The menu has a Feedback tab for messages to LocKDowN5K_. A message is sent only when you press Send, and technical details go with it only while that box is ticked. The tab shows all of these details, with a list of the settings you changed and one of the errors, and exactly what it shows is sent. The message goes to [a small script](source/feedback-mail) in the Google account of LocKDowN5K_, which puts it into the mailbox there.
+
+![The Feedback tab of the menu with the list of changed settings: each one with its normal value and the player's own](docs/images/menu-feedback.png)
 
 ## How it was built
 
@@ -153,7 +155,7 @@ download/   the finished ZIP
 docs/       the pictures on this page
 ```
 
-**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.19.0.wotmod` into the folder you name:
+**Pack the mod.** This needs Python 2.7, because the game reads only its bytecode. It writes `lockdown5k.marks_1.20.1.wotmod` into the folder you name:
 
 ```
 python source/build-marks.py .
@@ -184,7 +186,7 @@ The code and the pictures are under the [MIT License](LICENSE). You may use, cha
 
 The ZIP also has GUIFlash, modsListApi and OpenWG Gameface, exactly as their authors released them. They are under the MIT License too, and their licence texts are in the `licences` folder of the ZIP.
 
-The Twitch and GitHub logos on the feedback postcard belong to Twitch and GitHub and are not part of this licence.
+The Twitch and GitHub logos on the feedback postcard belong to Twitch and GitHub and are not part of this licence. Neither is the portrait of LocKDowN5K_ in the corner of the menu (`source/portrait.png` and the pictures made from it).
 
 ---
 

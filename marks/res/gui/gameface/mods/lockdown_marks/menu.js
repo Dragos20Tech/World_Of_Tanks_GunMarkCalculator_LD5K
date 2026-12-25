@@ -144,6 +144,22 @@ function letGo() {
     if (state.n >= sent && !orders.length) fill();
 }
 
+/* the mouse wheel over something that shows a size */
+// the next value up or down, where the slider would also stop
+function stop(key, more) {
+    const step = start.steps[key];
+    return pick((more ? Math.floor(config[key] / step) + 1 : Math.ceil(config[key] / step) - 1) * step, ...start.limits[key]);
+}
+
+function turnable(box, turned) {
+    box.addEventListener('wheel', (e) => {
+        if (!e.deltaY) return;
+        e.stopPropagation();
+        e.preventDefault(); // the page beside it stays where it is
+        if (!held) turned(e.deltaY < 0);
+    });
+}
+
 /* pictures: loaded out of sight first, so nothing blinks */
 const pictures = {}, dressed = [];
 let store, waiting = false, since = 0, first = 0, awaited = null; // since when it waits for the pictures of the last state, and of the first one that it could not show
@@ -232,7 +248,14 @@ function painter(parent) {
 }
 
 /* the preview */
+let resized; // shows the size under the preview
 let big, small, panel, unit = 1, shown = null, hopping = false;
+
+// How big the panel is here: as in battle. On a small screen the biggest ones have no room for that, so they come closer to each other, and every one is still bigger than the one before.
+function seen(real, room) {
+    const now = real / room, most = now * start.limits.size[1] / state.config.size, free = 0.75;
+    return most <= 1 || now <= free ? Math.min(real, room) : room * Math.min(free + (1 - free) * (now - free) / (most - free), 1);
+}
 
 function show() {
     let ready = true;
@@ -249,7 +272,7 @@ function show() {
     awaited = null;
     first = 0;
     drawn = state;
-    const [w, h] = state.size, f = unit = Math.min(1 / zoom, (stage[0] - 28) / w, (stage[1] - 24) / (h + state.rise)); // as big as in battle. rise: how far a hat is over the panel's top
+    const [w, h] = state.size, f = unit = seen(1 / zoom, Math.min((stage[0] - 28) / w, (stage[1] - 24 - 52) / (h + state.rise))); // rise: how far a hat is over the panel's top; 52: the size under it
     panel.style.left = Math.round((stage[0] - w * f) / 2) + 'rem';
     panel.style.top = Math.round(Math.max(state.rise * f + 12, stage[1] * 0.37 - h * f / 2)) + 'rem'; // in the sky, over the village
     panel.style.width = w * f + 'rem';
@@ -772,11 +795,26 @@ let fill = () => {}, layBar = () => {};
 const COLOURED = ['tank', 'marks', 'panel', 'garage']; // the tabs whose picture has the player's colour in it
 const TAB_ICONS = [20, 24, 28, 32, 38, 44, 54, 64]; // pixels: the sizes there are, so that they are always sharp
 
+// The portrait of LocKDowN5K_ in the corner. The picture stands still; the banknotes and the stars around it are a film: FILM pictures in rows, of which one sees a single one.
+const FILM = 60, ROW = 10, FRAME = 4000 / FILM, FACE = 64; // FACE: rem, as in menu.css. The pictures come from source/portrait.js
+
+function portrait(parent) {
+    const box = el('me', parent), film = el('me-film', el('me-window', box));
+    el('me-ring', box);
+    const show = () => {
+        const now = Math.floor(Date.now() / FRAME) % FILM;
+        film.style.transform = `translate(${-FACE * (now % ROW)}rem, ${-FACE * Math.floor(now / ROW)}rem)`;
+        setTimeout(show, FRAME - Date.now() % FRAME + 1);
+    };
+    show();
+}
+
 function build() {
     const t = start.texts, menu = el('menu', document.body);
     store = el('store', document.body);
 
-    const top = el('top', menu), brand = el('brand', top), head = el('brand-tank', brand), mascot = wearer(head);
+    const top = el('top', menu), brand = el('brand', top);
+    portrait(brand);
     const title = el('brand-name', brand, t.name);
     const cross = el('close', top);
     el('close-line close-a', cross);
@@ -817,10 +855,12 @@ function build() {
         twoFrames(() => lay(wide ? first : Math.ceil(title.getBoundingClientRect().right / dot) + 24, icons.map((icon) => icon.pixels / dot + (icon.word.getBoundingClientRect().width / dot || 0) + 24)));
     });
     let opened = 0;
+    const closers = []; // what the tabs do when the player opens another one
     const open = (i) => {
         if (i !== opened) send('tab', { value: start.tabs[i] }, 'tab'); // for the marks, the preview gets a tank that has all of them
         opened = i;
         leave();
+        closers.forEach((job) => job());
         names.forEach((tab, k) => turn(tab, 'tab-on', k === i));
         sheets.forEach((sheet, k) => turn(sheet, 'sheet-on', k === i));
         scroll.scrollTop = 0;
@@ -830,6 +870,8 @@ function build() {
     preview(column, t);
     const pages = { tank, digits: numbers, marks, panel: place, christmas: festive, new_year: festive, garage: inGarage, feedback: letter };
     start.tabs.forEach((name, i) => pages[name](sheets[i])); // the tab for Christmas is there from 20 to 26 December only, and the one for New Year's Eve from 27 December to 2 January
+    const sized = controls.size;
+    controls.size = (v) => { sized(v); resized(); }; // the slider and the buttons in the preview say the same
     scrollbar(menu, scroll);
 
     const bottom = el('buttons', el('bottom', menu)), plain = el('button button-plain', bottom, t.defaults), right = el('buttons-right', bottom);
@@ -856,12 +898,6 @@ function build() {
         Object.keys(controls).forEach((key) => controls[key](config[key]));
         others();
         turn(apply, 'button-idle', !state.changed);
-        mascot(face(config.colour, state.mascot, 'calm', 74));
-        // the hats and the antennas need room in the pictures, so what one sees of a head is not in the middle of them: this puts it there
-        const [left, right, middle] = HEADS[state.mascot];
-        head.style.left = -left * 74 + 'rem';
-        title.style.marginLeft = 14 - (1 - right + left) * 74 + 'rem';
-        head.style.top = (0.5 - middle) * 52 + 'rem';
         icons.forEach((icon) => {
             const name = (end) => `${start.own}tab_${icon.name}${end && end[0] !== '_' ? '_' + end : end}_${icon.pixels}.png`;
             icon.wear(COLOURED.indexOf(icon.name) < 0 ? name('') : inColour(config.colour, name, name));
@@ -1049,14 +1085,14 @@ function build() {
         slide(left, 'big', '%', true);
         slide(right, 'small', '%', true);
         layouts.push(() => {
-            const wide = each(page.inside, 3, 12), high = pick((page.high - 405) / 2, 84, wide * 0.56), picture = Math.min(wide - 26, (high - 40) * SAMPLE);
+            const wide = each(page.inside, 3, 12), high = pick((page.high - 380) / 2, 84, wide * 0.56), picture = Math.min(wide - 26, (high - 40) * SAMPLE);
             all.forEach((style) => {
                 size(style.box, wide, high);
                 size(style.picture, picture, picture / SAMPLE);
                 style.picture.style.marginLeft = (wide - 4 - picture) / 2 + 'rem';
                 style.picture.style.marginTop = (high - 30 - picture / SAMPLE) / 2 + 'rem';
             });
-            finish(last, 184 + 2 * high + 16, 205);
+            finish(last, 184 + 2 * high + 16, 168);
         });
 
         [left, right] = columns(last, () => page.half - (page.tight ? 16 : 0));
@@ -1408,9 +1444,7 @@ function build() {
             return { box, scene, head, sign, wear: wearer(head), mood: i < 2 ? 'calm' : 'grin' };
         });
 
-        const post = el('post', last), text = el('post-text', post), side = el('post-side', post);
-        el('post-edge post-top', post);
-        el('post-edge post-foot', post);
+        const post = el('post', last), text = el('post-text', post), side = el('post-side', post), edges = ['post-top', 'post-foot'].map((name) => el('post-edge ' + name, post));
         const count = el('value', label(text, t.letter_text)), words = writer(text, { value: was.text, most: start.letters.text, say: tell('text'), many: true });
         const top = el('post-row', side), to = el('post-to', top), stamp = el('stamp', top), pane = el('stamp-pane', stamp);
         el('post-small', to, t.letter_to);
@@ -1443,6 +1477,9 @@ function build() {
         const contact = writer(from, { value: was.contact, most: start.letters.contact, say: tell('contact') });
         el('post-small post-why', from, t.letter_contact);
 
+        // the changed settings and the errors: what a button under them opens takes the place of the form
+        const lists = [report(last, t.letter_about[5], t.letter_changed, changes), report(last, t.letter_about[6], t.letter_errors, mistakes)];
+
         // what helps to find a problem
         const row = el('check-row post-check', last), box = el('check', row), about = el('sides letter-about', last), halves = [el('side', about), el('side', about)];
         el('check-tick', el('check-box', box));
@@ -1450,7 +1487,27 @@ function build() {
         let details = was.details;
         const tick = () => { turn(box, 'check-on', details); turn(about, 'dim', !details); };
         onClick(box, () => { details = !details; tick(); send('write', { key: 'details', value: details }, 'write details'); });
-        const lines = t.letter_about.map((name, i) => { const line = el('letter-line', halves[i < 4 ? 0 : 1]); el('letter-name', line, name); return el('letter-value', line); });
+        const lines = t.letter_about.slice(0, 5).map((name, i) => { const line = el('letter-line', halves[i < 4 ? 0 : 1]); el('letter-name', line, name); return el('letter-value', line); });
+        // the language with its flag, and under the tank what its numbers are
+        const flag = el('letter-flag', lines[2]), traits = el('traits', halves[1]), told = ['percent', 'average', 'marks'].map((name, i) => { const box = el('trait', traits), sign = el('trait-sign trait-' + name, box), words = el('trait-words', box), value = el('trait-value', words); el('trait-name', words, t.letter_tank[i]); return { box, sign, words, value }; });
+        lines[2] = el('letter-spoken', lines[2]);
+        lines[2].parentNode.className += ' letter-language';
+        ['percent', 'average'].forEach((name, i) => { told[i].sign.style.backgroundImage = `url("${start.own}letter_${name}.png")`; });
+        const pair = el('facts', halves[1]), buttons = lists.map((list, i) => { const button = el('fact', pair); el('fact-name', button, t.letter_about[5 + i]); onClick(button, () => turnTo(listed === i ? -1 : i)); return { button, count: el('fact-count', button) }; });
+        let listed = -1; // the one that is open
+        function turnTo(i) {
+            leave();
+            listed = i;
+            buttons.forEach(({ button }, k) => turn(button, 'fact-on', k === i));
+            lists.forEach((list, k) => { list.box.style.display = k === i ? 'block' : 'none'; });
+            first.style.display = i < 0 ? 'block' : 'none';
+            post.style.display = i < 0 ? 'flex' : 'none';
+            scroll.scrollTop = 0;
+            lay();
+            twoFrames(() => { lay(); twoFrames(layBar); }); // now that the list has its height
+        }
+        lists.forEach((list) => onClick(list.back, () => turnTo(-1)));
+        closers.push(() => { if (listed >= 0) turnTo(-1); });
 
         const under = el('letter-buttons', last), note = el('letter-note', under), copy = el('button', under, t.letter_copy), go = el('button button-main', under, t.letter_send);
         const choose = (i) => { kinds.forEach((kind, k) => turn(kind.box, 'kind-on', k === i)); words.hint(t.letter_hints[i]); };
@@ -1462,7 +1519,7 @@ function build() {
             centre(face_, mascot, 82);
         };
         const lay = () => {
-            const card = each(page.inside, 4, 12), high = pick(104 + (page.high - 766) * 0.2, 92, 150), over = 76 + high + 16, body = 48 + facts + 14 + foot;
+            const card = each(page.inside, 4, 12), body = 44 + facts + 10 + foot, best = pick(104 + (page.high - 766) * 0.2, 92, 150), high = Math.max(Math.min(best, page.high - 76 - 16 - 38 - 270 - body), 76), over = 76 + high + 16;
             wide = Math.min((high - 38) * HEAD, card - 70);
             kinds.forEach(({ box, scene, head, sign }) => {
                 const prop = wide * 0.56, all = wide + prop - 12;
@@ -1471,21 +1528,35 @@ function build() {
                 put(head, (card - 4 - all) / 2, (high - 32 - wide / HEAD) / 2 + 2, wide, wide / HEAD);
                 put(sign, (card - 4 - all) / 2 + wide - 12, (high - 32 - prop) / 2 + 2, prop, prop);
             });
+            const list = lists[listed], space = page.high - 38 - body;
+            lists.forEach((one) => one.lay());
+            const leftWide = down(Math.min(page.inside * 0.36, 300)), rightWide = down(page.inside - leftWide), pairs = rightWide - 13, share = pairs < 560 ? 0.6 : 0.5; // on a narrow page the longer name gets more
+            buttons.forEach(({ button }, i) => size(button, down(pairs * (i ? 1 - share : share))));
+            size(halves[0], leftWide);
+            size(halves[1], rightWide - 1);
+            lines.forEach((line, i) => size(i === 2 ? line.parentNode : line, (i < 4 ? leftWide - 150 : rightWide - 88) - 18));
+            // every number has as much room for its words, beside signs of their own width
+            const signs = [40, 24, 60], third = down((rightWide - 1 - 16 - 3 * 18 - 124) / 3);
+            told.forEach(({ box, words }, i) => { size(box, third + 18 + signs[i]); size(words, third); });
+            if (list) {
+                const high = Math.max(space, Math.ceil(list.body.getBoundingClientRect().height / (scale * zoom)));
+                size(list.box, page.inside, high);
+                finish(last, 0, 36 + high + body);
+                return;
+            }
             const tall = Math.max(270, page.high - over - 38 - body), half = page.inside - 36 - 41, right = page.tight ? 292 : Math.round(half * 0.41);
             size(post, page.inside, tall);
+            edges.forEach((edge) => size(edge, page.inside)); // the game counts 100% without the padding
             size(text, half - right, tall - 48);
             size(side, right + 41, tall - 48);
             size(words.box, null, tall - 48 - 32);
             size(top, right);
             size(to, right - 104 - 14);
             size(from, right);
-            size(halves[0], down(page.inside * 0.36));
-            size(halves[1], down(page.inside * 0.64) - 1);
-            lines.forEach((line, i) => size(line, down(page.inside * (i < 4 ? 0.36 : 0.64)) - (i < 4 ? 100 : 130) - 18));
             finish(last, over, 36 + tall + body);
             dress();
         };
-        layouts.push(lay);
+        layouts.push(() => { lay(); measure(); });
         // long details and long notes take some room from the postcard. The details are never cut off, for all of them are sent: the page scrolls instead
         const measure = () => twoFrames(() => {
             const high = (boxes, low, most) => pick(Math.ceil(Math.max(...boxes.map((box) => box.getBoundingClientRect().height)) / (scale * zoom)), low, most), now = [high(halves, 96, Infinity), high([note], 44, 84)];
@@ -1508,22 +1579,37 @@ function build() {
         };
         words.onChange((v) => { count.textContent = commas(v.length) + ' / ' + commas(start.letters.text); if (state) look(); });
         layouts.push(look);
-        go.addEventListener('click', () => { if (ready()) { sound('play'); leave(); copy.textContent = t.letter_copy; send('send'); } });
+        go.addEventListener('click', () => { if (ready()) { sound('play'); turnTo(-1); copy.textContent = t.letter_copy; send('send'); } });
         onClick(copy, () => { send('copy'); copy.textContent = t.letter_copied; });
         contact.hint(t.letter_who);
         choose(was.kind);
         tick();
         [contact, words].forEach((field) => field.show());
 
-        let before = '';
+        let before = '', known = '';
         const others = fill;
         fill = () => {
             others();
             dress();
             const now = state.letter;
             if (!now) return;
-            if (now.details.filter(([i, v]) => lines[i].textContent !== v).length) {
+            [now.changed, now.errors].forEach((rows, i) => {
+                const count = i ? now.wrong : rows.length;
+                buttons[i].count.textContent = String(count);
+                turn(buttons[i].count, 'fact-wrong', i > 0 && count > 0);
+                if (lists[i].fill(rows, count) && listed === i) twoFrames(() => { lay(); twoFrames(layBar); });
+            });
+            const facts_ = JSON.stringify([now.details, now.numbers, now.flag]);
+            if (facts_ !== known) {
+                known = facts_;
                 now.details.forEach(([i, v]) => { lines[i].textContent = v; });
+                flag.style.display = now.flag ? 'block' : 'none';
+                if (now.flag) flag.style.backgroundImage = `url("${start.own}${now.flag}.png")`;
+                traits.style.display = now.numbers ? 'flex' : 'none';
+                if (now.numbers) {
+                    told.forEach(({ value }, i) => { value.textContent = i < 2 ? now.numbers[i] : `${now.numbers[2]} / 3`; });
+                    told[2].sign.style.backgroundImage = `url("${start.own}letter_marks_${now.numbers[2]}.png")`;
+                }
                 measure();
             }
             if (now.step === 'sent' && before === 'sending' && now.empty) words.set(''); // not when the player went on writing
@@ -1532,15 +1618,98 @@ function build() {
         };
     }
 
+    // One of the two lists behind the postcard. words: what it has, and what it says when it is empty; draw(list, rows): its lines, gives back what lays them out
+    function report(parent, title, words, draw) {
+        const box = el('report', parent), body = el('report-body', box), head = el('head', body), name = el('section-title', head), back = el('button report-back', el('head-right', head));
+        el('report-arrow', back);
+        el('report-back-name', back, t.letter_back);
+        const about = el('report-about', body), list = el('report-list', body), none = el('report-none', body), happy = el('report-face', el('report-stage', none)), wear = wearer(happy);
+        el('report-fine', none, words[1]);
+        box.style.display = 'none';
+        let before = '', arrange = null;
+        const lay_ = () => {
+            size(body, page.inside);
+            size(about, page.inside);
+            if (arrange) arrange(page.inside);
+        };
+        return {
+            box, body, back, lay: lay_,
+            // true when it has other lines now
+            fill(rows, count) {
+                const mascot = config.mascot_auto ? state.mascot : config.mascot, now = JSON.stringify([rows, count]);
+                wear(face(config.colour, mascot, 'grin', 120));
+                centre(happy, mascot, 120, true);
+                if (now === before) return false;
+                before = now;
+                name.textContent = count ? `${title}: ${count}` : title;
+                about.textContent = words[0];
+                [[about, count > 0], [list, count > 0], [none, !count]].forEach(([part, on]) => { part.style.display = on ? 'block' : 'none'; });
+                list.textContent = '';
+                arrange = count ? draw(list, rows) : null;
+                lay_();
+                return true;
+            },
+        };
+    }
+
+    // The changed settings: the menu's tab on the left, and in each line what the setting is called, its normal value and the player's.
+    function changes(list, rows) {
+        const groups = [], cells = [];
+        rows.forEach(([tab, name, was, now, wasLook, nowLook]) => {
+            let group = groups[groups.length - 1];
+            if (!group || group.tab !== tab) {
+                const box = el('change-group', list);
+                group = { tab, title: el('change-tab', box, t['tab_' + tab]), lines: el('change-lines', box) };
+                groups.push(group);
+            }
+            const line = el(cells.length % 2 ? 'change' : 'change change-odd', group.lines), title = el('change-name', line, name), before = el('change-was', line), arrow = el('change-arrow', line), after = el('change-now', line);
+            el('change-text', before, was);
+            swatch(before, wasLook);
+            swatch(after, nowLook);
+            el('change-text', after, now);
+            if (was) el('change-tip', arrow);
+            cells.push([title, before, arrow, after]);
+        });
+        return (width) => {
+            const tab = Math.min(150, width * 0.17), rest = width - tab, narrow = rest < 700, wide = [down(rest * (narrow ? 0.34 : 0.42)), down(rest * (narrow ? 0.27 : 0.25)), 40]; // each line has 12 beside it
+            groups.forEach((group) => { size(group.title, tab); size(group.lines, down(rest)); });
+            cells.forEach((row) => row.forEach((cell, i) => size(cell, i < 3 ? wide[i] : down(rest - wide[0] - wide[1] - 65))));
+        };
+    }
+
+    // A small square with the colour, or the flag.
+    function swatch(parent, look) {
+        if (!look) return;
+        if (cloth(look)) {
+            el('change-flag', parent).style.backgroundImage = `url("${start.own}${look}.png")`;
+            return;
+        }
+        const paint = el('change-paint', el('change-chip', parent));
+        paint.style.backgroundColor = look.slice(0, 7);
+        paint.style.opacity = String(fromHex(look).a);
+    }
+
+    // The errors, each with its number, what happened, and where in the mod.
+    function mistakes(list, rows) {
+        const cells = rows.map(([number, what, where]) => {
+            const line = el('mistake', list), text = (el('mistake-number', line, String(number)), el('mistake-text', line));
+            el('mistake-what', text, what);
+            if (where) el('mistake-where', text, where);
+            return text;
+        });
+        return (width) => cells.forEach((cell) => size(cell, width - 34 - 14 - 32));
+    }
+
     // the card in the garage, as it will look there, and what the player can change about it. And the icon the mod has in the game's mods list
     function inGarage(sheet) {
         const first = section(sheet), head = el('head', first);
         el('section-title', head, t.card_garage);
         check(el('head-right', head), 'garage', true);
-        const hall = el('hall', first), back = el('hall-picture', hall), holder = el('hall-card', hall), view = cardView(holder, start.card), help = el('hall-help', hall, t.garage_help);
+        const hall = el('hall', first), back = el('hall-picture', hall), holder = el('hall-card', hall), view = cardView(holder, start.card), help = el('hall-help', hall, t.garage_help + ' ' + t.garage_open);
         let low = 0; // how high the help is
         holder.addEventListener('mouseenter', () => view.hover(true));
         holder.addEventListener('mouseleave', () => view.hover(false));
+        turnable(holder, (more) => { const v = stop('garage_size', more); if (v !== config.garage_size) set('garage_size', v); });
 
         const line = el('goals', first);
         let picked = -1; // the mark that is in the picker, which then takes the place of what is under it
@@ -1688,6 +1857,16 @@ function preview(column, t) {
     big = painter(panel);
     const off = el('off-note', view);
     el('off-text', off, t.off);
+    // its size: two buttons, and the mouse wheel anywhere on the picture
+    const bench = el('resize', view), tool = el('resize-tool', bench), step = (more) => { const v = stop('size', more); if (v !== config.size) set('size', v); };
+    const [less, more] = [false, true].map((up) => { const button = el('resize-button', tool); el('resize-line', button); if (up) el('resize-line resize-up', button); onClick(button, () => step(up)); return button; });
+    const middle = el('resize-middle'), size_ = (el('resize-wheel', middle), el('resize-size', middle));
+    tool.insertBefore(middle, more);
+    turnable(view, step);
+    resized = () => {
+        size_.textContent = config.size + '%';
+        [less, more].forEach((button, i) => turn(button, 'resize-end', config.size === start.limits.size[i]));
+    };
 
     const side = el('try', box), name = el('try-tank', side), now = el('try-now', side), value = el('value', label(side, t.battle_damage));
     const bar = slider(side, 0, state.most, 10, (v) => { value.textContent = commas(v); send('damage', { value: v }, 'damage'); });
@@ -1719,6 +1898,7 @@ function preview(column, t) {
         chips.forEach((chip, i) => turn(chip, 'chip-on', start.moods[i] === state.mood));
         turn(panel, 'panel-off', !config.enabled);
         off.style.display = config.enabled ? 'none' : 'flex';
+        resized();
     };
 }
 

@@ -88,11 +88,16 @@ def commas(n):
     return '{:,}'.format(int(n))
 
 
+def near(m):
+    """One good battle can bring the next mark."""
+    return m['need'] is not None and m['need'] <= REACH * max(m['average'], 1)
+
+
 def words(m, change=True, damage=True, needed='reach', reactions=True, sunglasses=FIVE_K):
     """The panel's texts, and which face the tank makes. An empty text is not shown.
 
     change, damage: show how much this battle changed the percentage; show your damage and average.
-    needed: when to show the damage that is missing for the next mark: 'reach', 'always' or 'never'.
+    needed: when to show the damage that is missing for the next mark: 'reach' or 'never'.
     reactions: the tank makes faces. sunglasses: the damage it puts them on at."""
     out = everything(m, needed, sunglasses)
     if not change:
@@ -112,10 +117,9 @@ def everything(m, needed, sunglasses):
     cut = lambda v: math.floor(abs(v) * 100 + 1e-6) / 100.0
     d = cut(m['delta']) if m['delta'] >= 0 else -cut(m['delta'])
     new = m['now'] > m['marks']
-    near = m['need'] is not None and (needed == 'always' or needed == 'reach' and m['need'] <= REACH * max(m['average'], 1))
     up = m['damage'] >= m['average']
     return {'percent': '%.2f%%' % cut(m['percent']), 'delta': '%+.2f' % d if d else '0.00',
             'tone': 'green' if d > 0 else 'red' if d < 0 else 'grey',
             'damage': commas(m['damage']), 'dtone': 'gold' if new else 'green' if up else 'white', 'average': commas(m['average']),
-            'need': commas(m['need']) if near and not new else '', 'big': 'gold' if new else 'white', 'new': new,
+            'need': commas(m['need']) if needed == 'reach' and near(m) and not new else '', 'big': 'gold' if new else 'white', 'new': new,
             'face': 'star' if new else 'five' if m['damage'] >= sunglasses else 'grin' if up else 'calm'}

@@ -1,9 +1,9 @@
-// The pictures of the marks panel's own menu: the battlefield behind the preview, and the garage behind the one of the card. The icons are in menu-icons.js.
-//   node source/menu-art.js   writes marks/res/gui/maps/mods/lockdown_marks/*.png
-const fs = require('fs'), path = require('path'), Q = require('./raster2');
+// The pictures of the marks panel's own menu: the battlefield behind the preview, the mouse beside the panel's size in it, and the garage behind the one of the card. The icons are in menu-icons.js.
+//   node source/menu-art.js [name ...]   writes marks/res/gui/maps/mods/lockdown_marks/*.png
+const fs = require('fs'), path = require('path'), Q = require('./raster2'), { mouse, move } = require('./keys');
 const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks');
 let seed = 7; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
-const save = (name, svg, vb, w, h, over) => { const b = Q.png(Q.unpremul(Q.down(Q.px(svg, vb, w * over, h * over), w * over, h * over, over)), w, h); fs.writeFileSync(path.join(out, name), b); console.log(name, w, h, b.length); };
+const only = process.argv.slice(2), save = (name, svg, vb, w, h, over) => { if (only.length && !only.includes(name)) return; const b = Q.png(Q.unpremul(Q.down(Q.px(svg, vb, w * over, h * over), w * over, h * over, over)), w, h); fs.writeFileSync(path.join(out, name), b); console.log(name, w, h, b.length); };
 
 /* a wide valley on a hazy afternoon: light at the left, dark woods at the right, so every colour of the panel can be judged on both */
 const W = 640, H = 208, ridge = (y, amp, step, seedAt) => { seed = seedAt; let d = `M0 ${H}L0 ${y}`, x = 0, py = y; while (x < W) { const nx = Math.min(W, x + rnd(step * .6, step * 1.4)), ny = y + rnd(-amp, amp); d += `C${x + (nx - x) * .4} ${py} ${nx - (nx - x) * .4} ${ny} ${nx} ${ny}`; x = nx; py = ny; } return d + `L${W} ${H}Z`; };
@@ -76,5 +76,5 @@ function hangar() {
 }
 const G2 = (inner, x, y) => `<g transform="translate(${x} ${y})">${inner}</g>`;
 
-if (require.main === module) { fs.mkdirSync(out, { recursive: true }); save('stage.png', s, [0, 0, W, H], W * 2, H * 2, 2); save('stage_tall.png', valley(), [0, 0, 760, 560], 1520, 1120, 2); save('hangar.png', hangar(), [0, 0, 1040, 280], 2080, 560, 2); }
+if (require.main === module) { fs.mkdirSync(out, { recursive: true }); save('stage.png', s, [0, 0, W, H], W * 2, H * 2, 2); save('stage_tall.png', valley(), [0, 0, 760, 560], 1520, 1120, 2); save('hangar.png', hangar(), [0, 0, 1040, 280], 2080, 560, 2); save('stage_wheel.png', move(mouse(true, true), 20.5, 28), [0, 0, 58, 56], 116, 112, 4); }
 module.exports = { stage: s };

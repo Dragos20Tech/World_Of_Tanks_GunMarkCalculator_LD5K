@@ -145,7 +145,8 @@ def lesson(key, make, draft, hint='hint', season='christmas'):
         v = view()
         return [shown(v, ring=names), shown(view(**{key: False}), gone=v.around(*names))]
     if key == 'show_needed':
-        return [shown(v, ring=('goal', 'need')) for v in (view(), view(FAR, show_needed='always'))]
+        v = view()
+        return [shown(v, ring=('goal', 'need')), shown(view(FAR), gone=v.around('goal', 'need'))]
     if key == 'reactions':
         return [head(view(battle, **dict(plain, **more)).pose(act), 7, y, 0.96, 4) for battle, y, act, more in (
             (USUAL, 38, None, {}), (NEW_MARK, 38, 'star', {}), (USUAL, 26, 'hit', {}), (USUAL, 38, None, {'reactions': False}))]

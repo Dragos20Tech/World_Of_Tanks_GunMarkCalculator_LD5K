@@ -257,6 +257,7 @@ class Menu(object):
             self.draft.update(zip(settings.GARAGE_MARKS, settings.GARAGE_COLOURS))
         elif what == 'defaults':
             unseen = dict((k, self.draft[k]) for k in settings.FESTIVE if not settings.on_page(k, self.marks.season))      # they are for next Christmas, or for the next New Year's Eve
+            unseen['garage_guide'] = self.draft['garage_guide']         # the player has had that one
             self.listening, self.draft = False, dict(settings.DEFAULTS, **unseen)
             self.look_at(self.mood, self.damage)
         elif what in ('listen', 'quiet', 'no_key'):
@@ -279,7 +280,7 @@ class Menu(object):
             self.draft['festive_gun'] = False       # the player wants to see it, and the theme's own gun would hide it
         if key in SHOWN_BY:
             self.look_at(mood=SHOWN_BY[key])
-        elif key == 'show_needed' and (self.model['next'] is None or self.words['new']):
+        elif key == 'show_needed' and (self.words['new'] or not core.near(self.model)):
             self.look_at(mood='under', needs_next=True)
         else:
             self.look_at(self.mood, self.damage)
@@ -293,7 +294,7 @@ class Menu(object):
     def look_at(self, mood=None, damage=None, needs_next=False):
         """A battle with this much damage, or one that shows a mood: with the player's own tank when it can, or an example."""
         glasses = self.draft['sunglasses']
-        tanks = [t for t in (self.own,) + EXAMPLES if t and not (needs_next and core.build(t[0], t[1], 0, t[2])['next'] is None)]
+        tanks = [t for t in (self.own,) + EXAMPLES if t and (not needs_next or core.near(core.build(t[0], t[1], 0, t[2])))]
         if self.tab == 'marks':         # a tank with all three marks shows their colours best
             tanks.sort(key=lambda t: t[2] < 3)
         self.mood, self.tank = mood, tanks[0]
@@ -389,12 +390,14 @@ class Menu(object):
         return self.cards[1]
 
     def details(self):
-        return self.marks.post.details(self.tank_, self.screen)
+        return self.marks.post.details(self.tank_, self.screen, self.draft)
 
     def answers(self):
         """What the Feedback tab has to know."""
         post, self.seen = self.marks.post, self.details()       # Send takes these, so nothing goes out that was not on the screen
-        return {'step': post.step, 'places': post.places, 'busy': post.busy(), 'open': bool(feedback.CODE), 'empty': not post.draft['text'], 'details': [(number, value) for number, _, value in self.seen]}
+        return dict(post.lists(self.draft), step=post.step, places=post.places, busy=post.busy(), open=bool(feedback.CODE), empty=not post.draft['text'],
+                    details=[(number, value) for number, name, value in self.seen if name not in ('Tank', 'Settings', 'Errors')] + [(4, self.tank_[0] if self.tank_ else '-')],
+                    numbers=post.numbers(self.tank_) if self.tank_ else None, flag=post.flag())
 
     def acts(self, shape):
         """What a character can do in this mood, for the preview: act -> [(seconds, layer -> number of its picture)], and the pictures. Empty for the other mascots."""

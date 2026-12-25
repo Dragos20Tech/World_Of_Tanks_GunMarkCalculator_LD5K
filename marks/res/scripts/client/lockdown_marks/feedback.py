@@ -9,7 +9,10 @@ import collections
 import json
 
 import BigWorld
-from lockdown_marks import core, settings
+from lockdown_marks import core, report, words
+from lockdown_marks.report import plain
+from lockdown_marks.panel import CLOTH
+from lockdown_marks.words import ENGLISH
 
 # The name of the web app that Google made from the script. Without it nothing can be sent, and the tab says so.
 CODE = 'AKfycbzdVgISXzXEUiWJZx1HZKkMNBCx-7TitFnKVsYgOGxfLbdR7bz3H28hHJhzYMAB-ypg'
@@ -23,19 +26,6 @@ LIMITS = {'text': 1000, 'contact': 100}
 PATIENCE, GIVE_UP = 90.0, 100       # seconds: what the game gives the connection, and when nothing at all came back. Google wakes the script up first, which takes a while
 PAUSE = 60                          # seconds between two messages
 OPENED = 5                          # seconds in which the tab says that the browser has the page, and in which it is not opened again
-LONG = 120                          # letters of the mod's last error. Its whole text is only in game.log
-
-
-def plain(text):
-    """As unicode. Everything of the game is UTF-8, but Windows writes its own errors in the encoding of its language."""
-    if not isinstance(text, str):
-        return text
-    for encoding in ('utf-8', 'mbcs'):
-        try:
-            return text.decode(encoding)
-        except (UnicodeDecodeError, LookupError):
-            pass
-    return text.decode('utf-8', 'replace')
 
 
 class Post(object):
@@ -62,14 +52,28 @@ class Post(object):
     def busy(self):
         return self.step == 'sending' or BigWorld.time() < self.free
 
-    def details(self, tank, screen):
-        """What helps to find a problem: [(its number in the texts, its name in the message, what it is)]. The tab shows all of it, and letter() adds nothing to it."""
-        config, errors = self.marks.config, self.marks.errors
-        changed = ', '.join('%s %s' % (k, json.dumps(v)) for k, v in sorted(config.items()) if v != settings.DEFAULTS[k])
-        about = '%s, %.2f%%, %s, %d/3' % (tank[0], tank[2], core.commas(tank[3]), tank[4]) if tank else '-'
+    def details(self, tank, screen, config):
+        """What helps to find a problem: [(its number in the texts, its name in the message, what it is)]. The tab shows all of it, the tank as in numbers() and the
+        last two as lists(), and letter() adds nothing to it. config: the settings as the menu shows them now."""
+        changed = report.settings_text(report.changed(config, ENGLISH, self.marks.season), ENGLISH)
+        about = '%s: %s for marks, average damage %s, %d of 3 marks earned' % ((tank[0],) + self.numbers(tank)) if tank else '-'
         return [(0, 'Panel', self.marks.version), (1, 'Game', self.marks.guard(version) or '-'), (2, 'Language', self.marks.language or '-'),
                 (3, 'Screen', '%d x %d, %g' % (round(screen[0] * screen[2]), round(screen[1] * screen[2]), screen[2])), (4, 'Tank', about), (5, 'Settings', changed or '-'),
-                (6, 'Errors', u'%d: %s' % (len(errors), plain(errors[-1]).strip().split('\n')[-1][:LONG]) if errors else '-')]
+                (6, 'Errors', report.errors_text(report.errors(self.marks.errors)) or '-')]
+
+    @staticmethod
+    def numbers(tank):
+        """The selected tank's: (its percentage, its average damage, how many marks it has). In the tab each one says what it is."""
+        return '%.2f%%' % tank[2], core.commas(tank[3]), tank[4]
+
+    def flag(self):
+        """The picture beside the language, or ''."""
+        country = words.flag(self.marks.language)
+        return CLOTH + country if country else ''
+
+    def lists(self, config):
+        """What the tab shows of the changed settings and the errors: the same lines as in details(), in the player's language."""
+        return {'changed': report.changed(config, self.marks.texts, self.marks.season), 'errors': report.errors(self.marks.errors), 'wrong': len(self.marks.errors)}
 
     def letter(self, details):
         """The message as the script takes it. It writes the mail. details: what the tab shows, and exactly that is sent."""

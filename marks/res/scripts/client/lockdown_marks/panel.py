@@ -368,10 +368,10 @@ class Beside(object):
     """A picture that shows beside the panel. It has its own size, the same share of every monitor, so it can be read when the panel is small too."""
     GAP = 4
 
-    def __init__(self, name, screen):
-        """screen: (width, height, interface scale), as game.screen() gives it."""
+    def __init__(self, name, screen, zoom=1.0):
+        """screen: (width, height, interface scale), as game.screen() gives it. zoom: bigger than in battle."""
         self.name, self.screen = name, screen
-        real = max(100, screen[1] * screen[2] / 10.8)                    # what ends up on the monitor: 100 on a normal one
+        real = max(100, screen[1] * screen[2] / 10.8) * zoom             # what ends up on the monitor: 100 on a normal one
         self.set = sharp(art.SIZES, real)
         self.r = real / screen[2] / self.set                             # picture pixels -> screen units
         self.width, self.height = [n * self.r for n in art.BOXES[self.set][name][2:]]
@@ -395,9 +395,9 @@ class Size(Beside):
     """The panel's size in percent, shown while the player changes it: a plate, and on it the digits in the panel's own style. Like the states of the panel, every digit
     it can need has a picture of its own, so nothing has to load while the wheel turns."""
 
-    def __init__(self, sizes, digits, screen):
+    def __init__(self, sizes, digits, screen, zoom=1.0):
         """sizes: all that the wheel can stop at. digits: from art.STYLES."""
-        super(Size, self).__init__('size', screen)
+        super(Size, self).__init__('size', screen, zoom)
         self.sizes, self.digits = tuple(sizes), digits
         self.look = (digits, screen)
 

@@ -14,7 +14,7 @@ from lockdown_marks.panel import CLOTH
 from lockdown_marks.words import ENGLISH, texts
 
 LINKAGE = 'lockdown5k.marks'
-NEEDED = ('reach', 'always', 'never')
+NEEDED = ('reach', 'never')
 ICONS = ('gauge', 'medal')     # in the game's mods list: gui/maps/mods/lockdown_marks/icon_<name>.png
 DEFAULTS = {'enabled': True, 'size': 100, 'colour': art.COLOURS[0], 'background': 100, 'x': -430, 'y': 44, 'locked': False, 'key': [],
             'only_random_battles': True, 'show_change': True, 'show_damage': True, 'show_needed': NEEDED[0], 'reactions': True, 'sunglasses': 5000,
@@ -61,7 +61,8 @@ DEFAULTS.update(mascot='medium', mascot_auto=False, gun=GUNS[0], digits=art.STYL
 # garage_mark1 to 4: the colours of 65, 85, 95 and 100%. They are not the ones of the marks in battle.
 GARAGE_MARKS = ('garage_mark1', 'garage_mark2', 'garage_mark3', 'garage_mark4')
 GARAGE_COLOURS = ('#60ff00', '#02c4cc', '#d042f3', '#e08a1e')
-DEFAULTS.update(zip(GARAGE_MARKS, GARAGE_COLOURS), garage=True, garage_size=100, garage_background=100, garage_mascot=True, garage_locked=False, garage_place=[])
+# garage_guide: the keys show beside the card while Ctrl is held over it. It is there until the game is closed for the first time, so this goes off as soon as the player has a card.
+DEFAULTS.update(zip(GARAGE_MARKS, GARAGE_COLOURS), garage_guide=True, garage=True, garage_size=100, garage_background=100, garage_mascot=True, garage_locked=False, garage_place=[])
 SAME = {'garage_size': 'size', 'garage_background': 'background', 'garage_mascot': 'mascot', 'garage_locked': 'locked', 'garage_mark1': 'mark1', 'garage_mark2': 'mark2', 'garage_mark3': 'mark3'}     # called like these
 ROOM = 10000
 # theme: a Christmas theme from art.THEMES, or 'none'. With one, festive_hat: the mascot dresses up; festive_gun: the gun is the theme's; festive_motion: snow, lights and more move.
@@ -80,9 +81,10 @@ STEPS = {'big': 10, 'small': 10, 'size': 5, 'background': 10, 'garage_size': 5, 
 CHOICES = {'colour': COLOURS, 'mascot': art.MASCOTS, 'gun': GUNS, 'digits': art.STYLES, 'theme': THEMES, 'party': PARTIES, 'show_needed': NEEDED, 'icon': ICONS, 'mark1': art.MARK_COLOURS, 'mark2': art.MARK_COLOURS, 'mark3': art.MARK_COLOURS, 'pattern': PATTERNS,
            'flag': tuple(name for name, _ in FLAGS) + ('',)}
 HEX = re.compile('#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$')        # a mark can have any other colour too: '#rrggbb', or '#rrggbbaa' when it is see-through
-NOT_ON_PAGE = ('x', 'y', 'flag', 'guide_battles', 'garage_place') + tuple(SAME) + GARAGE_MARKS[3:]        # dragging changes the place, the page has the three colours themselves, and the panel counts the battles; of the card it only has whether it is there
-MENU_TEXTS = ('name', 'entry', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'patterns', 'nations', 'card_nations', 'surprise', 'pick_help', 'pick_done', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'card_garage', 'garage_help', 'garage_note', 'garage_colours', 'tab_christmas', 'tab_new_year', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
-              'letter_about', 'letter_to', 'letter_channel', 'letter_project', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
+COUNTED = ('guide_battles', 'garage_guide')         # the panel keeps these for itself: the player never chooses them
+NOT_ON_PAGE = ('x', 'y', 'flag', 'garage_place') + COUNTED + tuple(SAME) + GARAGE_MARKS[3:]        # dragging changes the place, the page has the three colours themselves, and the panel counts the battles; of the card it only has whether it is there
+MENU_TEXTS = ('name', 'entry', 'tab_tank', 'tab_digits', 'mascots', 'kinds', 'tales', 'guns', 'styles', 'card_mascot', 'card_colours', 'card_digits', 'card_moods', 'tab_marks', 'card_flags', 'flags', 'own_colours', 'any_colour', 'patterns', 'nations', 'card_nations', 'surprise', 'pick_help', 'pick_done', 'pick_wrong', 'pick_all', 'pick_back', 'paints', 'marks', 'tab_panel', 'tab_garage', 'card_garage', 'garage_help', 'garage_open', 'garage_note', 'garage_colours', 'tab_christmas', 'tab_new_year', 'tab_feedback', 'letter_kind', 'letter_kinds', 'letter_hints', 'letter_text', 'letter_contact', 'letter_details',
+              'letter_about', 'letter_to', 'letter_channel', 'letter_project', 'letter_from', 'letter_who', 'letter_note', 'letter_send', 'letter_steps', 'letter_back', 'letter_tank', 'letter_changed', 'letter_errors', 'letter_wait', 'letter_nowhere', 'letter_copy', 'letter_copied', 'icons', 'list', 'pictures', 'card_numbers', 'card_when', 'card_place', 'battle_damage', 'moods', 'off',
               'place_help', 'key_none', 'key_press', 'ok', 'cancel', 'apply', 'defaults')
 
 

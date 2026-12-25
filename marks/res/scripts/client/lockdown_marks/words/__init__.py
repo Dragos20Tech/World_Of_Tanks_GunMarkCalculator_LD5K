@@ -10,16 +10,28 @@ LANGUAGES = ('en', 'ro', 'bg', 'cs', 'da', 'de', 'el', 'es', 'es_ar', 'fi', 'fr'
 # other names for some of them, in case the game ever uses one
 ALSO = {'cz': 'cs', 'dk': 'da', 'gr': 'el', 'jp': 'ja', 'kr': 'ko', 'nb': 'no', 'nn': 'no', 'se': 'sv', 'ua': 'uk', 'vn': 'vi', 'br': 'pt_br', 'tw': 'zh_tw', 'cn': 'zh_sg', 'zh': 'zh_sg',
         'zh_hk': 'zh_tw', 'zh_mo': 'zh_tw', 'zh_hant': 'zh_tw'}
+# the country whose flag stands for a language, where it is not called the same
+FLAGS = {'en': 'gb', 'cs': 'cz', 'da': 'dk', 'el': 'gr', 'es_ar': 'ar', 'ja': 'jp', 'ko': 'kr', 'pt_br': 'br', 'sr': 'rs', 'sv': 'se', 'uk': 'ua', 'vi': 'vn', 'zh_sg': 'sg', 'zh_tw': 'tw'}
+
+
+def plain(language):
+    return language.strip().lower().replace('-', '_') if isinstance(language, basestring) else ''
 
 
 def pick(language):
     """The file for what the game calls its language: 'de', 'pt_br'. A variety without a file of its own gets the main one, and everything else English."""
-    name = language.strip().lower().replace('-', '_') if isinstance(language, basestring) else ''
+    name = plain(language)
     for part in (name, '_'.join(name.split('_')[:2]), name.split('_')[0]):
         part = ALSO.get(part, part)
         if part in LANGUAGES:
             return str(part)
     return 'en'
+
+
+def flag(language):
+    """The country whose flag goes with what the game calls its language, or '' for one that is not in the list."""
+    name = plain(language)
+    return str(FLAGS.get(name, name)) if name in LANGUAGES else ''
 
 
 def texts(language):

@@ -22,6 +22,15 @@ const PARTS = {
   other: [60, 60, () => { const d = 'M14 9H46C51 9 54.500 12.500 54.500 17V33C54.500 37.500 51 41 46 41H29L16.500 52.500V41H14C9 41 5.500 37.500 5.500 33V17C5.500 12.500 9 9 14 9Z'; return p(d, INK, O) + p(d, '#ffffff') + clip(d, p('M0 33.500H60V60H0Z', '#cddae4')) + [18.5, 30, 41.5].map((x) => p(ell(x, 25, 3.5, 3.5), INK)).join(''); }],
 };
 
+// beside the numbers of the player's tank. How much of the way to a mark it has done: a ring that fills up
+const percent = () => { const ring = (c, w, more = '') => `<circle cx="30" cy="30" r="21" fill="none" stroke="${c}" stroke-width="${w}" ${more}/>`;
+  return ring(INK, 15) + p(ell(30, 30, 17, 17), '#1b2436') + ring('#46546a', 8.500) + ring('#ffd321', 8.500, `stroke-dasharray="${f(Math.PI * 42 * .7)} 200" transform="rotate(-90 30 30)"`) + line('M35.500 23L24.500 37', '#ffffff', 3.4) + p(ell(24.4, 25, 3.7, 3.7), '#ffffff') + p(ell(35.6, 35, 3.7, 3.7), '#ffffff'); };
+// its average damage: the shell that is also beside it on the card in the garage
+const average = () => G(M.shell(0, 0, 0), 'translate(15 27) scale(.29)');
+// the marks on its gun: the ones it has are white, the others only an outline, as on the panel
+const barrel = (n) => () => { const tube = box(3, 12, 90, 24, 5), mark = (x) => box(x, 9, 15, 30, 3);
+  return p(tube, INK, 5) + clip(tube, p('M0 0H96V48H0Z', '#33415a') + p('M0 12H96V17H0Z', '#4f6385') + p('M0 28H96V48H0Z', '#222e44')) + [15, 40.5, 66].map((x, i) => (i < n ? p(mark(x), INK, 5) + p(mark(x), '#ffffff') + clip(mark(x), p('M0 29H96V48H0Z', '#b9cbd9')) : p(mark(x), INK, 0, 'fill-opacity=".45"') + `<path d="${mark(x)}" fill="none" stroke="#dbe5ee" stroke-width="2.4" stroke-dasharray="5 3.500"/>`)).join(''); };
+
 /* the stamp, 104 x 128: a frame with a window, which has the colour the menu gives it and the mascot in it */
 const W = 104, H = 128, WINDOW = [10, 10, 84, 86];
 const teeth = () => { const r = 3.1, holes = []; for (let i = 0; i <= 12; i++) { const x = 4 + i * 8; holes.push([x, 0], [x, H]); } for (let i = 0; i <= 15; i++) { const y = 4 + i * 8; holes.push([0, y], [W, y]); } return holes.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join(''); };
@@ -46,7 +55,7 @@ const OCTOCAT = 'M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2
 const octocat = (c) => () => G(p(OCTOCAT, c), 'translate(-.87 -1.15) scale(1.739)');
 
 // name -> [width, height, how many pixels for each of them, the drawing]
-const ALL = { ...Object.fromEntries(Object.entries(PARTS).map(([k, [w, h, draw]]) => [k, [w, h, 2, draw]])), stamp: [W, H, 2.5, stamp], rays: [84, 86, 2, rays], postmark: [152, 96, 2.5, postmark], edge: [1200, 10, 1.6, edge], twitch: [48, 56, 3, glitch(TWITCH, '#ffffff', TWITCH)], twitch_on: [48, 56, 3, glitchOn], github: [40, 40, 3, octocat('#1f2328')], github_on: [40, 40, 3, octocat('#ffffff')] };
+const ALL = { ...Object.fromEntries(Object.entries(PARTS).map(([k, [w, h, draw]]) => [k, [w, h, 2, draw]])), percent: [60, 60, 2, percent], average: [30, 60, 2, average], ...Object.fromEntries([0, 1, 2, 3].map((n) => ['marks_' + n, [96, 48, 2, barrel(n)]])), stamp: [W, H, 2.5, stamp], rays: [84, 86, 2, rays], postmark: [152, 96, 2.5, postmark], edge: [1200, 10, 1.6, edge], twitch: [48, 56, 3, glitch(TWITCH, '#ffffff', TWITCH)], twitch_on: [48, 56, 3, glitchOn], github: [40, 40, 3, octocat('#1f2328')], github_on: [40, 40, 3, octocat('#ffffff')] };
 const png = ([w, h, k, draw]) => { const a = Math.round(w * k), b = Math.round(h * k), over = 6; return Q.png(Q.unpremul(Q.down(Q.px(draw(), [0, 0, w, h], a * over, b * over), a * over, b * over, over)), a, b); };
 if (process.argv[2] === '--sheet') { let x = 10; const svg = '<path d="M0 0H960V220H0Z" fill="#8a97a6"/>' + Object.entries(ALL).filter(([k]) => k !== 'edge').map(([, [w, , , draw]]) => { const s = G(draw(), `translate(${x} 20)`); x += w + 14; return s; }).join('') + G(edge(), 'translate(10 180)'); fs.writeFileSync(require('./preview')('menu-letter.png'), Q.png(Q.unpremul(Q.px(svg, [0, 0, 960, 220], 1920, 440)), 1920, 440)); }
 else { const out = path.join(__dirname, '..', 'marks', 'res', 'gui', 'maps', 'mods', 'lockdown_marks'); let size = 0; for (const [k, a] of Object.entries(ALL)) { const b = png(a); size += b.length; fs.writeFileSync(path.join(out, `letter_${k}.png`), b); } console.log(Object.keys(ALL).length + ' pictures, ' + Math.round(size / 1024) + ' KB'); }

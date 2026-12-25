@@ -1,4 +1,4 @@
-LocKDowN's MoE Calculator (marks of excellence), version 1.19.0
+LocKDowN's MoE Calculator (marks of excellence), version 1.20.1
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
@@ -10,7 +10,7 @@ Everything the mod needs is in this ZIP, so it also works in a game without any 
    Your settings are kept.
 4. Copy the  mods  folder from this ZIP into your  World_of_Tanks  folder. Windows adds its files to the mods folder that
    is already there. These four are in  World_of_Tanks\mods\2.4.2.2\  then:
-     lockdown5k.marks_1.19.0.wotmod           this mod
+     lockdown5k.marks_1.20.1.wotmod           this mod
      gambiter.guiflash_0.6.7.wotmod           GUIFlash, which draws the panel in battle
      me.poliroid.modslistapi_1.8.0.wotmod     modsListApi, the mods list that opens the settings menu
      net.openwg.gameface_1.2.2.wotmod         OpenWG Gameface, for the mods list and the card in the garage
@@ -42,15 +42,22 @@ A card at the bottom right shows the selected tank's marks, from tier 5 up: your
 have, your average damage, and what each mark takes as an average: 65% green, 85% blue, 95% purple, 100% orange. On the gun
 barrel, a mark you have is solid and one you still need is only an outline. The mascot, its gun, the digits and the
 theme for Christmas or New Year's Eve are the ones you chose for the panel.
-Point at the card for a moment and it says more. Hold Ctrl and drag it to move it (with Shift only sideways or only up and
-down), or hold Ctrl and turn the mouse wheel over it to resize it. It hides while you are in the tech tree, the depot or
-another page, and while you load shells or equipment. A tank with only a few battles shows "--" instead of the damage.
+Click the card to open the mod's menu. Point at it for a moment and it says more.
+Hold Ctrl and drag it to move it (with Shift only sideways or only up and down), or hold Ctrl and turn the mouse wheel over it
+to resize it. The size in percent shows beside it while you turn the wheel, from 50% to 200%.
+The first time you play with the mod, a small guide with these keys shows there as well while you hold Ctrl over the card. It is
+there until you close the game, and does not come back.
+It hides while you are in the tech tree, the depot or another page, and while you load shells or equipment. A tank with only a
+few battles shows "--" instead of the damage.
 The card needs OpenWG Gameface, which is in the ZIP.
 
 THE MENU
-In the garage, open the mods list and click "LD5K's MoE Calculator". It fills the whole screen:
-the settings are on the right, and the preview on the left stays in its place. The preview is the real panel in the size
-it has in battle, and it changes with everything you touch.
+In the garage, click the card with your marks, or open the mods list and click "LD5K's MoE Calculator". The menu fills the
+whole screen: the settings are on the right, and the preview on the left stays in its place. The preview is the real panel in
+the size it has in battle, and it changes with everything you touch. On a small screen it is shown smaller than in battle
+when it is big, so that all of it fits.
+To make the panel bigger or smaller, turn the mouse wheel over the preview, or click on - and + below the panel. The number
+between them is its size, from 50% to 200%.
 Drag "Damage in this battle" to see what a battle would do to your tank's percentage, or use the four buttons below it.
 Point at a round i to see a picture and an explanation of that setting.
 OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next battle uses the new settings.
@@ -77,7 +84,8 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
                                         When bigger digits need more room, the panel grows with them
   Show the change                       the green or red number
   Show your damage and average          the numbers at the bottom left
-  Damage needed for the next mark       when it is within reach, always or never
+  Damage needed for the next mark       when it is within reach, or never. Within reach is at most two and a half times your
+                                        average; while the mark takes more than that, the number stays hidden
 
   Marks
   Pattern of the marks                  the marks of a nation in the game. France's wide stripe is the normal one:
@@ -109,7 +117,8 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Only in battles that count for marks  untick it to see the panel in other battles too
   Show or hide in battle                a key of your choice, also with Ctrl, Alt or Shift; none at first
   Place                                 drag the panel on the small screen, or hold Ctrl in battle and drag it
-  Size                                  the whole panel, 50% to 200%; in battle, Ctrl and the mouse wheel do the same
+  Size                                  the whole panel, 50% to 200%; the mouse wheel over the preview does the same, and in
+                                        battle Ctrl and the mouse wheel
   Background                            how solid the dark plate is; 0% removes it
   Lock the position and size            no more moving or resizing by accident in battle
   Show the shortcut guide               the keys beside the panel while you hold Ctrl; it unticks itself after two battles
@@ -134,16 +143,22 @@ OK and Apply keep the changes; Cancel, the X and Esc throw them away. The next b
   Show the marks card in the garage     turns the card on or off. The picture shows the card as it will look
   65%, 85%, 95%, 100%                   a colour of your own for each of them, in the same picker as in the Marks tab
   Original colours                      brings back green, blue, purple and orange
-  Size, Background, Mascot              50% to 200%; how solid the plate is; with your mascot or only its gun
-  Lock the position and size            no more moving or resizing by accident
+  Size, Background, Mascot              50% to 200%, also with the mouse wheel over the picture of the card; how solid the plate
+                                        is; with your mascot or only its gun
+  Lock the position and size            no more moving or resizing by accident. A click on the card still opens the menu
   Reset position                        back to the bottom right
   Icon in the mods list                 the gauge or the medal; the list changes as soon as you press OK or Apply
 
   Feedback
   A postcard to LocKDowN5K_: click on what it is about (a problem in the garage or in battle, an idea or something else),
-  write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details" adds exactly what you see listed there and
-  nothing else: the versions of the panel and the game, the language, the screen, your tank, the settings you changed, and how many errors
-  the panel had with one line about the last of them. Untick it and only your message is sent, with your name or e-mail if you wrote one.
+  write your message and press Send. Your name or e-mail is only needed if you want an answer. "Add these technical details"
+  adds exactly what the tab shows and nothing else: the versions of the mod and the game, the language, the screen, your tank
+  with its percentage for marks, its average damage and the marks you have on it, the settings you changed, and the last ten
+  errors of the mod. Untick it and only your message is sent, with your name or
+  e-mail if you wrote one.
+  Changed settings, Errors              these two buttons show a list in the place of the postcard: each setting you changed with
+                                        its normal value and yours, and each error with what happened and where in the mod.
+                                        "Back to the message" brings the postcard back, with everything you wrote
   If a message cannot be sent, your text stays there, and "Copy the text" puts it on the clipboard.
   The icons on the postcard open twitch.tv/lockdown5k_ and this project's page on GitHub in your browser.
 

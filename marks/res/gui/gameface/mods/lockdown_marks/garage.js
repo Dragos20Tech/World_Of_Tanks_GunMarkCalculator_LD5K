@@ -1,19 +1,21 @@
 // The card with the gun marks in the garage. openwg_gameface loads this into the game's own garage page; lockdown_marks/garage.py tells it what to show.
 // engine, viewEnv and window.subViews belong to the game.
-import { cardView, cardPictures } from './card.js';
+import { cardView, cardPicture, cardPictures } from './card.js';
 
 const NAME = 'lockdown_marks';
 const SIDE = 46; // rem: from the card to the right edge of the screen, in its normal place
 // The normal place is over the row of tanks, and over what the game has above it. From big to small: the screens it goes for, how high one and two rows of tanks are, and the rest.
 const ROOM = [[2560, 1440, 195, 225, 143], [1920, 1080, 157, 185, 117], [1600, 900, 144, 163, 105], [0, 0, 97, 149, 98]];
-const LATER = 400, PATIENCE = 300; // milliseconds: until the pointer gets an explanation, and that new pictures are waited for
+const LATER = 400, PATIENCE = 300, READ = 1500; // milliseconds: until the pointer gets an explanation, that new pictures are waited for, and that the size in percent stays
+const STILL = 6; // rem: a pointer that moves further while the button is down does not click
+const QUIET = 700; // milliseconds after a click: the menu is about to cover the garage, so nothing new shows there
 const ORDER = 10000; // a place is told in so many parts of the room there is
 
 const pick = (n, low, high) => Math.min(Math.max(n, low), high);
 
 let number = null, model = null, watch = null; // the card's part of the page, what it was told, and the game's promise to say when that changes
 let text = '', state = null;
-let root, view, tip, tipName, tipLines, store, ruler;
+let root, view, tip, tipName, tipLines, keys, sign, store, ruler;
 
 function el(name, parent) {
     const box = document.createElement('div');
@@ -48,12 +50,15 @@ function read() {
         state = null;
         letGo(false);
         leave();
+        reading = false;
+        beside();
         root.style.display = 'none';
         return;
     }
     if (!view) view = cardView(root, next.parts);
     // the pictures first, so nothing blinks; for a moment only
-    const urls = cardPictures(next.scene).filter((url) => !want(url)), began = Date.now();
+    const more = (next.keys ? [next.keys.picture] : []).concat(over || reading ? next.number.parts.map((part) => part[0]) : []);
+    const urls = cardPictures(next.scene).concat(more.map(cardPicture)).filter((url) => !want(url)), began = Date.now();
     const show = () => {
         if (text !== now) return;
         if (urls.some((url) => !want(url)) && Date.now() - began < PATIENCE) setTimeout(show, 20);
@@ -68,6 +73,13 @@ function look() {
 }
 
 const send = (order) => { if (model) model.onAction({ text: JSON.stringify(order) }); };
+
+function sound(name) {
+    try {
+        const played = engine.call('PlaySound', name);
+        if (played && played.catch) played.catch(() => {});
+    } catch (e) { /* a card without a click sound still works */ }
+}
 
 const pictures = {};
 function want(url) {
@@ -102,6 +114,7 @@ function put(left, top) {
     at = [pick(left, 0, w), pick(top, high, high + h)];
     root.style.left = at[0] + 'rem';
     root.style.top = at[1] + 'rem';
+    beside();
 }
 
 function settle() {
@@ -126,7 +139,58 @@ function draw(next) {
     root.style.display = 'block';
     view.paint(state.scene, 1);
     settle();
+    beside();
     if (told) tell();
+}
+
+/* beside the card: the keys while Ctrl is held over it, as long as the game runs for the first time, and the size in percent after a turn of the wheel */
+let over = false, quiet = 0, reading = false, reads = 0, drawn = ''; // over: the pointer is on the card; quiet: until when it does not count; drawn: the size the sign has now
+
+const taught = () => Boolean(state && state.keys && state.keys.on && (over || held));
+
+// Over the card, or under it when there is no room. The size stands beside the keys, so neither of them moves when the other comes or goes.
+function beside() {
+    const help = taught(), number = Boolean(state && reading && !held);
+    keys.style.display = help ? 'block' : 'none';
+    sign.style.display = number ? 'block' : 'none';
+    if (!help && !number) return;
+    const [width] = screen(), room = state.keys ? state.keys.size : null, [w, h] = state.number.size, high = room ? Math.max(room[1], h) : h, middle = at[0] + state.size[0] / 2;
+    const above = at[1] - state.rise - 10 - high, top = above >= 8 ? above : at[1] + state.size[1] + 10;
+    let left = pick(middle - w / 2, 8, width - w - 8);
+    if (room) {
+        const start = pick(middle - room[0] / 2, 8, width - room[0] - 8), after = start + room[0] + 6;
+        lay(keys, start, top + (high - room[1]) / 2, room);
+        keys.style.backgroundImage = `url("${cardPicture(state.keys.picture)}")`;
+        left = after + w + 8 <= width ? after : start - 6 - w;
+    }
+    lay(sign, left, top + (high - h) / 2, [w, h]);
+    const now = JSON.stringify(state.number);
+    if (!number || now === drawn) return;
+    drawn = now;
+    sign.textContent = '';
+    state.number.parts.forEach(([name, x, y, ...size]) => {
+        const box = el('part', sign);
+        lay(box, x, y, size);
+        box.style.backgroundImage = `url("${cardPicture(name)}")`;
+    });
+}
+
+function lay(box, left, top, [width, height]) {
+    box.style.left = left + 'rem';
+    box.style.top = top + 'rem';
+    box.style.width = width + 'rem';
+    box.style.height = height + 'rem';
+}
+
+// The pointer comes or goes. The keyboard is not the page's, so Python looks whether Ctrl is held. A card that is being dragged keeps the pointer.
+function point(on) {
+    if (over === on || !on && held || on && Date.now() < quiet) return;
+    over = on;
+    if (state && state.keys) {
+        send({ do: 'over', on });
+        look();
+    }
+    beside();
 }
 
 /* the pointer: the card lights up, and says more when it stays */
@@ -134,6 +198,11 @@ let timer = 0, told = false;
 const OTHER = ['ja', 'ko', 'zh_tw', 'zh_sg', 'vi', 'th']; // languages with letters that the usual font does not have
 
 function tell() {
+    if (taught()) { // the keys are where the explanation would be
+        told = false;
+        tip.style.display = 'none';
+        return;
+    }
     told = true;
     tip.className = 'lockdown-marks-tip' + (OTHER.indexOf(state.language) < 0 ? '' : ' lockdown-marks-tip-other');
     tipName.textContent = state.about[0];
@@ -143,21 +212,28 @@ function tell() {
     tip.style.opacity = '0';
     requestAnimationFrame(() => requestAnimationFrame(() => {
         if (!told || !state) return;
-        const k = dot(), box = tip.getBoundingClientRect(), [width] = screen(), w = box.width / k, h = box.height / k, over = at[1] - state.rise - 10 - h;
+        const k = dot(), box = tip.getBoundingClientRect(), [width] = screen(), w = box.width / k, h = box.height / k, above = at[1] - state.rise - 10 - h;
         tip.style.left = pick(at[0] + state.size[0] - w, 8, width - w - 8) + 'rem';
-        tip.style.top = (over >= 8 ? over : at[1] + state.size[1] + 10) + 'rem';
+        tip.style.top = (above >= 8 ? above : at[1] + state.size[1] + 10) + 'rem';
         tip.style.opacity = '1';
     }));
 }
 
 function enter() {
-    if (!state || held) return;
+    point(true);
+    if (!state || held || !over) return;
     view.hover(true);
     clearTimeout(timer);
-    timer = setTimeout(() => { if (state && !held) tell(); }, LATER);
+    timer = setTimeout(() => { if (state && !held && !taught()) tell(); }, LATER);
 }
 
 function leave() {
+    point(false);
+    hush();
+}
+
+// No explanation, and no light.
+function hush() {
     clearTimeout(timer);
     told = false;
     tip.style.display = 'none';
@@ -165,19 +241,40 @@ function leave() {
 }
 
 /* Ctrl and drag moves it, with Shift only along one side; Ctrl and the wheel makes it bigger or smaller */
-let held = null;
+let held = null, pressed = null; // pressed: where the button went down without Ctrl, for a click
 
 function grab(e) {
+    pressed = e.button === 0 && !e.ctrlKey && state ? [e.clientX, e.clientY] : null;
     if (e.button !== 0 || !e.ctrlKey || !state || state.locked) return;
     e.stopPropagation();
     e.preventDefault();
-    leave();
+    hush();
     held = { x: e.clientX, y: e.clientY, from: at.slice(), moved: false, sure: e.buttons > 0 }; // sure: the game tells which buttons are down
     view.hover(true);
+    beside();
+}
+
+// A click opens the menu of the mod.
+function click(e) {
+    const from = pressed;
+    pressed = null;
+    if (!from || e.button || e.ctrlKey || !state || Math.max(Math.abs(e.clientX - from[0]), Math.abs(e.clientY - from[1])) > STILL * dot()) return;
+    sound('play');
+    leave();
+    quiet = Date.now() + QUIET;
+    send({ do: 'open' });
+}
+
+function onCard(box) {
+    while (box && box !== root) box = box.parentNode;
+    return Boolean(box);
 }
 
 function move(e) {
-    if (!held) return;
+    if (!held) {
+        if (state && over !== onCard(e.target)) (over ? leave : enter)(); // the menu was in front, or the card has moved away from under the pointer
+        return;
+    }
     if (held.sure && e.buttons === 0) {
         letGo(true);
         return;
@@ -193,7 +290,7 @@ function letGo(keep) {
     if (!held) return;
     const { moved } = held;
     held = null;
-    view.hover(false);
+    view.hover(over);
     if (!state) return;
     if (!keep || !moved) {
         settle();
@@ -202,14 +299,21 @@ function letGo(keep) {
     const [w, h, high] = room();
     state.place = [w ? Math.round(at[0] / w * ORDER) : 0, h ? Math.round((at[1] - high) / h * ORDER) : 0];
     send({ do: 'place', x: state.place[0], y: state.place[1] });
+    beside();
 }
 
 function wheel(e) {
     if (!e.ctrlKey || !e.deltaY || !state || state.locked || held) return;
     e.stopPropagation();
     e.preventDefault();
-    leave();
-    send({ do: 'size', more: e.deltaY < 0 });
+    hush();
+    view.hover(true);
+    clearTimeout(reads);
+    reads = setTimeout(() => { reading = false; beside(); }, READ);
+    const more = e.deltaY < 0;
+    send({ do: 'size', more });
+    reading = true;
+    if (state.number.end === (more ? 'biggest' : 'smallest')) beside(); // nothing comes now, and the number says so; any other new size shows when it is there
     look();
 }
 
@@ -220,9 +324,12 @@ function begin() {
     tip = el('tip', document.body);
     tipName = el('tip-name', tip);
     tipLines = el('tip-lines', tip);
+    keys = el('keys', document.body);
+    sign = el('sign', document.body);
     root.addEventListener('mouseover', enter);
     root.addEventListener('mouseout', leave);
     root.addEventListener('mousedown', grab);
+    root.addEventListener('click', click);
     root.addEventListener('wheel', wheel);
     document.addEventListener('mousemove', move, true);
     document.addEventListener('mouseup', () => letGo(true), true);

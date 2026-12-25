@@ -13,7 +13,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, official, settings
 
-VERSION = '1.19.0'
+VERSION = '1.20.1'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -22,6 +22,8 @@ BROKEN = os.path.join(FOLDER, 'config_with_a_mistake.json')
 NEW = '.new'         # a file that is being written
 REST = 0.4          # seconds after the last turn of the mouse wheel before a new size is final
 READ = 1.5          # and before its number goes away
+CLOSER = 1.25       # the keys and the size beside the card in the garage are so many times as big as in battle: everything there is bigger
+GLANCE = 0.1        # seconds between two looks at the Ctrl key while the pointer is on the card
 FIRST = 5           # the lowest tier with marks
 ENOUGH = 50         # different errors in game.log: after so many the next ones say nothing new
 
@@ -59,6 +61,10 @@ class Marks(object):
         self.waiting = False        # until the client knows the page it needs
         self.official = official.Official(self.guard, lambda: self.guard(self.new_numbers))
         self.saving = None          # the call that saves what the player did on the card
+        self.guiding = False        # the keys show beside it: only until the game is closed for the first time
+        self.over = False           # the pointer is on it,
+        self.watching = None        # the call that looks at the Ctrl key then,
+        self.taught = False         # and it is held
         self.page = None            # Mod configurator, when it is installed
         self.menu = menu.Menu(self)
         self.post = feedback.Post(self)         # to LocKDowN5K_
@@ -276,13 +282,13 @@ class Marks(object):
         return Panel(c['size'], screen, c['colour'], c['background'], not c['show_damage'] and c['show_needed'] == 'never', keep, [c[mark] for mark in settings.MARKS],
                      mascot, c['gun'], c['digits'], c['big'], c['small'], settings.festive(c, self.season), c['festive_hat'], c['festive_gun'], c['festive_motion'], c['pattern'])
 
-    def keys(self, screen):
+    def keys(self, screen, zoom=1.0):
         from lockdown_marks.panel import Hint
-        return Hint(self.texts['hint'], screen)
+        return Hint(self.texts['hint'], screen, zoom)
 
-    def number(self, screen):
+    def number(self, screen, zoom=1.0):
         from lockdown_marks.panel import Size
-        return Size(settings.stops('size'), self.config['digits'], screen)
+        return Size(settings.stops('size'), self.config['digits'], screen, zoom)
 
     def fit(self, screen):
         """Another size, look or interface scale."""
@@ -430,11 +436,50 @@ class Marks(object):
             about.append(self.texts['garage_note'])
         if not c['garage_locked']:
             about.append(self.texts['garage_help'])
-        return dict(state, shown=True, parts=card.PARTS, about=about, language=self.speaks, place=c['garage_place'], locked=c['garage_locked'], rows=self.guard(garage.rows) or 1)
+        about.append(self.texts['garage_open'])
+        self.meet()
+        return dict(state, shown=True, parts=card.PARTS, about=about, language=self.speaks, place=c['garage_place'], locked=c['garage_locked'], rows=self.guard(garage.rows) or 1,
+                    **self.card_beside(game.screen()))
+
+    def card_beside(self, screen):
+        """What can show beside the card: the keys, and its size in percent after a turn of the wheel."""
+        near = lambda box: [box[0]] + [round(n, 2) for n in box[1:]]
+        hint, size = self.keys(screen, CLOSER), self.number(screen, CLOSER)
+        now, ends = self.config['garage_size'], dict(zip(settings.LIMITS['garage_size'], ('smallest', 'biggest')))
+        scene = size.scene(now)
+        return {'keys': dict(picture='%d/%s' % (hint.set, hint.name), size=near((0, hint.width, hint.height))[1:], on=self.taught) if self.guiding and not self.config['garage_locked'] else None,
+                'number': {'size': near((0, size.width, size.height))[1:], 'parts': [near(scene[part]) for part in sorted(scene)], 'end': ends.get(now, '')}}
+
+    def meet(self):
+        """The player has a card in front of them. The guide stays beside it as long as the game runs, and the settings remember that the next time needs none."""
+        if self.config['garage_guide'] and not self.menu.is_open():     # the open menu has a copy of the settings
+            self.guiding = True
+            self.config = dict(self.config, garage_guide=False)
+            if not self.broken:             # a file with a mistake stays until the player has something to save
+                self.guard(self.save_config)
+
+    def glance(self):
+        """While the pointer is on the card: the keys show as long as Ctrl is held. The garage page only hears of the keys when it has the keyboard, so it is told."""
+        self.watching = None
+        there = self.over and self.guiding and self.card is not None and self.card.part is not None and not self.menu.is_open()
+        before, self.taught = self.taught, there and hotkey.down([-2])
+        if self.taught != before and self.card:
+            self.card.tell()
+        if there:
+            self.watching = BigWorld.callback(GLANCE, lambda: self.guard(self.glance))
 
     def card_action(self, order):
-        """The player moved the card, or made it bigger or smaller."""
+        """The player clicked the card, moved it, or made it bigger or smaller."""
         c = self.config
+        if order['do'] == 'open':
+            self.over = False           # the menu is in front of it now
+            self.menu.open()
+            return
+        if order['do'] == 'over':
+            self.over = bool(order['on'])
+            if self.watching is None:
+                self.glance()
+            return
         if c['garage_locked']:
             return
         if order['do'] == 'place':
