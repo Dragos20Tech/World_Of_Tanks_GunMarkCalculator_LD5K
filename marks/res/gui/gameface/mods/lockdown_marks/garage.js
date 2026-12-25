@@ -139,12 +139,13 @@ function draw(next) {
     root.style.display = 'block';
     view.paint(state.scene, 1);
     settle();
+    report();
     beside();
     if (told) tell();
 }
 
 /* beside the card: the keys while Ctrl is held over it, as long as the game runs for the first time, and the size in percent after a turn of the wheel */
-let over = false, quiet = 0, reading = false, reads = 0, drawn = ''; // over: the pointer is on the card; quiet: until when it does not count; drawn: the size the sign has now
+let over = false, known = false, quiet = 0, reading = false, reads = 0, drawn = ''; // over: the pointer is on the card; known: what Python was told of that; quiet: until when it does not count; drawn: the size the sign has now
 
 const taught = () => Boolean(state && state.keys && state.keys.on && (over || held));
 
@@ -182,14 +183,20 @@ function lay(box, left, top, [width, height]) {
     box.style.height = height + 'rem';
 }
 
-// The pointer comes or goes. The keyboard is not the page's, so Python looks whether Ctrl is held. A card that is being dragged keeps the pointer.
+// The keyboard is not the page's, so Python looks whether Ctrl is held: only while the pointer is on a card that has the keys. The card can also go away or be locked under it.
+function report() {
+    const on = Boolean(over && state && state.keys);
+    if (on === known) return;
+    known = on;
+    send({ do: 'over', on });
+    look();
+}
+
+// The pointer comes or goes. A card that is being dragged keeps it.
 function point(on) {
     if (over === on || !on && held || on && Date.now() < quiet) return;
     over = on;
-    if (state && state.keys) {
-        send({ do: 'over', on });
-        look();
-    }
+    report();
     beside();
 }
 

@@ -1,4 +1,4 @@
-LocKDowN's MoE Calculator (marks of excellence), version 1.20.1
+LocKDowN's MoE Calculator (marks of excellence), version 1.20.2
 =====================================================
 
 INSTALL (on the PC where World of Tanks is)
@@ -10,7 +10,7 @@ Everything the mod needs is in this ZIP, so it also works in a game without any 
    Your settings are kept.
 4. Copy the  mods  folder from this ZIP into your  World_of_Tanks  folder. Windows adds its files to the mods folder that
    is already there. These four are in  World_of_Tanks\mods\2.4.2.2\  then:
-     lockdown5k.marks_1.20.1.wotmod           this mod
+     lockdown5k.marks_1.20.2.wotmod           this mod
      gambiter.guiflash_0.6.7.wotmod           GUIFlash, which draws the panel in battle
      me.poliroid.modslistapi_1.8.0.wotmod     modsListApi, the mods list that opens the settings menu
      net.openwg.gameface_1.2.2.wotmod         OpenWG Gameface, for the mods list and the card in the garage

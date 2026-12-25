@@ -13,7 +13,7 @@ import traceback
 import BigWorld
 from lockdown_marks import feedback, hotkey, menu, official, settings
 
-VERSION = '1.20.1'
+VERSION = '1.20.2'
 FOLDER = os.path.join('mods', 'configs', 'lockdown_marks')
 CONFIG = os.path.join(FOLDER, 'config.json')
 TANKS = os.path.join(FOLDER, 'tanks.json')
@@ -460,11 +460,13 @@ class Marks(object):
 
     def glance(self):
         """While the pointer is on the card: the keys show as long as Ctrl is held. The garage page only hears of the keys when it has the keyboard, so it is told."""
-        self.watching = None
-        there = self.over and self.guiding and self.card is not None and self.card.part is not None and not self.menu.is_open()
+        self.watching, card = None, self.card
+        if card is None:
+            return
+        there = self.over and self.guiding and card.part is not None and not self.menu.is_open()
         before, self.taught = self.taught, there and hotkey.down([-2])
-        if self.taught != before and self.card:
-            self.card.tell()
+        if self.taught != before:
+            card.tell()
         if there:
             self.watching = BigWorld.callback(GLANCE, lambda: self.guard(self.glance))
 

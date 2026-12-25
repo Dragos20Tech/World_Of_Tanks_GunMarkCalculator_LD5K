@@ -1,6 +1,6 @@
 {
   "name": "world-of-tanks-gun-mark-calculator",
-  "version": "1.20.1",
+  "version": "1.20.2",
   "private": true,
   "license": "MIT",
   "description": "Draws the pictures of LocKDowN's MoE Calculator for World of Tanks.",
