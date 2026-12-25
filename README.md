@@ -6,7 +6,7 @@
 
 ### [⬇ Download the mod (ZIP, 44 MB)](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/raw/main/download/lockdown-marks-panel.zip)
 
-Version 1.19.0, made for game version 2.4.2.2, in 32 languages. It was tested outside the game, with a stand-in for the game client; this version has not been tried in the real game yet. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
+Version 1.19.0, made for game version 2.4.2.2, in 32 languages. If something is off, please [open an issue](https://github.com/Dragos20Tech/World_Of_Tanks_GunMarkCalculator_LD5K/issues).
 
 **On this page:** [How to read it](#how-to-read-it) · [In the garage](#in-the-garage) · [Make it yours](#make-it-yours) · [Install](#install) · [In battle](#in-battle) · [If nothing shows up](#if-nothing-shows-up) · [What goes online](#what-goes-online) · [How it was built](#how-it-was-built) · [For developers](#for-developers) · [Thanks](#thanks) · [Licence](#licence)
 
